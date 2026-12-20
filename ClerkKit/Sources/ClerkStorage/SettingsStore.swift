@@ -49,6 +49,10 @@ public enum SettingsStoreError: Error, Equatable, Sendable {
     case writeFailed(path: String)
     /// The store could not read `settings.json`. The file stays as it is.
     case readFailed(path: String)
+    /// A selected folder could not be saved. Nothing was written.
+    case folderBookmarkFailed(FolderBookmarkError)
+    /// The link breaks a rule of CLERK-001-R15 or CLERK-001-R24.
+    case linkRefused(LinkError)
 }
 
 /// Reads and writes the profiles in `settings.json`, in the container folder.
@@ -141,6 +145,28 @@ public actor SettingsStore {
         try write(updated)
         profiles = updated
         return updated[index]
+    }
+
+    // Stub of CLERK-001-T03. The developer replaces the bodies of the next 3 methods.
+
+    /// Resolves both bookmarks of one profile, and saves each change.
+    public func refreshFolderAccess(id: UUID, using bookmarks: FolderBookmarks) throws(SettingsStoreError) -> Profile {
+        throw .profileNotFound(id)
+    }
+
+    /// Resolves the bookmarks of each enabled profile, with one write.
+    public func refreshEnabledProfiles(using bookmarks: FolderBookmarks) throws(SettingsStoreError) -> [Profile] {
+        throw .readFailed(path: fileURL.path)
+    }
+
+    /// Saves a folder that the user selected for one folder of a profile.
+    public func chooseFolder(
+        id: UUID,
+        folder: ProfileFolder,
+        url: URL,
+        using bookmarks: FolderBookmarks
+    ) throws(SettingsStoreError) -> Profile {
+        throw .profileNotFound(id)
     }
 
     // MARK: - Private
