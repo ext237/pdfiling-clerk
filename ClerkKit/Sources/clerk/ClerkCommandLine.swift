@@ -1,5 +1,3 @@
-// Scaffold from the task author of CLERK-011-T01. The developer replaces the bodies.
-
 /// The commands of the command-line tool.
 enum ClerkCommand: String, CaseIterable, Sendable {
     case run
@@ -59,19 +57,34 @@ enum ClerkCommandLine {
     static func parse(_ arguments: [String]) -> ClerkCommandResult {
         // Rule 1: No arguments
         if arguments.isEmpty {
-            return ClerkCommandResult(command: nil, output: helpText, stream: .standardError, exitCode: 1)
+            return ClerkCommandResult(
+                command: nil,
+                output: helpText,
+                stream: .standardError,
+                exitCode: ClerkExitCode.wrongUsage
+            )
         }
 
         let first = arguments[0]
 
         // Rule 2: Help flags
         if first == "--help" || first == "-h" {
-            return ClerkCommandResult(command: nil, output: helpText, stream: .standardOutput, exitCode: 0)
+            return ClerkCommandResult(
+                command: nil,
+                output: helpText,
+                stream: .standardOutput,
+                exitCode: ClerkExitCode.success
+            )
         }
 
         // Rule 3: Valid command with no additional arguments
         if let command = ClerkCommand(rawValue: first), arguments.count == 1 {
-            return ClerkCommandResult(command: command, output: "", stream: .standardOutput, exitCode: 0)
+            return ClerkCommandResult(
+                command: command,
+                output: "",
+                stream: .standardOutput,
+                exitCode: ClerkExitCode.success
+            )
         }
 
         // Rule 4: Valid command with extra arguments
@@ -81,7 +94,7 @@ enum ClerkCommandLine {
                 command: nil,
                 output: "clerk: unknown option \"\(second)\" for \"\(first)\". Run \"clerk --help\" for the options.\n",
                 stream: .standardError,
-                exitCode: 1
+                exitCode: ClerkExitCode.wrongUsage
             )
         }
 
@@ -91,7 +104,7 @@ enum ClerkCommandLine {
                 command: nil,
                 output: "clerk: unknown option \"\(first)\". Run \"clerk --help\" for the options.\n",
                 stream: .standardError,
-                exitCode: 1
+                exitCode: ClerkExitCode.wrongUsage
             )
         }
 
@@ -100,7 +113,7 @@ enum ClerkCommandLine {
             command: nil,
             output: "clerk: unknown command \"\(first)\". Run \"clerk --help\" for the commands.\n",
             stream: .standardError,
-            exitCode: 1
+            exitCode: ClerkExitCode.wrongUsage
         )
     }
 }
