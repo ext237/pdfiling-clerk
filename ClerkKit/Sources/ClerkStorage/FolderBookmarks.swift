@@ -1,7 +1,6 @@
 import ClerkModel
+import Darwin
 import Foundation
-
-// Stub of CLERK-001-T03. The developer replaces each body. The signatures are the task contract.
 
 /// Makes and resolves bookmark data for a folder.
 package protocol BookmarkCodec: Sendable {
@@ -30,14 +29,22 @@ package struct SystemBookmarkCodec: BookmarkCodec {
     /// Makes the system codec.
     package init() {}
 
-    /// Makes security-scoped bookmark data for `folder`.
+    /// Makes security-scoped bookmark data for `folder`. Each system error passes up unchanged.
     package func makeBookmark(for folder: URL) throws -> Data {
-        throw CocoaError(.featureUnsupported)
+        try folder.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
     }
 
     /// Resolves security-scoped bookmark data, and does not mount a volume.
+    /// A folder on a volume that is not mounted makes the resolution fail (CLERK-001-R29).
     package func resolve(_ bookmark: Data) throws -> ResolvedBookmark {
-        throw CocoaError(.featureUnsupported)
+        var isStale = false
+        let url = try URL(
+            resolvingBookmarkData: bookmark,
+            options: [.withSecurityScope, .withoutMounting],
+            relativeTo: nil,
+            bookmarkDataIsStale: &isStale
+        )
+        return ResolvedBookmark(url: url, isStale: isStale)
     }
 }
 
@@ -81,13 +88,134 @@ public struct FolderBookmarks: Sendable {
     }
 
     /// Makes the folder reference of a folder that the user selected.
+    /// The new bookmark must resolve to `ready`, so a folder in the Trash is never saved (CLERK-001-R29).
+    /// The path of the reference is the canonical `realpath` form of the resolved folder.
     public func folderRef(for folder: URL) throws(FolderBookmarkError) -> FolderRef {
-        throw .folderNotAvailable(path: folder.path)
+        let bookmark: Data
+        do {
+            bookmark = try codec.makeBookmark(for: folder)
+        } catch {
+            throw .bookmarkFailed(path: folder.path, reason: error.localizedDescription)
+        }
+
+        let resolution = resolve(bookmark)
+        guard resolution.access == .ready, let resolvedURL = resolution.url else {
+            throw .folderNotAvailable(path: folder.path)
+        }
+        return FolderRef(bookmark: bookmark, path: resolvedURL.path, access: .ready)
     }
 
     /// Resolves a stored bookmark and checks the folder. It never writes a file.
+    ///
+    /// The result is `ready` only when each check passes, in this order:
+    /// 1. The codec resolves the bookmark.
+    /// 2. No path component of the canonical folder path is `.Trash` or `.Trashes`.
+    /// 3. The folder is a folder and not a symbolic link.
+    /// 4. The folder is reachable.
+    /// 5. `opendir` opens the folder.
+    ///
+    /// Each other result is `needs_folder_access` with no URL and `isStale` false.
     public func resolve(_ bookmark: Data) -> FolderResolution {
-        FolderResolution(access: .ready, url: nil, isStale: false)
+        let refused = FolderResolution(access: .needsFolderAccess, url: nil, isStale: false)
+
+        // Checks 1 and 2 use only the bookmark data and the path string.
+        guard let resolved = Self.resolvedBookmark(bookmark, codec: codec),
+            let canonical = Self.canonicalURL(resolved.url),
+            !Self.isInTrash(canonical)
+        else {
+            return refused
+        }
+
+        // Checks 3 to 5 touch the folder, so they run inside the security scope.
+        guard Self.passesFolderChecks(canonical, scopedURL: resolved.url) else {
+            return refused
+        }
+        return FolderResolution(access: .ready, url: canonical, isStale: resolved.isStale)
+    }
+
+    // MARK: - Folder checks
+
+    /// Check 1: resolves the bookmark data, or returns `nil` when the codec throws.
+    /// The bookmark data is untrusted, so each codec error means that the folder needs access.
+    static func resolvedBookmark(_ bookmark: Data, codec: any BookmarkCodec) -> ResolvedBookmark? {
+        do {
+            return try codec.resolve(bookmark)
+        } catch {
+            // The error is not passed up on purpose. The caller reports `needs_folder_access`.
+            return nil
+        }
+    }
+
+    /// Gives the canonical URL of `url` from `realpath(3)`, such as `/private/var/...` for `/var/...`.
+    /// Returns `nil` when `realpath` fails, so the check fails.
+    static func canonicalURL(_ url: URL) -> URL? {
+        let canonicalPath: String? = url.withUnsafeFileSystemRepresentation { path in
+            guard let path, let resolvedPath = realpath(path, nil) else {
+                return nil
+            }
+            defer { free(resolvedPath) }
+            return String(cString: resolvedPath)
+        }
+        return canonicalPath.map { URL(fileURLWithPath: $0, isDirectory: true) }
+    }
+
+    /// Check 2: true when a path component is `.Trash` or `.Trashes`, compared without case.
+    /// A user folder with one of these names is also refused. Its path looks the same as a Trash folder.
+    static func isInTrash(_ url: URL) -> Bool {
+        url.pathComponents.contains { component in
+            component.caseInsensitiveCompare(".Trash") == .orderedSame
+                || component.caseInsensitiveCompare(".Trashes") == .orderedSame
+        }
+    }
+
+    /// Runs checks 3 to 5 inside the security scope of `scopedURL`.
+    /// In the App Sandbox, these checks work only while the scope is active.
+    /// The return value of the start is not a check: outside the sandbox it is false for a folder that opens.
+    static func passesFolderChecks(_ canonical: URL, scopedURL: URL) -> Bool {
+        let isScopeStarted = scopedURL.startAccessingSecurityScopedResource()
+        defer {
+            if isScopeStarted {
+                scopedURL.stopAccessingSecurityScopedResource()
+            }
+        }
+        return isFolderAndNotLink(canonical) && isReachable(canonical) && opensWithOpendir(canonical)
+    }
+
+    /// Check 3: true when the resource values say that `url` is a folder and not a symbolic link.
+    /// A missing value or a thrown error fails the check.
+    static func isFolderAndNotLink(_ url: URL) -> Bool {
+        do {
+            let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            guard let isDirectory = values.isDirectory, let isSymbolicLink = values.isSymbolicLink else {
+                return false
+            }
+            return isDirectory && !isSymbolicLink
+        } catch {
+            // The error is not passed up on purpose. A folder that cannot be read needs access.
+            return false
+        }
+    }
+
+    /// Check 4: true when the system says that `url` is reachable. A thrown error fails the check.
+    static func isReachable(_ url: URL) -> Bool {
+        do {
+            return try url.checkResourceIsReachable()
+        } catch {
+            // The error is not passed up on purpose. A folder that is not reachable needs access.
+            return false
+        }
+    }
+
+    /// Check 5: true when `opendir` opens the folder. The handle closes at once.
+    /// The folder contents are never listed.
+    static func opensWithOpendir(_ url: URL) -> Bool {
+        url.withUnsafeFileSystemRepresentation { path in
+            guard let path, let handle = opendir(path) else {
+                return false
+            }
+            closedir(handle)
+            return true
+        }
     }
 }
 

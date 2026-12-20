@@ -156,26 +156,100 @@ public actor SettingsStore {
         return updated[index]
     }
 
-    // Stub of CLERK-001-T03. The developer replaces the bodies of the next 3 methods.
-
     /// Resolves both bookmarks of one profile, and saves each change.
+    /// It works on a disabled profile too. The path of a `ready` folder always comes from its bookmark.
     public func refreshFolderAccess(id: UUID, using bookmarks: FolderBookmarks) throws(SettingsStoreError) -> Profile {
-        throw .profileNotFound(id)
+        try loadIfNeeded()
+
+        guard let index = profiles.firstIndex(where: { $0.profileID == id }) else {
+            throw .profileNotFound(id)
+        }
+        var updated = profiles
+        updated[index] = Self.refreshedFolders(of: profiles[index], using: bookmarks)
+        try saveIfChanged(updated)
+        return updated[index]
     }
 
     /// Resolves the bookmarks of each enabled profile, with one write.
+    /// Returns all profiles, in the order of the file.
     public func refreshEnabledProfiles(using bookmarks: FolderBookmarks) throws(SettingsStoreError) -> [Profile] {
-        throw .readFailed(path: fileURL.path)
+        try loadIfNeeded()
+
+        let updated = profiles.map { profile in
+            profile.enabled ? Self.refreshedFolders(of: profile, using: bookmarks) : profile
+        }
+        try saveIfChanged(updated)
+        return updated
     }
 
     /// Saves a folder that the user selected for one folder of a profile.
+    /// When the system cannot make a usable bookmark, nothing is written (CLERK-001-R30).
     public func chooseFolder(
         id: UUID,
         folder: ProfileFolder,
         url: URL,
         using bookmarks: FolderBookmarks
     ) throws(SettingsStoreError) -> Profile {
-        throw .profileNotFound(id)
+        try loadIfNeeded()
+
+        guard let index = profiles.firstIndex(where: { $0.profileID == id }) else {
+            throw .profileNotFound(id)
+        }
+        let selected: FolderRef
+        do throws(FolderBookmarkError) {
+            selected = try bookmarks.folderRef(for: url)
+        } catch {
+            throw .folderBookmarkFailed(error)
+        }
+
+        var updated = profiles
+        updated[index].setFolderRef(selected, for: folder)
+        try saveIfChanged(updated)
+        return updated[index]
+    }
+
+    // MARK: - Folder refresh
+
+    /// Applies the folder rule to both folders of `profile`.
+    static func refreshedFolders(of profile: Profile, using bookmarks: FolderBookmarks) -> Profile {
+        var refreshed = profile
+        for folder in [ProfileFolder.ingestFolder, .archiveRoot] {
+            let stored = profile.folderRef(for: folder)
+            refreshed.setFolderRef(refreshedFolder(stored, using: bookmarks), for: folder)
+        }
+        return refreshed
+    }
+
+    /// The folder rule for one stored folder.
+    /// - A folder that fails a check keeps its bookmark and path, and gets `needs_folder_access`.
+    /// - A `ready` folder gets the path of its bookmark. The stored path is never used to find the folder.
+    /// - A stale bookmark is replaced. When the new bookmark fails, the old one stays, and the next refresh
+    ///   tries again.
+    static func refreshedFolder(_ stored: FolderRef, using bookmarks: FolderBookmarks) -> FolderRef {
+        let resolution = bookmarks.resolve(stored.bookmark)
+        guard resolution.access == .ready, let resolvedURL = resolution.url else {
+            return FolderRef(bookmark: stored.bookmark, path: stored.path, access: .needsFolderAccess)
+        }
+
+        let current = FolderRef(bookmark: stored.bookmark, path: resolvedURL.path, access: .ready)
+        guard resolution.isStale else {
+            return current
+        }
+        do throws(FolderBookmarkError) {
+            return try bookmarks.folderRef(for: resolvedURL)
+        } catch {
+            // The error is not passed up on purpose (CLERK-001-R08). The old bookmark still resolves.
+            return current
+        }
+    }
+
+    /// Writes `updated` when it differs from `profiles`. `profiles` changes only after the write succeeds.
+    private func saveIfChanged(_ updated: [Profile]) throws(SettingsStoreError) {
+        guard updated != profiles else {
+            return
+        }
+        try write(updated)
+        profiles = updated
     }
 
     // MARK: - Private
@@ -231,6 +305,31 @@ public actor SettingsStore {
             // The cleanup error is ignored on purpose. The real error is thrown next.
             try? FileManager.default.removeItem(atPath: temporaryPath)
             throw .writeFailed(path: path)
+        }
+    }
+}
+
+// Reads and sets one folder of a profile as a `FolderRef`, so that the folder rule handles both folders.
+extension Profile {
+    fileprivate func folderRef(for folder: ProfileFolder) -> FolderRef {
+        switch folder {
+        case .ingestFolder:
+            return FolderRef(bookmark: ingestFolder, path: ingestFolderPath, access: ingestAccess)
+        case .archiveRoot:
+            return FolderRef(bookmark: archiveRoot, path: archiveRootPath, access: archiveAccess)
+        }
+    }
+
+    fileprivate mutating func setFolderRef(_ ref: FolderRef, for folder: ProfileFolder) {
+        switch folder {
+        case .ingestFolder:
+            ingestFolder = ref.bookmark
+            ingestFolderPath = ref.path
+            ingestAccess = ref.access
+        case .archiveRoot:
+            archiveRoot = ref.bookmark
+            archiveRootPath = ref.path
+            archiveAccess = ref.access
         }
     }
 }
