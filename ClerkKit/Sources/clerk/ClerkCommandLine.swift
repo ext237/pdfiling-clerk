@@ -34,9 +34,73 @@ struct ClerkCommandResult: Equatable, Sendable {
 
 /// Reads the arguments of the tool. It prints nothing and never stops the process.
 enum ClerkCommandLine {
-    static let helpText = ""
+    static let helpText = """
+        Usage: clerk <command>
+
+        Commands:
+          run               File the PDFs of the enabled profiles, then stop.
+          resume            Continue the last run.
+          status            Show the state and the counts.
+          check-connection  Test the connection of each profile.
+
+        Options:
+          -h, --help        Show this help.
+
+        Exit codes:
+          0  Success.
+          1  Wrong command or option.
+          2  Another run holds the run lock.
+          3  The undo lock is held.
+          4  A model is not available, or a hosted service has no consent.
+          5  A folder or a log cannot be opened or written.
+
+        """
 
     static func parse(_ arguments: [String]) -> ClerkCommandResult {
-        ClerkCommandResult(command: nil, output: "", stream: .standardOutput, exitCode: -1)
+        // Rule 1: No arguments
+        if arguments.isEmpty {
+            return ClerkCommandResult(command: nil, output: helpText, stream: .standardError, exitCode: 1)
+        }
+
+        let first = arguments[0]
+
+        // Rule 2: Help flags
+        if first == "--help" || first == "-h" {
+            return ClerkCommandResult(command: nil, output: helpText, stream: .standardOutput, exitCode: 0)
+        }
+
+        // Rule 3: Valid command with no additional arguments
+        if let command = ClerkCommand(rawValue: first), arguments.count == 1 {
+            return ClerkCommandResult(command: command, output: "", stream: .standardOutput, exitCode: 0)
+        }
+
+        // Rule 4: Valid command with extra arguments
+        if ClerkCommand(rawValue: first) != nil, arguments.count > 1 {
+            let second = arguments[1]
+            return ClerkCommandResult(
+                command: nil,
+                output: "clerk: unknown option \"\(second)\" for \"\(first)\". Run \"clerk --help\" for the options.\n",
+                stream: .standardError,
+                exitCode: 1
+            )
+        }
+
+        // Rule 5: Option starting with dash
+        if first.starts(with: "-") {
+            return ClerkCommandResult(
+                command: nil,
+                output: "clerk: unknown option \"\(first)\". Run \"clerk --help\" for the options.\n",
+                stream: .standardError,
+                exitCode: 1
+            )
+        }
+
+        // Rule 6: Unknown command
+        return ClerkCommandResult(
+            command: nil,
+            output: "clerk: unknown command \"\(first)\". Run \"clerk --help\" for the commands.\n",
+            stream: .standardError,
+            exitCode: 1
+        )
     }
 }
