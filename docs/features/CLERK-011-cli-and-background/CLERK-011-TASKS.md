@@ -20,7 +20,7 @@ The task map for the feature, in build order.
 
 | Task | Title | Result | Covers | Depends on | Estimate | Tier | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CLERK-011-T01 | Commands and exit codes | `clerk --help` lists the commands and the exit codes. A wrong option exits with code 1. | CLERK-011-R19, CLERK-011-R24 | CLERK-001-T01 | 30 min | t1 | Draft |
+| CLERK-011-T01 | Commands and exit codes | `clerk --help` lists the commands and the exit codes. A wrong option exits with code 1. | CLERK-011-R19, CLERK-011-R24 | CLERK-001-T01 | 30 min | t0 | Ready |
 | CLERK-011-T02 | Run lock | Only one process holds `run.lock`. A second run gets the holder. A lock of a stopped process is free, and recovery runs. | CLERK-011-R16, CLERK-011-R17, CLERK-011-R30 | CLERK-006-T01 | 60 min | t4 | Draft |
 | CLERK-011-T03 | Manual run | `clerk run` files the PDFs of enabled profiles until the queues are empty, prints a summary, and adds Recent Activity rows. | CLERK-011-R20, CLERK-011-R22, CLERK-011-R27 | CLERK-011-T02, CLERK-004-T07 | 60 min | t3 | Draft |
 | CLERK-011-T04 | Scheduled check | `clerk scheduled-check` exits at once when idle, when the app is off, or when locked. Otherwise it files and re-checks before each PDF. | CLERK-011-R09, CLERK-011-R10, CLERK-011-R11, CLERK-011-R12, CLERK-011-R13, CLERK-011-R14, CLERK-011-R15, CLERK-011-R18, CLERK-011-R29 | CLERK-011-T03 | 60 min | t4 | Draft |
