@@ -10,7 +10,7 @@ The task map for the feature, in build order.
 
 - Source folders: `ClerkKit/Sources/<component>/`, as in `docs/project/architecture.md`.
 - Test command for `ClerkKit`: `swift test --package-path ClerkKit`. It works with the Command Line Tools and Swift Testing.
-- App folder: `App/PDFilingClerk/`. App tasks need Xcode, which is not installed on the build Mac yet.
+- App folder: `App/PDFilingClerk/`. App tasks need Xcode. Xcode 27.3 is installed on the build Mac (preflight, 2026-12-20).
 - Test command for app tasks: `xcodebuild test -project App/PDFilingClerk.xcodeproj -scheme PDFilingClerk`.
 - Main component: `clerk`.
 - A **Depends on** cell can name a task of another feature. Build that task first.
