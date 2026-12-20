@@ -2,7 +2,7 @@
 
 A new profile saves to `settings.json` in the App Group container with its default settings, and a reader without write access gets the same profiles.
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-001-FEATURE.md](../CLERK-001-FEATURE.md)
 **Type:** feature
 **Covers:** CLERK-001-R02, CLERK-001-R17, CLERK-001-R28, CLERK-001-R31, CLERK-001-S06
@@ -12,6 +12,7 @@ A new profile saves to `settings.json` in the App Group container with its defau
 **Tier:** t2. The task adds a target, 2 model files, and a store with file errors. It does not fit the 4-file limit of `t1`.
 **Patterns:** None.
 **Ready check:** Review agent, 2026-12-19. Design check: reviewer, 2026-12-19.
+**Done record:** 2026-12-20, commit 611c1a2, 523 code lines, 214 test lines, review: Approved with Advisories (no Blocking or Major findings)
 
 ## Goal
 

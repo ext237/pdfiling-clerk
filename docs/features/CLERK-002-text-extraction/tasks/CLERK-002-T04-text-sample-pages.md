@@ -2,7 +2,7 @@
 
 `TextSample.pages(count:firstPages:workable:)` returns the page numbers of the text sample for each rule of CLERK-002, each page one time, in order.
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-002-FEATURE.md](../CLERK-002-FEATURE.md)
 **Type:** feature
 **Covers:** CLERK-002-R12, CLERK-002-R13, CLERK-002-R18
@@ -12,6 +12,7 @@
 **Tier:** t1. The task changes 2 files, gives the full signature, and gives each input with its output.
 **Patterns:** None.
 **Ready check:** Review agent, 2026-12-19. Design check: reviewer, 2026-12-19.
+**Done record:** 2026-12-20, commit 611c1a2, 37 code lines, 113 test lines, review: Approved with Advisories (no Blocking or Major findings)
 
 ## Goal
 

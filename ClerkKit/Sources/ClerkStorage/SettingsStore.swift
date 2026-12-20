@@ -187,11 +187,13 @@ public actor SettingsStore {
             attributes: [.posixPermissions: 0o600]
         )
         guard created else {
+            // The cleanup error is ignored on purpose. The real error is thrown next.
             try? FileManager.default.removeItem(atPath: temporaryPath)
             throw .writeFailed(path: path)
         }
 
         guard Darwin.rename(temporaryPath, path) == 0 else {
+            // The cleanup error is ignored on purpose. The real error is thrown next.
             try? FileManager.default.removeItem(atPath: temporaryPath)
             throw .writeFailed(path: path)
         }

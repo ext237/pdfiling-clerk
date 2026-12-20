@@ -20,8 +20,8 @@ The task map for the feature, in build order.
 
 | Task | Title | Result | Covers | Depends on | Estimate | Tier | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CLERK-001-T01 | Scaffold and profile names | `swift test --package-path ClerkKit` passes, and `ProfileName.validate` refuses an empty name, 41 characters, and a duplicate in other case. | CLERK-001-R03 | None | 45 min | t1 | Ready |
-| CLERK-001-T02 | Profile store | A saved profile reloads from the App Group container with its defaults. A failed write keeps the last saved profiles. | CLERK-001-R02, CLERK-001-R17, CLERK-001-R28, CLERK-001-R31 | CLERK-001-T01 | 60 min | t2 | Ready |
+| CLERK-001-T01 | Scaffold and profile names | `swift test --package-path ClerkKit` passes, and `ProfileName.validate` refuses an empty name, 41 characters, and a duplicate in other case. | CLERK-001-R03 | None | 45 min | t1 | Done |
+| CLERK-001-T02 | Profile store | A saved profile reloads from the App Group container with its defaults. A failed write keeps the last saved profiles. | CLERK-001-R02, CLERK-001-R17, CLERK-001-R28, CLERK-001-R31 | CLERK-001-T01 | 60 min | t2 | Done |
 | CLERK-001-T03 | Folder bookmarks | A bookmark resolves after a restart. A stale bookmark is replaced. A lost, trashed, or unmounted folder is `needs_folder_access`. | CLERK-001-R05, CLERK-001-R06, CLERK-001-R07, CLERK-001-R08, CLERK-001-R23, CLERK-001-R29, CLERK-001-R30 | CLERK-001-T02 | 60 min | t3 | Draft |
 | CLERK-001-T04 | Access check before each PDF | `FolderAccess.verify(profile)` refuses a profile when either folder is not accessible, and the engine skips it. | CLERK-001-R32 | CLERK-001-T03 | 30 min | t3 | Draft |
 | CLERK-001-T05 | Folder layout rules | `FolderLayout.check` returns the Blocked row and the other profile for each blocked pair, after it resolves links and ignores case. | CLERK-001-R09, CLERK-001-R10, CLERK-001-R11, CLERK-001-R22, CLERK-001-R33 | CLERK-001-T03 | 60 min | t3 | Draft |

@@ -2,7 +2,7 @@
 
 The `ClerkKit` package builds and tests with the Command Line Tools, and `ProfileName.validate` applies the profile name rules.
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-001-FEATURE.md](../CLERK-001-FEATURE.md)
 **Type:** feature
 **Covers:** CLERK-001-R03
@@ -12,6 +12,7 @@ The `ClerkKit` package builds and tests with the Command Line Tools, and `Profil
 **Tier:** t1. The task adds 2 source files, plus the given test file, gives each signature and each input with its output, and adds no package.
 **Patterns:** None.
 **Ready check:** Review agent, 2026-12-19. Design check: reviewer, 2026-12-19.
+**Done record:** 2026-12-20, commit 611c1a2, 74 code lines, 93 test lines, review: Approved with Advisories (no Blocking or Major findings)
 
 ## Goal
 
