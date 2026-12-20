@@ -2,7 +2,7 @@
 
 `clerk --help` lists the 4 commands and the exit codes, and a wrong command or option exits with code 1.
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-011-FEATURE.md](../CLERK-011-FEATURE.md)
 **Type:** feature
 **Covers:** CLERK-011-R19, CLERK-011-R24
@@ -12,6 +12,7 @@
 **Tier:** t0. Two files. Changes gives the full signature of each function, and the code copies the pattern of `ClerkKit/Sources/ClerkModel/ProfileName.swift`. The task adds no package and changes no data.
 **Patterns:** None.
 **Ready check:** Review agent (reviewer, t1 reader), 2026-12-20. Design check: reviewer, 2026-12-20.
+**Done record:** 2026-12-20, commit dd48967, 138 code lines, 90 test lines, .agents/runs/CLERK-011-T01/, review: Approved after 2 Minor fixes
 
 ## Goal
 
