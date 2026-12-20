@@ -2,7 +2,7 @@
 
 A linked profile uses the settings of its source at once. The store refuses a link to or from a linked profile, and turns off each stored link that is not valid.
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-001-FEATURE.md](../CLERK-001-FEATURE.md)
 **Type:** feature
 **Covers:** CLERK-001-R13, CLERK-001-R14, CLERK-001-R15, CLERK-001-R24, CLERK-001-R25, CLERK-001-S04
@@ -13,6 +13,7 @@ A linked profile uses the settings of its source at once. The store refuses a li
 **Patterns:** None.
 **Invariants:** After `ProfileLinks.repair`, each link names a different profile that exists and has no link. A valid stored link stays, and the repair changes no field other than `linkedProfileID`. `ProfileLinks.checkLink` accepts a new link only when no rule of R15 or R24 breaks.
 **Ready check:** Review agent (reviewer-t3), 2026-12-20. Design check: reviewer-t3, 2026-12-20.
+**Done record:** 2026-12-20, commit a49094a, 134 code lines, 308 test lines, .agents/runs/CLERK-001-T06/, review: Approved (no findings), security: no Blocking or Major findings
 
 ## Goal
 
