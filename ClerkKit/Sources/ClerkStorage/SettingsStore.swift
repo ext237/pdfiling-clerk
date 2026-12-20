@@ -61,7 +61,7 @@ public actor SettingsStore {
     public static let fileName = "settings.json"
 
     /// The last saved profiles, in the order of the file.
-    public private(set) var profiles: [Profile] = []
+    public internal(set) var profiles: [Profile] = []
 
     private let containerURL: URL
     private let fileURL: URL
@@ -107,6 +107,15 @@ public actor SettingsStore {
 
         // Step 2: check the name against the other profiles.
         let name = try validatedName(draft.name, existingNames: profiles.map(\.name))
+
+        // Step 2b: refuse a link that breaks a rule of CLERK-001-R15 or R24. Nothing is written.
+        if let sourceID = draft.linkedProfileID {
+            do throws(LinkError) {
+                try ProfileLinks.checkLink(profileID: UUID(), to: sourceID, in: profiles)
+            } catch {
+                throw .linkRefused(error)
+            }
+        }
 
         // Step 3: make the profile. A linked profile also gets the defaults.
         let profileID = UUID()
@@ -173,7 +182,7 @@ public actor SettingsStore {
 
     /// Loads the file one time, before the first write.
     /// After a failed `load()`, it throws the same error until a `load()` succeeds.
-    private func loadIfNeeded() throws(SettingsStoreError) {
+    func loadIfNeeded() throws(SettingsStoreError) {
         if let readFailure {
             throw readFailure
         }
@@ -195,7 +204,7 @@ public actor SettingsStore {
 
     /// Writes the file in one step. A temporary file is renamed over `settings.json`.
     /// When a step fails, the old file stays.
-    private func write(_ newProfiles: [Profile]) throws(SettingsStoreError) {
+    func write(_ newProfiles: [Profile]) throws(SettingsStoreError) {
         let path = fileURL.path
 
         let encoder = JSONEncoder()
