@@ -1,0 +1,46 @@
+# Folders to lint.
+included:
+    - Sources
+    - Tests
+
+# Build output to skip.
+excluded:
+    - .build
+    - DerivedData
+
+# swift-format owns formatting. Turn off SwiftLint rules that overlap it.
+disabled_rules:
+    - trailing_comma
+    - opening_brace
+    - line_length
+    # Code is divided by job, not by size, so the default size rules are off.
+    - file_length
+    - type_body_length
+
+# Extra rules that are off by default.
+opt_in_rules:
+    - force_unwrapping
+    - implicitly_unwrapped_optional
+    - discouraged_optional_boolean
+    - fatal_error_message
+    - empty_count
+    - first_where
+    - contains_over_first_not_nil
+    - unowned_variable_capture
+
+# Structure limits: 60 lines and 15 branches.
+# The nesting rule counts nested types and functions, not nested if and loop blocks.
+function_body_length:
+    warning: 60
+    error: 100
+cyclomatic_complexity:
+    warning: 15
+    error: 25
+nesting:
+    type_level: 2
+    function_level: 3
+
+# Force casts, force try, and force unwraps fail the lint.
+force_cast: error
+force_try: error
+force_unwrapping: error
