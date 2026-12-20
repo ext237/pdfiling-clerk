@@ -2,7 +2,7 @@
 
 A selected folder saves as a security-scoped bookmark with its resolved path. A stale bookmark is replaced. A lost, trashed, or unreadable folder is `needs_folder_access`.
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-001-FEATURE.md](../CLERK-001-FEATURE.md)
 **Type:** feature
 **Covers:** CLERK-001-R05, CLERK-001-R06, CLERK-001-R07, CLERK-001-R08, CLERK-001-R23, CLERK-001-R29, CLERK-001-R30, CLERK-001-S01, CLERK-001-S02, CLERK-001-S06
@@ -13,6 +13,7 @@ A selected folder saves as a security-scoped bookmark with its resolved path. A 
 **Patterns:** None. The task changes no screen.
 **Invariants:** (1) `FolderBookmarks.resolve` gives `ready` only when the bookmark resolves to a folder that is not a symbolic link, is reachable, opens with `opendir`, and has no path component `.Trash` or `.Trashes`. (2) A resolved path always comes from the bookmark, never from the stored path. (3) The command-line path, `SettingsReader` plus `FolderBookmarks.resolve`, never changes `settings.json`. (4) A failed or refused folder selection never changes `settings.json` or `SettingsStore.profiles`.
 **Ready check:** Review agent (reviewer-t3), 2026-12-20. Design check: reviewer-t3, 2026-12-20.
+**Done record:** 2026-12-20, commit a9f29c9, 239 code lines, 344 test lines, .agents/runs/CLERK-001-T03/, review: Approved (2 Advisories), security: Approved (1 Advisory)
 
 ## Goal
 
