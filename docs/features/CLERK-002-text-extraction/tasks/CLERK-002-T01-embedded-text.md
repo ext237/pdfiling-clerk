@@ -2,7 +2,7 @@
 
 `TextExtractor.extract(fileAt:)` returns the embedded text of each page of a PDF, `unreadable` for a damaged file, and `password_protected` for a locked PDF.
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-002-FEATURE.md](../CLERK-002-FEATURE.md)
 **Type:** feature
 **Covers:** CLERK-002-R01, CLERK-002-R02, CLERK-002-R11, CLERK-002-R19, CLERK-002-R20, CLERK-002-S01
@@ -13,6 +13,8 @@
 **Patterns:** None.
 **Invariants:** For each PDF that opens with no password and has N pages, the result has exactly N page entries, with page numbers 1 to N in order. A file that PDFKit cannot open is always `unreadable`, never `password_protected`, and never stops the process.
 **Ready check:** Review agent (reviewer-t3), 2026-12-20. Design check: reviewer-t3, 2026-12-20.
+**Done record:** 2026-12-20, commit d83c78d, 93 code lines, 217 test lines, .agents/runs/CLERK-002-T01/, review: Approved (no findings), security: no findings
+
 
 ## Goal
 
