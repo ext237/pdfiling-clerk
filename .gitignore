@@ -60,3 +60,20 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+# developer-framework start
+.agents/
+.claude/skills
+.claude/agents/
+.claude/hooks/
+.codex/agents/
+AGENTS.md
+framework-docs/
+CLAUDE.md
+.claude/settings.local.json
+docs/incidents/
+docs/intake/
+docs/features/*/*-SEC.md
+# developer-framework end
+
+# macOS
+.DS_Store
