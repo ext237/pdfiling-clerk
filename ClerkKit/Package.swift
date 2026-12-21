@@ -8,6 +8,7 @@ let package = Package(
         .library(name: "ClerkModel", targets: ["ClerkModel"]),
         .library(name: "ClerkStorage", targets: ["ClerkStorage"]),
         .library(name: "ClerkText", targets: ["ClerkText"]),
+        .library(name: "ClerkEngine", targets: ["ClerkEngine"]),
         .executable(name: "clerk", targets: ["clerk"]),
     ],
     targets: [
@@ -17,6 +18,8 @@ let package = Package(
         .testTarget(name: "ClerkStorageTests", dependencies: ["ClerkStorage", "ClerkModel"]),
         .target(name: "ClerkText", dependencies: ["ClerkModel"]),
         .testTarget(name: "ClerkTextTests", dependencies: ["ClerkText"]),
+        .target(name: "ClerkEngine", dependencies: ["ClerkModel", "ClerkStorage", "ClerkText"]),
+        .testTarget(name: "ClerkEngineTests", dependencies: ["ClerkEngine", "ClerkModel"]),
         .executableTarget(name: "clerk", dependencies: ["ClerkModel"]),
         .testTarget(name: "clerkTests", dependencies: ["clerk"]),
     ]
