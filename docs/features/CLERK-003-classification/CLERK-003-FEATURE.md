@@ -5,7 +5,7 @@ Classification sends the text sample of a PDF to a local or hosted language mode
 **Status:** Approved
 **Approved by:** ext237, 2026-12-19
 **Clarity check:** Review agent, 2026-12-19.
-**Sources:** [PDFiling_Clerk_Spec.md](../../../app-documentation/PDFiling_Clerk_Spec.md), sections 7.6, 8, and 16
+**Sources:** [PDFiling_Clerk_Spec.md](../../intake/PDFiling_Clerk_Spec.md), sections 7.6, 8, and 16
 **Goals:** CLERK-G01, CLERK-C04
 
 ## Goal
@@ -18,9 +18,9 @@ Each PDF gets a date, an issuer, a document type, and a category from a model th
 - Three modes: Offline (Ollama, the default), Online (hosted services), and Local Rules (no model).
 - Online supports Anthropic Claude, OpenAI, Google Gemini, and an OpenAI-compatible URL. API keys stay in the Keychain.
 - A hosted service gets no data before the user accepts its warning.
-- Each mode gives one validated result, also Local Rules. An invalid result gets one retry, then sends the PDF to review.
+- Each mode gives one validated result, also Local Rules. An invalid result sends the PDF to review.
 - The model reuses known entity names and document types, and can create new ones.
-- A rate limit waits up to 60 seconds. If the model is not available, processing turns off and the queue stays.
+- If the model is not available, processing turns off and the queue stays.
 - In this feature, "entity" is the issuer of the spec.
 
 None.
@@ -146,10 +146,13 @@ None.
 
 **CLERK-003-R14** [security] The app must validate each result against the limits of `classification_result`, also a result from a learned rule.
 
-**CLERK-003-R15** If a result is not valid, then the app must send the request one more time.
+**CLERK-003-R15** [retired] If a result is not valid, then the app must send the request one more time.
 **Why:** Author default. A second request often corrects a format error. More requests cost time.
 
-**CLERK-003-R16** If the second result is not valid, then the app must report `invalid_result`.
+**CLERK-003-R16** [retired] If the second result is not valid, then the app must report `invalid_result`.
+
+**CLERK-003-R33** If the model does not give a valid result, then the app must report `invalid_result`.
+**Why:** Spec section 12, item 5. A PDF with an invalid model result goes to `needs-review`. The developer chooses if the app sends the request again first.
 
 **CLERK-003-R17** [security] The app must treat the text of a PDF as data, and must use only the result fields from the model.
 
@@ -159,9 +162,9 @@ None.
 
 **CLERK-003-R19** When the engine reports a successful filing, the app must add each new entity name and document type to the lists of the profile.
 
-**CLERK-003-R29** When the app adds a name, the app must ignore a name that is already in the list, ignoring case.
+**CLERK-003-R29** [retired] When the app adds a name, the app must ignore a name that is already in the list, ignoring case.
 
-**CLERK-003-R30** If a list is full, then the app must send the names that the profile used most recently, up to the limit.
+**CLERK-003-R30** [retired] If a list is full, then the app must send the names that the profile used most recently, up to the limit.
 **Why:** Author default. The limits keep each request short. A family archive seldom has more than a few hundred issuers.
 
 **CLERK-003-R20** If the model does not answer within 120 seconds, or is not available, then the app must turn processing off and keep the queue.
@@ -175,10 +178,10 @@ None.
 
 - Processing stays off until the user turns Start on. The banner of CLERK-006-R20 gives the cause.
 
-**CLERK-003-R22** If a hosted service reports a rate limit, then the app must wait up to 60 seconds, then send the request again.
+**CLERK-003-R22** [retired] If a hosted service reports a rate limit, then the app must wait up to 60 seconds, then send the request again.
 **Why:** Author default. The app waits the time that the service gives, to a maximum of 60 seconds. A longer wait blocks the queue.
 
-**CLERK-003-R32** If the rate limit continues after the wait, then the app must act as for a failed connection (CLERK-003-R20).
+**CLERK-003-R32** [retired] If the rate limit continues after the wait, then the app must act as for a failed connection (CLERK-003-R20).
 
 **CLERK-003-R23** [security] If the command-line tool finds no consent for the service, then it must send no data and report the reason.
 
@@ -192,6 +195,7 @@ None.
 | 2026-12-19 | First version. | New feature. |
 | 2026-12-19 | The feature keeps 24 requirements. | The three modes share one result format, one validation, and one failure path. |
 | 2026-12-19 | Clarity check fixes. Changed the Digest, the Data section, R03, R08, R14, R20, and R21. Added R25 to R32. The feature keeps 32 requirements. | Clarity check. |
+| 2026-12-20 | Necessity review. Retired CLERK-003-R15, R16, R22, R29, R30, and R32. Added CLERK-003-R33. The feature keeps 27 active requirements. | Adopted framework rules. The retry count, the rate-limit wait, and the name-list overflow were author defaults, so the developer chooses them. A rate limit that does not end is a model that is not available (CLERK-003-R20). The Data section already makes names unique, ignoring case (R29). R33 keeps the owner rule for an invalid result. Owner approval: pending. |
 
 ## Related
 

@@ -14,7 +14,7 @@ The acceptance tests for rule learning and Local Rules filing, for the QA agent 
 
 **CLERK-008-Q01** Rule from a model filing
 
-**Covers:** CLERK-008-R01, CLERK-008-R02, CLERK-008-R03, CLERK-008-R04, CLERK-008-R05
+**Covers:** CLERK-008-R01, CLERK-008-R02, CLERK-008-R03, CLERK-008-R04
 **Type:** Automated
 **Preconditions:** Offline mode with the mock.
 
@@ -86,18 +86,17 @@ The acceptance tests for rule learning and Local Rules filing, for the QA agent 
 
 **Expected:** Each action works. VoiceOver reads each label.
 
-**CLERK-008-Q08** Rule quality, updates, and assign
+**CLERK-008-Q08** Updates and assign
 
-**Covers:** CLERK-008-R05, CLERK-008-R06, CLERK-008-R22
+**Covers:** CLERK-008-R06, CLERK-008-R22
 **Type:** Automated
 **Preconditions:** A rule for issuer A that is `off`. A suspended rule for issuer B.
 
-1. The mock proposes a rule with only the term "statement".
-2. File a new statement of issuer A with a different category.
-3. Delete the rule of A. File the next statement of A.
-4. Assign `Banks` to the rule of B.
+1. File a new statement of issuer A with a different category.
+2. Delete the rule of A. File the next statement of A.
+3. Assign `Banks` to the rule of B.
 
-**Expected:** Step 1 saves no rule. Step 2 replaces the terms and the category, and the rule stays `off`. Step 3 creates a new rule. In step 4, the rule of B is `active` with `Banks`.
+**Expected:** Step 1 replaces the terms and the category, and the rule stays `off`. Step 2 creates a new rule. In step 3, the rule of B is `active` with `Banks`.
 
 **CLERK-008-Q09** Keep and File and linked profiles
 

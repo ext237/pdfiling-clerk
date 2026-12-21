@@ -18,7 +18,7 @@ The acceptance tests that show that text extraction and OCR work, for the QA age
 
 **CLERK-002-Q01** Embedded text, OCR, and blank pages
 
-**Covers:** CLERK-002-R01, CLERK-002-R02, CLERK-002-R03, CLERK-002-R04, CLERK-002-R11
+**Covers:** CLERK-002-R01, CLERK-002-R02, CLERK-002-R03, CLERK-002-R11
 **Type:** Automated
 **Preconditions:** The text, scanned, mixed, and blank-page PDFs.
 
@@ -28,7 +28,7 @@ The acceptance tests that show that text extraction and OCR work, for the QA age
 
 **CLERK-002-Q02** Broken text layer
 
-**Covers:** CLERK-002-R05
+**Covers:** CLERK-002-R03
 **Type:** Automated
 **Preconditions:** The PDF with a damaged text layer, and a PDF with one short, normal line.
 
@@ -82,14 +82,14 @@ The acceptance tests that show that text extraction and OCR work, for the QA age
 
 **CLERK-002-Q07** Unreadable and protected PDFs
 
-**Covers:** CLERK-002-R19, CLERK-002-R20, CLERK-002-R21, CLERK-002-R22
+**Covers:** CLERK-002-R19, CLERK-002-R20, CLERK-002-R22
 **Type:** Automated
-**Preconditions:** The corrupted file and the password-protected PDF. A PDF that blocks printing but needs no password. A scan where OCR fails on page 2 by failure injection.
+**Preconditions:** The corrupted file and the password-protected PDF. A PDF that blocks printing but needs no password. A scan, with failure injection for OCR.
 
 1. Prepare each file.
 2. Make OCR fail on each page of the scan, and prepare it again.
 
-**Expected:** The corrupted file reports `unreadable`, with no OCR. The protected PDF reports `password_protected`. The PDF that blocks printing reports `text_ready`. In step 1, page 2 of the scan has `none`, and the other pages have text. Step 2 reports `unreadable`.
+**Expected:** The corrupted file reports `unreadable`, with no OCR. The protected PDF reports `password_protected`. The PDF that blocks printing reports `text_ready`. Step 2 reports `unreadable`.
 
 **CLERK-002-Q08** Interface during OCR
 

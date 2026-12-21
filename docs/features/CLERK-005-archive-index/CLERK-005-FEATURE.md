@@ -5,7 +5,7 @@ The archive index records each PDF in each archive, writes search tags into file
 **Status:** Approved
 **Approved by:** ext237, 2026-12-19
 **Clarity check:** Review agent, 2026-12-19.
-**Sources:** [PDFiling_Clerk_Spec.md](../../../app-documentation/PDFiling_Clerk_Spec.md), sections 7.1 and 13
+**Sources:** [PDFiling_Clerk_Spec.md](../../intake/PDFiling_Clerk_Spec.md), sections 7.1 and 13
 **Goals:** CLERK-G02, CLERK-G03
 
 ## Goal
@@ -99,11 +99,11 @@ None.
 
 **CLERK-005-R08** When the app rebuilds the index, the app must read the embedded keywords and app data, and send no model request.
 
-**CLERK-005-R26** When the app rebuilds `filing_data`, the app must read the app data first, then the filename pattern, then the category folder.
+**CLERK-005-R26** [retired] When the app rebuilds `filing_data`, the app must read the app data first, then the filename pattern, then the category folder.
 
 - Example: `Banks/2021-03-31 - Citizens Bank - Statement.pdf` gives the date, the entity, the type, and the category.
 
-**CLERK-005-R27** If one PDF fails during a rebuild, then the app must add its entry with no text, and continue.
+**CLERK-005-R27** [retired] If one PDF fails during a rebuild, then the app must add its entry with no text, and continue.
 
 **CLERK-005-R09** When the app rebuilds the index, the app must read the text layers, and run local OCR on pages with no text layer.
 
@@ -136,7 +136,7 @@ None.
 
 - Example: a PDF was filed with tags. The same original PDF arrives again. It matches the original fingerprint.
 
-**CLERK-005-R28** If more than one entry matches, then `duplicate_of` must name the entry that was filed first.
+**CLERK-005-R28** [retired] If more than one entry matches, then `duplicate_of` must name the entry that was filed first.
 
 **CLERK-005-R20** When the app finds a match, the app must first verify that the matching file still exists and still has the recorded fingerprint.
 
@@ -149,6 +149,7 @@ None.
 | 2026-12-19 | First version. | New feature. |
 | 2026-12-19 | Clarity check fixes. Changed the Digest, the Data section, R02, R08, R10, R12, R13, R15, R16, and R18. Added R22 to R28. The feature keeps 28 requirements. | Clarity check. |
 | 2026-12-19 | The feature keeps 21 requirements. | The duplicate check needs the app data that the tag rules write. |
+| 2026-12-20 | Necessity review. Retired CLERK-005-R26, R27, and R28. The feature keeps 25 active requirements. | Adopted framework rules. The read order of a rebuild, the handling of one damaged PDF in a rebuild, and the choice among several duplicate matches are local choices. The developer makes them. Owner approval: pending. |
 
 ## Related
 

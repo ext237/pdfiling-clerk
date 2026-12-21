@@ -107,7 +107,7 @@ The acceptance tests that show that the index, the tags, and the duplicate check
 
 **Expected:** The app files the waiting PDF first. Then the 3 entries get OCR text.
 
-**CLERK-005-Q10** Rebuild details
+**CLERK-005-Q10** [retired] Rebuild details
 
 **Covers:** CLERK-005-R26, CLERK-005-R27, CLERK-005-R28
 **Type:** Automated

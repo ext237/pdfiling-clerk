@@ -5,7 +5,7 @@ The app learns a reusable rule from each successful model filing. Local Rules mo
 **Status:** Approved
 **Approved by:** ext237, 2026-12-19
 **Clarity check:** Review agent, 2026-12-19.
-**Sources:** [PDFiling_Clerk_Spec.md](../../../app-documentation/PDFiling_Clerk_Spec.md), sections 8.3 and 9
+**Sources:** [PDFiling_Clerk_Spec.md](../../intake/PDFiling_Clerk_Spec.md), sections 8.3 and 9
 **Goals:** CLERK-G01
 
 ## Goal
@@ -88,7 +88,7 @@ None.
 
 **CLERK-008-R04** [security] The app must never store the full text of a document in a rule.
 
-**CLERK-008-R05** If fewer than 2 match terms remain after the checks, or no term is the issuer, then the app must not save the rule.
+**CLERK-008-R05** [retired] If fewer than 2 match terms remain after the checks, or no term is the issuer, then the app must not save the rule.
 **Why:** Author default. One common word, such as "statement", matches too many documents.
 
 **CLERK-008-R06** When a new rule has the profile, issuer, and document type of a saved rule, the app must update the saved rule.
@@ -139,6 +139,7 @@ None.
 | 2026-12-19 | First version. | New feature. |
 | 2026-12-19 | The feature keeps 21 requirements. | Rule creation and Local Rules matching use the same rule data. |
 | 2026-12-19 | Clarity check fixes. Changed the Digest, the Scope, the Data section, R01, R05, R06, R15, R16, and R19. Added R22. The feature keeps 22 requirements. | Clarity check. Owner decision: Keep and File does not create a rule. |
+| 2026-12-20 | Necessity review. Retired CLERK-008-R05. The feature keeps 21 active requirements. | Adopted framework rules. The minimum number of match terms was an author default. The developer decides when a rule is reusable (spec section 9, item 2). Owner approval: pending. |
 
 ## Related
 

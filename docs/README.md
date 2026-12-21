@@ -8,7 +8,7 @@ The project spec is [project/PROJECT.md](project/PROJECT.md): goals, non-goals, 
 
 The architecture is [project/architecture.md](project/architecture.md): the components, the allowed dependencies, and the storage. The decision records are in [project/decisions/](project/decisions/).
 
-The owner's source of requirements is [../app-documentation/PDFiling_Clerk_Spec.md](../app-documentation/PDFiling_Clerk_Spec.md).
+The owner's source of requirements is [intake/PDFiling_Clerk_Spec.md](intake/PDFiling_Clerk_Spec.md).
 
 Feature documents are in `features/<ID>-<description>/`. Read the feature spec file first.
 

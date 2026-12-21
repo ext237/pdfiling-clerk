@@ -37,13 +37,13 @@ The acceptance tests for Search Archive, for the QA agent and the owner.
 
 **CLERK-010-Q03** Invoice and claim numbers
 
-**Covers:** CLERK-010-R05, CLERK-010-R06
+**Covers:** CLERK-010-R06
 **Type:** Automated
 **Preconditions:** The invoice PDFs.
 
 1. Search for `00412`, `412`, `inv-77a`, and `INV 77A`.
 
-**Expected:** `00412`, `inv-77a`, and `INV 77A` show their PDFs first. `412` does not match `00412` as an exact number.
+**Expected:** `00412`, `inv-77a`, and `INV 77A` find their PDFs. `412` does not match `00412` as a number.
 
 **CLERK-010-Q04** Due dates and amounts
 
@@ -67,7 +67,7 @@ The acceptance tests for Search Archive, for the QA agent and the owner.
 
 **Expected:** The PDF opens at page 3. Finder shows the file. Step 2 shows the moved-file text.
 
-**CLERK-010-Q06** Speed
+**CLERK-010-Q06** [retired] Speed
 
 **Covers:** CLERK-010-R16
 **Type:** Automated performance test
@@ -89,16 +89,15 @@ The acceptance tests for Search Archive, for the QA agent and the owner.
 
 **CLERK-010-Q08** Query rules, periods, and messages
 
-**Covers:** CLERK-010-R18, CLERK-010-R19, CLERK-010-R20, CLERK-010-R21
+**Covers:** CLERK-010-R18, CLERK-010-R19, CLERK-010-R20
 **Type:** Automated UI test
-**Preconditions:** A statement with the period 2021-02-15 to 2021-03-14. A profile whose archive is unmounted. A query that matches 300 PDFs.
+**Preconditions:** A statement with the period 2021-02-15 to 2021-03-14. A profile whose archive is unmounted.
 
 1. Filter by March 2021.
 2. Search for a PDF of the unmounted profile, and open it.
 3. Search for "zzqx".
-4. Run the query with 300 matches.
 
-**Expected:** Step 1 finds the statement. Step 2 shows the archive text. Step 3 shows the no-match text. Step 4 shows 200 results and **Show More**.
+**Expected:** Step 1 finds the statement. Step 2 shows the archive text. Step 3 shows the no-match text.
 
 **CLERK-010-Q09** Local search and search fields
 

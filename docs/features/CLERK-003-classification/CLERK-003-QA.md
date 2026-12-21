@@ -52,14 +52,14 @@ The acceptance tests that show that classification works in each mode, for the Q
 
 **CLERK-003-Q04** Result and validation
 
-**Covers:** CLERK-003-R13, CLERK-003-R14, CLERK-003-R15, CLERK-003-R16
+**Covers:** CLERK-003-R13, CLERK-003-R14, CLERK-003-R33
 **Type:** Automated
-**Preconditions:** The mock service returns a valid result, then an invalid result two times.
+**Preconditions:** The mock service returns a valid result, then only invalid results.
 
 1. Classify the bank statement.
 2. Classify the electric invoice.
 
-**Expected:** Step 1 gives a valid result with each field. In step 2, the app sends the request two times, then reports `invalid_result`.
+**Expected:** Step 1 gives a valid result with each field. In step 2, the app reports `invalid_result`.
 
 **CLERK-003-Q05** Text as data
 
@@ -94,15 +94,14 @@ The acceptance tests that show that classification works in each mode, for the Q
 
 **CLERK-003-Q08** Model failures
 
-**Covers:** CLERK-003-R20, CLERK-003-R21, CLERK-003-R22
+**Covers:** CLERK-003-R20, CLERK-003-R21
 **Type:** Automated
 **Preconditions:** A queue of 3 PDFs.
 
 1. Make the model take 121 seconds.
 2. Make the mock service refuse the key.
-3. Make the mock service send a rate limit of 5 seconds.
 
-**Expected:** Steps 1 and 2 pause processing. The 3 PDFs stay in the queue. Step 2 asks the user to check the key. In step 3, the app waits 5 seconds, then the request succeeds.
+**Expected:** Steps 1 and 2 pause processing. The 3 PDFs stay in the queue. Step 2 asks the user to check the key.
 
 **CLERK-003-Q09** Command-line tool without consent
 
@@ -138,7 +137,7 @@ The acceptance tests that show that classification works in each mode, for the Q
 
 **Expected:** Step 1 shows the Ollama text with the address. After step 2, the mode is Offline. Step 3 shows the warning again with the new host name. Step 4 shows only "Saved", **Replace**, and **Remove**.
 
-**CLERK-003-Q12** Name list limits
+**CLERK-003-Q12** [retired] Name list limits
 
 **Covers:** CLERK-003-R29, CLERK-003-R30
 **Type:** Automated
@@ -151,14 +150,14 @@ The acceptance tests that show that classification works in each mode, for the Q
 
 **CLERK-003-Q13** Failure recovery
 
-**Covers:** CLERK-003-R31, CLERK-003-R32
+**Covers:** CLERK-003-R31
 **Type:** Automated
-**Preconditions:** A mock service that gives a rate limit for 90 seconds, then answers.
+**Preconditions:** A mock service that is not available, then answers.
 
 1. Turn Start on.
 2. After processing turns off, turn Start on again.
 
-**Expected:** After the 60-second wait, processing turns off, and the PDF stays in the ingest folder. Step 2 files the PDF.
+**Expected:** Processing turns off, and the PDF stays in the ingest folder. Step 2 files the PDF.
 
 ## Results
 

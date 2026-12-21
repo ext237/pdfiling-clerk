@@ -5,7 +5,7 @@ The user exports the settings to one backup file, and restores them on this Mac 
 **Status:** Approved
 **Approved by:** ext237, 2026-12-19
 **Clarity check:** Review agent, 2026-12-19.
-**Sources:** [PDFiling_Clerk_Spec.md](../../../app-documentation/PDFiling_Clerk_Spec.md), sections 17 and 21.5
+**Sources:** [PDFiling_Clerk_Spec.md](../../intake/PDFiling_Clerk_Spec.md), sections 17 and 21.5
 **Goals:** CLERK-G01
 
 ## Goal

@@ -6,6 +6,8 @@ The task map for the feature, in build order.
 **Approved by:** ext237, 2026-12-19
 **Feature:** [CLERK-012-FEATURE.md](CLERK-012-FEATURE.md)
 
+**Milestone:** 2. Re-plan the Draft rows of this map with the adopted task rules before the first task file of the feature.
+
 ## Project facts
 
 - Source folders: `ClerkKit/Sources/<component>/`, as in `docs/project/architecture.md`.
@@ -37,3 +39,4 @@ The **Tier** is the model tier, `t0` to `t4`. The `docs-tasks` skill's `referenc
 | Date | Change | Reason |
 | --- | --- | --- |
 | 2026-12-19 | First version. | New feature. |
+| 2026-12-20 | Marked the map for milestone 2. Removed retired requirements from **Covers**. | The scope baseline in PROJECT.md puts this feature in milestone 2. Necessity review of the feature. Owner approval: pending. |

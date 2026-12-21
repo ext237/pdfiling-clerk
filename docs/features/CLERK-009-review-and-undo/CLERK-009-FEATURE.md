@@ -5,7 +5,7 @@ The Filing Log shows each result and each issue. The user reviews an issue with 
 **Status:** Approved
 **Approved by:** ext237, 2026-12-19
 **Clarity check:** Review agent, 2026-12-19.
-**Sources:** [PDFiling_Clerk_Spec.md](../../../app-documentation/PDFiling_Clerk_Spec.md), sections 12 and 15
+**Sources:** [PDFiling_Clerk_Spec.md](../../intake/PDFiling_Clerk_Spec.md), sections 12 and 15
 **Goals:** CLERK-G01, CLERK-G03
 
 ## Goal
@@ -111,7 +111,7 @@ None.
 
 **CLERK-009-R09** When the user selects **Keep and File**, the app must let the user confirm or correct the category, entity, document type, and date.
 
-- The category choice follows CLERK-007-R27. A new name must pass CLERK-007-R12 to R14.
+- The category choice offers only checked categories (spec section 10, item 6). A new name must pass CLERK-007-R12 to R14.
 - For a PDF with no proposed details, such as a password-protected PDF, the user enters each field.
 
 **CLERK-009-R10** When the user confirms Keep and File, the engine must file the PDF with collision-safe naming, and keep the archived match.
@@ -170,6 +170,7 @@ None.
 | 2026-12-19 | First version. | New feature. |
 | 2026-12-19 | Clarity check fixes. Changed the Digest, the Data section, R02, R08, R09, R10, R16, R20, and R24. Added R26 to R30. The feature keeps 30 requirements. | Clarity check. Owner decision: select several issues for one Keep and File. |
 | 2026-12-19 | The feature keeps 25 requirements. | Review and undo share the hold, the log, and the preview. Each undo step needs its own test. |
+| 2026-12-20 | The Keep and File category choice states its rule here, in place of a reference to CLERK-007-R27. | CLERK-007-R27 was retired in the necessity review of CLERK-007. The rule belongs to this feature. Owner approval: pending. |
 
 ## Related
 

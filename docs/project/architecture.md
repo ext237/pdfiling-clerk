@@ -38,7 +38,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | `ClerkModel` | `ClerkKit/Sources/ClerkModel/` | Value types that each component shares: profile, category, rule, classification result, log record, outcome codes. No I/O. | The types. |
 | `ClerkStorage` | `ClerkKit/Sources/ClerkStorage/` | Settings store, bookmarks, shared processing state, run lock, undo lock, holds, Recent Activity, API keys in the Keychain, settings backup. | `SettingsStore`, `SettingsReader`, `SharedState`, `RunLock`, `UndoLock`, `KeyStore`, `BackupService` |
-| `ClerkText` | `ClerkKit/Sources/ClerkText/` | Text extraction with PDFKit, OCR with Vision, and the text sample. Reads PDFs only. | `TextExtractor` |
+| `ClerkText` | `ClerkKit/Sources/ClerkText/` | Text extraction with PDFKit, OCR with Vision, and the text sample. Reads PDFs only. | `PageTriage`, `TextExtractor` |
 | `ClerkClassify` | `ClerkKit/Sources/ClerkClassify/` | Model clients, the request, result validation, learned rules, and Local Rules matching. The only component that uses the network. | `Classifier`, `ModelClient`, `RuleStore` |
 | `ClerkIndex` | `ClerkKit/Sources/ClerkIndex/` | The SQLite archive index, full-text search, the duplicate lookup, refresh, and rebuild. | `ArchiveIndex`, `SearchService` |
 | `ClerkEngine` | `ClerkKit/Sources/ClerkEngine/` | Intake scans, the queue, the order of steps, routing, filenames, staged moves, tags, the JSONL log, crash recovery, review actions, and undo. The only component that moves, writes, or deletes user files. | `FilingEngine`, `ReviewService` |
@@ -83,7 +83,7 @@ Only these dependencies are allowed. A new dependency needs an accepted decision
 | Each component | `ClerkModel` | Imports the types |
 | `ClerkClassify` | `ClerkStorage` | Calls `SettingsReader` and `KeyStore` for the mode, the model, the key, and the name lists |
 | `ClerkIndex` | `ClerkStorage` | Calls `SettingsReader` for the profiles and the archive roots |
-| `ClerkEngine` | `ClerkText` | Calls `TextExtractor` |
+| `ClerkEngine` | `ClerkText` | Calls `PageTriage` for the page texts (CLERK-002-T02) |
 | `ClerkEngine` | `ClerkClassify` | Calls `Classifier` |
 | `ClerkEngine` | `ClerkIndex` | Calls `ArchiveIndex` |
 | `ClerkEngine` | `ClerkStorage` | Calls `SettingsReader`, `SharedState`, `RunLock`, `UndoLock`, and the hold store |
@@ -108,7 +108,7 @@ Not allowed, by name:
 | App Group container | `ClerkStorage`, `ClerkIndex` | The shared files in **Shared state and locks**. The app, `clerk`, and the background check share it. |
 | SQLite with FTS5, from macOS | `ClerkIndex` | The archive index and full-text search. See **Archive index database**. |
 | Keychain, shared access group | `ClerkStorage` | API keys of hosted services (CLERK-003-R07). |
-| `pdf-sort-log.jsonl` in each ingest folder | `ClerkEngine` | The filing log (CLERK-004-R30). |
+| `pdf-sort-log.jsonl` in each ingest folder | `ClerkEngine` | The filing log (CLERK-004-R30). The writer holds a `flock` lock on the log file itself, so only one process writes it (CLERK-004-R29). The run lock is a separate lock. |
 | Ingest folders and archive roots | `ClerkEngine`, `ClerkIndex` (read), `ClerkText` (read) | The user's PDFs, through security-scoped bookmarks. |
 | Ollama at a loopback address | `ClerkClassify` | Offline mode (CLERK-003-R02). |
 | Anthropic, OpenAI, Gemini, or an OpenAI-compatible URL | `ClerkClassify` | Online mode. See **Model clients**. |

@@ -5,7 +5,7 @@ Filing profiles let the user keep separate sets of folders and settings, such as
 **Status:** Approved
 **Approved by:** ext237, 2026-12-19
 **Clarity check:** Review agent, 2026-12-19.
-**Sources:** [PDFiling_Clerk_Spec.md](../../../app-documentation/PDFiling_Clerk_Spec.md), sections 2, 4, 6.1, 10, and 16
+**Sources:** [PDFiling_Clerk_Spec.md](../../intake/PDFiling_Clerk_Spec.md), sections 2, 4, 6.1, 10, and 16
 **Goals:** CLERK-G01, CLERK-C03
 
 ## Goal
@@ -19,7 +19,7 @@ The user sets up each filing profile one time, with its own ingest folder and ar
 - Each profile has a name, an ingest folder, and an archive root. The user selects each folder with the folder picker, or drags it from Finder.
 - The app keeps folder access with security-scoped bookmarks.
 - A profile can link to another profile, and then uses all its settings except its two folders. Links have one level only.
-- The Folder layout table says which folder combinations between profiles are allowed.
+- Two profiles cannot share a folder. No folder of a profile can be in the output of a profile with separate folders.
 - If the app loses access to a folder, the app skips that profile until the user selects the folder again.
 
 **CLERK-001-O01** [closed] What happens to a linked profile when the user removes the profile that it uses?
@@ -44,7 +44,7 @@ The user sets up each filing profile one time, with its own ingest folder and ar
 - Select and change the ingest folder and the archive root of each profile.
 - Keep folder access across launches with security-scoped bookmarks.
 - The **Use the same settings as** link between profiles.
-- The Folder layout rules between profiles.
+- The folder rule between profiles.
 - The starting settings of a new profile.
 - Store the profiles where the command-line tool can read them.
 
@@ -90,22 +90,6 @@ The user sets up each filing profile one time, with its own ingest folder and ar
 | `ingest_access` or `archive_access` `ready` | The app cannot resolve or open the folder, or the folder is in the Trash or on a volume that is not mounted. | `needs_folder_access` | App |
 | `ingest_access` or `archive_access` `needs_folder_access` | The user selects the folder again. | `ready` | User |
 
-## Folder layout
-
-The app compares profile A, which exists, with profile B, which the user saves. The app applies each row to each pair of profiles.
-
-| Folder of B | Position | Result | Reason |
-| --- | --- | --- | --- |
-| Ingest folder | The same folder as the ingest folder of A | Blocked | The engine processes each PDF with one profile. |
-| Ingest folder | Inside the ingest folder of A | Allowed | A nested profile. Intake scans of A skip the folders of B. |
-| Ingest folder | Inside the archive root of A, where A has separate folders | Blocked | The folder is in the output of A. |
-| Archive root | The same folder as the archive root of A | Blocked | Two profiles must not write the same category folders. |
-| Archive root | Inside the archive root of A | Blocked | The folder is in the output of A, or is a category of A. |
-| Archive root | Inside the ingest folder of A | Allowed | Intake scans of A skip the folders of B. |
-| Any folder | Contains a folder of A | Apply the same rows with A and B changed. | |
-
-In a shared-root profile, the ingest folder and the archive root are the same folder. Rows about the ingest folder of A then apply.
-
 ## Requirements
 
 **CLERK-001-R01** The app must let the user create, rename, enable, disable, and remove filing profiles in Settings.
@@ -133,7 +117,18 @@ In a shared-root profile, the ingest folder and the archive root are the same fo
 
 - Example: ingest folder `PDFs`, archive root `PDFs`. The app saves the profile.
 
-**CLERK-001-R10** [security] If the folders of a profile match a Blocked row of the Folder layout table, then the app must not save the profile.
+**CLERK-001-R10** [retired] [security] If the folders of a profile match a Blocked row of the Folder layout table, then the app must not save the profile.
+
+**CLERK-001-R36** [security] If a folder of a profile meets one of these conditions, then the app must not save the profile:
+
+- The ingest folder is the ingest folder of another profile.
+- The archive root is the archive root of another profile.
+- A folder is the archive root of another profile with separate folders, or is inside that archive root. The same applies with the two profiles changed.
+
+The app compares the folder paths after it resolves symbolic links and firmlinks, ignoring case.
+**Why:** Spec section 4.3, items 5 to 7. The app files each PDF with one profile, and a profile must not take PDFs from the output of another profile.
+
+- Example: profile A has archive root `PDFs/Archive`. Profile B with ingest folder `PDFs/Archive/Banks` does not save.
 
 **CLERK-001-R11** When the app blocks a save, the app must show the rule and name the other profile.
 
@@ -171,7 +166,7 @@ In a shared-root profile, the ingest folder and the archive root are the same fo
 
 - Example: "Work" links to "Personal". The user removes "Personal". "Work" keeps the same settings, and its switch is off.
 
-**CLERK-001-R22** When the user changes a folder of an existing profile, the app must apply CLERK-001-R04, CLERK-001-R05, and CLERK-001-R10 before it saves.
+**CLERK-001-R22** [retired] When the user changes a folder of an existing profile, the app must apply CLERK-001-R04, CLERK-001-R05, and CLERK-001-R10 before it saves.
 
 **CLERK-001-R23** If the command-line tool finds a stale bookmark, then the command-line tool must use the resolved folder and must not save a new bookmark.
 
@@ -202,12 +197,12 @@ In a shared-root profile, the ingest folder and the archive root are the same fo
 **CLERK-001-R32** [security] When the engine starts each PDF, the app must first verify the access to both folders of the profile.
 **Why:** Access can end during a run, for example when the user disconnects a drive. CLERK-001-R07 applies when the access fails.
 
-**CLERK-001-R33** [security] The app must compare folder paths after it resolves symbolic links and firmlinks, ignoring case.
+**CLERK-001-R33** [retired] [security] The app must compare folder paths after it resolves symbolic links and firmlinks, ignoring case.
 **Why:** The macOS file system ignores case by default, and one folder can have more than one path.
 
 **CLERK-001-R34** Where profiles are linked, each profile must create a category folder in its own archive root at its first PDF in that category.
 
-**CLERK-001-R35** When the user removes a profile, the app must remove its index entries, and must keep its log file and its Recent Activity rows.
+**CLERK-001-R35** [retired] When the user removes a profile, the app must remove its index entries, and must keep its log file and its Recent Activity rows.
 
 ## Changes
 
@@ -218,6 +213,7 @@ In a shared-root profile, the ingest folder and the archive root are the same fo
 | 2026-12-19 | Fixed the 18 findings of the clarity check. Added the Folder layout table, CLERK-001-R22 to CLERK-001-R35, and open item CLERK-001-O02. Changed R03, R04, R06, R07, R10, R11, R13, R14, R19, and the Data section. | Clarity check. Owner decision on drag and drop. |
 | 2026-12-19 | Closed open item CLERK-001-O02. | Owner decision. |
 | 2026-12-19 | The feature keeps 35 requirements. | The profile rules, the link rules, and the folder access rules depend on each other. A split would put rules for one entity in two features. |
+| 2026-12-20 | Necessity review. Replaced the Folder layout table with CLERK-001-R36. Retired CLERK-001-R10, R22, R33, and R35. Removed a Folder layout row that the owner did not approve. | Adopted framework rules. Write one rule sentence in place of a table of cases. Each requirement needs an owner sentence, a security control, or a data-loss risk. R36 also covers R22 and R33. The index feature (CLERK-005) owns index entries (R35). Owner approval: pending. |
 
 ## Related
 

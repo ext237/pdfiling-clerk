@@ -5,7 +5,7 @@ The **Search Archive** window finds filed PDFs by text, by filters, and by invoi
 **Status:** Approved
 **Approved by:** ext237, 2026-12-19
 **Clarity check:** Review agent, 2026-12-19.
-**Sources:** [PDFiling_Clerk_Spec.md](../../../app-documentation/PDFiling_Clerk_Spec.md), section 14
+**Sources:** [PDFiling_Clerk_Spec.md](../../intake/PDFiling_Clerk_Spec.md), section 14
 **Goals:** CLERK-G02
 
 ## Goal
@@ -80,7 +80,7 @@ None.
 
 - Example: a March 2021 range finds `2021-03 - Gas Co - Bill.pdf`. Only a range that covers all of 2021 also finds `2021 - IRS - Notice.pdf`.
 
-**CLERK-010-R05** When the query matches an invoice or claim number exactly, the app must show that PDF first.
+**CLERK-010-R05** [retired] When the query matches an invoice or claim number exactly, the app must show that PDF first.
 
 - If several PDFs have the number, the newest document date comes first.
 
@@ -110,7 +110,7 @@ None.
 
 **CLERK-010-R20** If no PDF matches, then the app must show "No documents match. Check the spelling, or remove a filter."
 
-**CLERK-010-R21** The app must sort results by match quality, then by document date, newest first, and show 200 results before a **Show More** action.
+**CLERK-010-R21** [retired] The app must sort results by match quality, then by document date, newest first, and show 200 results before a **Show More** action.
 **Why:** Author default. A long list loads slowly and is hard to read.
 
 **CLERK-010-R14** [security] The app must run each search on the Mac only, and send no query or result to a network service.
@@ -121,7 +121,7 @@ None.
 - Sensitive: account, card, and routing numbers, tax IDs, and Social Security numbers.
 - Invoice and claim numbers are search fields.
 
-**CLERK-010-R16** The app must show the first 50 results within 1 second for an archive of 10,000 PDFs.
+**CLERK-010-R16** [retired] The app must show the first 50 results within 1 second for an archive of 10,000 PDFs.
 **Why:** Author default. Goal CLERK-G02 needs a search in less than 30 seconds, with time to read the results.
 
 **CLERK-010-R17** The app must let the user reach the query, each filter, and each result with the keyboard only, with VoiceOver labels.
@@ -133,6 +133,7 @@ None.
 | --- | --- | --- |
 | 2026-12-19 | First version. | New feature. |
 | 2026-12-19 | Clarity check fixes. Changed the Digest, the Data section, R02 to R06, R08, R10, R11, R13, R15, and R16. Added R18 to R21. The feature keeps 21 requirements. | Clarity check. Search is one feature with one query and one result list. |
+| 2026-12-20 | Necessity review. Retired CLERK-010-R05, R16, and R21. The feature keeps 18 active requirements. | Adopted framework rules. The order of results, the page size, and the speed target of 1 second were author defaults. Goal CLERK-G02 measures the search time. Owner approval: pending. |
 
 ## Related
 

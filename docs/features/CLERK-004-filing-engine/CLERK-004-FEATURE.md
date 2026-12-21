@@ -5,7 +5,7 @@ The filing engine finds PDFs in the ingest folders, files each PDF safely with a
 **Status:** Approved
 **Approved by:** ext237, 2026-12-19
 **Clarity check:** Review agent, 2026-12-19.
-**Sources:** [PDFiling_Clerk_Spec.md](../../../app-documentation/PDFiling_Clerk_Spec.md), sections 4.3, 5.1, 7, 11, 12, and 19
+**Sources:** [PDFiling_Clerk_Spec.md](../../intake/PDFiling_Clerk_Spec.md), sections 4.3, 5.1, 7, 11, 12, and 19
 **Goals:** CLERK-G01, CLERK-G03, CLERK-C05
 
 ## Goal
@@ -103,12 +103,15 @@ None.
 
 **CLERK-004-R06** [security] While the engine scans, it must not follow symbolic links or aliases.
 
-**CLERK-004-R07** The engine must treat a file as a PDF when its name ends in `.pdf`, ignoring case, and its first bytes are `%PDF`.
+**CLERK-004-R07** [retired] The engine must treat a file as a PDF when its name ends in `.pdf`, ignoring case, and its first bytes are `%PDF`.
 
 **CLERK-004-R08** If two profiles contain the same PDF, then the engine must process it one time, with the profile of the deepest ingest folder.
 
-**CLERK-004-R09** The engine must start a PDF only when its size and modification time stay the same for 3 seconds.
+**CLERK-004-R09** [retired] The engine must start a PDF only when its size and modification time stay the same for 3 seconds.
 **Why:** A copy into the folder can take time. Author default.
+
+**CLERK-004-R37** The engine must start a PDF only after the copy of the file into the ingest folder is complete.
+**Why:** Spec section 5.1, item 6. The developer chooses how the engine finds that the copy is complete.
 
 **CLERK-004-R10** The engine must process one PDF at a time, across all profiles, oldest modification time first.
 
@@ -216,6 +219,7 @@ None.
 | 2026-12-19 | First version. | New feature. |
 | 2026-12-19 | Clarity check fixes. Changed the Digest, the Data section, R01, R08, R11, R13, R14, R16, R17, R22, R25, R26, R30, and R32. Added R34 to R36. The feature keeps 36 requirements. | Clarity check. |
 | 2026-12-19 | The feature keeps 33 requirements. | The scan, the routing, the filenames, and the recovery share one operation record. A split would break the move into two features. |
+| 2026-12-20 | Necessity review. Retired CLERK-004-R07 and R09. Added CLERK-004-R37. The feature keeps 35 active requirements. | Adopted framework rules. The PDF file test and the 3-second wait were author choices, so the developer chooses them. R37 keeps the owner rule of spec section 5.1, item 6. The other requirements come from the owner spec or protect against data loss. Owner approval: pending. |
 
 ## Related
 

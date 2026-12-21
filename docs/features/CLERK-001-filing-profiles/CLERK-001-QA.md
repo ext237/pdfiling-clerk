@@ -100,17 +100,19 @@ The acceptance tests that show that filing profiles and folder access work, for 
 
 **Expected:** The app saves each profile.
 
-**CLERK-001-Q08** Folder layout between profiles
+**CLERK-001-Q08** Folders shared between profiles
 
-**Covers:** CLERK-001-R10, CLERK-001-R11, CLERK-001-R22, CLERK-001-R33
+**Covers:** CLERK-001-R11, CLERK-001-R36
 **Type:** Automated
 **Preconditions:** Profile A: ingest `~/ClerkTest/A/In`, archive `~/ClerkTest/A/Out`.
 
-1. Save profile B with each combination of the Folder layout table.
-2. Save profile B with ingest folder `~/clerktest/a/in`, in different case.
-3. Change the archive root of A to `~/ClerkTest/A/In/Out2`.
+1. Save profile B with ingest folder `~/clerktest/a/in`, in different case.
+2. Save profile B with archive root `~/ClerkTest/A/Out`.
+3. Save profile B with ingest folder `~/ClerkTest/A/Out/Banks`.
+4. Save profile B with ingest folder `~/ClerkTest/A/In/B` and archive root `~/ClerkTest/A/In/B/Out`.
+5. Change the archive root of A to `~/ClerkTest/A/In/Out2`.
 
-**Expected:** Each Blocked row does not save, shows the rule, and names A. Each Allowed row saves. Step 2 is blocked as the same folder as the ingest folder of A. Step 3 saves, because the archive root is inside the ingest folder of A itself.
+**Expected:** Steps 1, 2, and 3 do not save. Each shows the rule and names A. Step 4 saves, because a nested profile inside the ingest folder of A is allowed. Step 5 saves, because the archive root is inside the ingest folder of A itself.
 
 **CLERK-001-Q09** Link settings
 
@@ -190,7 +192,7 @@ The acceptance tests that show that filing profiles and folder access work, for 
 
 **Expected:** The command-line tool opens the ingest folder and processes the PDF. The stored profile data is the same before and after.
 
-**CLERK-001-Q16** Remove a profile with history
+**CLERK-001-Q16** [retired] Remove a profile with history
 
 **Covers:** CLERK-001-R35
 **Type:** Automated

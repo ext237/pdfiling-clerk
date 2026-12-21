@@ -5,7 +5,7 @@ The main window lets the user start and pause processing, shows progress, and sh
 **Status:** Approved
 **Approved by:** ext237, 2026-12-19
 **Clarity check:** Review agent, 2026-12-19.
-**Sources:** [PDFiling_Clerk_Spec.md](../../../app-documentation/PDFiling_Clerk_Spec.md), sections 5, 6.3, and 18
+**Sources:** [PDFiling_Clerk_Spec.md](../../intake/PDFiling_Clerk_Spec.md), sections 5, 6.3, and 18
 **Goals:** CLERK-G01
 
 ## Goal

@@ -16,13 +16,13 @@ The acceptance tests that show that the filing engine files, logs, and recovers 
 
 **CLERK-004-Q01** Scan of separate and shared roots
 
-**Covers:** CLERK-004-R01, CLERK-004-R02, CLERK-004-R05, CLERK-004-R07
+**Covers:** CLERK-004-R01, CLERK-004-R02, CLERK-004-R05
 **Type:** Automated
 **Preconditions:** Separate profile: PDFs in the ingest folder and in a subfolder. Shared root: loose PDFs, and PDFs in `Banks` and in an old subfolder.
 
 1. Start processing.
 
-**Expected:** The separate profile processes both PDFs. The shared root processes only the loose PDFs. `fake.pdf` is not processed. No PDF in a category folder or a reserved folder is processed.
+**Expected:** The separate profile processes both PDFs. The shared root processes only the loose PDFs. No PDF in a category folder or a reserved folder is processed.
 
 **CLERK-004-Q02** Queue an old subfolder
 
@@ -47,14 +47,14 @@ The acceptance tests that show that the filing engine files, logs, and recovers 
 
 **CLERK-004-Q04** Copy in progress, order, and holds
 
-**Covers:** CLERK-004-R09, CLERK-004-R10, CLERK-004-R11
+**Covers:** CLERK-004-R10, CLERK-004-R11, CLERK-004-R37
 **Type:** Automated
 **Preconditions:** Two profiles. A PDF with a hold.
 
 1. Write a large PDF slowly into an ingest folder.
 2. Put 3 PDFs with different modification times into two ingest folders.
 
-**Expected:** The large PDF starts 3 seconds after its last change. The 3 PDFs are processed one at a time, oldest first. The PDF with a hold is not processed.
+**Expected:** The large PDF starts only after the write is complete. The 3 PDFs are processed one at a time, oldest first. The PDF with a hold is not processed.
 
 **CLERK-004-Q05** Order of steps and routing
 

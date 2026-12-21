@@ -5,7 +5,7 @@ Each profile has one flat list of filing categories. The checked categories are 
 **Status:** Approved
 **Approved by:** ext237, 2026-12-19
 **Clarity check:** Review agent, 2026-12-19.
-**Sources:** [PDFiling_Clerk_Spec.md](../../../app-documentation/PDFiling_Clerk_Spec.md), sections 10 and 12
+**Sources:** [PDFiling_Clerk_Spec.md](../../intake/PDFiling_Clerk_Spec.md), sections 10 and 12
 **Goals:** CLERK-G01
 
 ## Goal
@@ -20,6 +20,7 @@ The user controls which top-level folders the archive uses. The model reuses the
 - The app creates the folder of a category when the first PDF uses it.
 - The user can add, rename, remove, check, and uncheck categories.
 - The model can use only checked categories. It can create a new category, which is checked at once.
+- The app matches name variants, such as `Banks` and `Bank Documents`, to the existing category `Bank`.
 - Unchecking or removing a category never moves the PDFs in its folder.
 - Renaming a category renames its folder and changes the target of its rules.
 - Each name must be safe and generic, and must not be a reserved folder name.
@@ -71,7 +72,6 @@ None.
 | Checked | The user removes the checkmark. | Unchecked | User |
 | Unchecked | The user adds the checkmark. | Checked | User |
 | Checked or Unchecked | The user removes the category. | Removed | User |
-| Removed | The user adds a category with the same name. | Checked | User |
 
 ## Requirements
 
@@ -99,6 +99,15 @@ None.
 
 **CLERK-007-R09** When a result proposes a new category, the app must first compare the name with each existing name, ignoring case.
 
+**CLERK-007-R28** When the app compares category names, the app must also ignore spaces, hyphens, underscores, and a final "s" on each word.
+**Why:** Owner, 2026-12-20: "we don't want 'bank', 'banks', 'bank-documents'".
+
+**CLERK-007-R29** When the app compares category names, the app must also ignore each filler word: `document`, `documents`, `docs`, `files`, `papers`, and `records`.
+**Why:** Owner, 2026-12-20, as for R28.
+
+- If a name has only filler words, the app compares the full name.
+- Examples: `banks`, `Bank Documents`, and `bank-docs` match `Bank`. `Bank Statements` does not match `Bank`.
+
 **CLERK-007-R10** If the compare finds a checked category, then the app must use that category, with its stored spelling.
 
 **CLERK-007-R23** If the compare finds an unchecked or removed category, then the app must report `invalid_result`.
@@ -119,7 +128,7 @@ None.
 
 **CLERK-007-R15** When the user adds or renames a category, the app must apply the name checks, and show the reason for a refusal.
 
-**CLERK-007-R24** When the user adds a name that matches a removed category, the app must restore that category, checked, and make its suspended rules active.
+**CLERK-007-R24** [retired] When the user adds a name that matches a removed category, the app must restore that category, checked, and make its suspended rules active.
 
 **CLERK-007-R16** When the user renames a category, the app must rename its folder in each archive root that uses the list.
 
@@ -145,7 +154,7 @@ None.
 **CLERK-007-R22** The app must let the user reach each category and each action with the keyboard only, with a VoiceOver label.
 **Why:** Quality target CLERK-N04.
 
-**CLERK-007-R27** The category choices of Keep and File (CLERK-009) and of each rule must offer only checked categories.
+**CLERK-007-R27** [retired] The category choices of Keep and File (CLERK-009) and of each rule must offer only checked categories.
 
 ## Changes
 
@@ -154,6 +163,8 @@ None.
 | 2026-12-19 | First version. | New feature. |
 | 2026-12-19 | The feature keeps 22 requirements. | The name checks are separate requirements so that each has a test. |
 | 2026-12-19 | Clarity check fixes. Changed the Digest, the Data section, R02, R12, R15 to R19, and R21. Added R23 to R27. The feature keeps 27 requirements. | Clarity check. |
+| 2026-12-20 | Necessity review. Retired CLERK-007-R24 and R27. Removed the Removed-to-Checked row from the States table. The feature keeps 25 active requirements. | Adopted framework rules. No owner sentence asks to restore a removed category when the user adds its name again, so the developer decides. The category choices of Keep and File and of the rules belong to CLERK-009 and CLERK-008. Owner approval: pending. |
+| 2026-12-20 | Added CLERK-007-R28 and R29: the name compare also ignores spaces, hyphens, underscores, a final "s", and filler words. The feature keeps 27 active requirements. | Owner request, 2026-12-20. The model alone must not create `Banks` next to `Bank`. Owner approval: 2026-12-20. |
 
 ## Related
 

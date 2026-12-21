@@ -5,7 +5,7 @@ A command-line tool runs the same engine as the app. A shared background job che
 **Status:** Approved
 **Approved by:** ext237, 2026-12-19
 **Clarity check:** Review agent, 2026-12-19.
-**Sources:** [PDFiling_Clerk_Spec.md](../../../app-documentation/PDFiling_Clerk_Spec.md), sections 6, 19, and 21.4
+**Sources:** [PDFiling_Clerk_Spec.md](../../intake/PDFiling_Clerk_Spec.md), sections 6, 19, and 21.4
 **Goals:** CLERK-G01, CLERK-C02
 
 ## Goal

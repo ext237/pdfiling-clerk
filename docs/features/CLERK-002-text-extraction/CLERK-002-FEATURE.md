@@ -5,7 +5,7 @@ Text extraction gets the text of each page of a PDF, with OCR only where needed,
 **Status:** Approved
 **Approved by:** ext237, 2026-12-19
 **Clarity check:** Review agent, 2026-12-19.
-**Sources:** [PDFiling_Clerk_Spec.md](../../../app-documentation/PDFiling_Clerk_Spec.md), sections 7.2, 7.3, 7.4, 7.5, and 16
+**Sources:** [PDFiling_Clerk_Spec.md](../../intake/PDFiling_Clerk_Spec.md), sections 7.2, 7.3, 7.4, 7.5, and 16
 **Goals:** CLERK-G01
 
 ## Goal
@@ -81,10 +81,10 @@ The defaults come from the owner spec, section 16. The ranges are author limits 
 **CLERK-002-R03** The app must run Vision OCR only on a nonblank page that has no text or broken text.
 **Why:** OCR is slow. Spec section 7.3. Quality target CLERK-N01.
 
-**CLERK-002-R04** The app must treat a page as blank when 99.5% or more of its pixels are near white at 72 dots per inch.
+**CLERK-002-R04** [retired] The app must treat a page as blank when 99.5% or more of its pixels are near white at 72 dots per inch.
 **Why:** Author default for the blank-page test. The value can change after tests with real scans.
 
-**CLERK-002-R05** The app must treat page text as broken when less than 50% of its characters are letters, digits, punctuation, or spaces.
+**CLERK-002-R05** [retired] The app must treat page text as broken when less than 50% of its characters are letters, digits, punctuation, or spaces.
 **Why:** Author default. A damaged text layer often has symbols in place of letters. A short text with normal characters is not broken (spec section 7.3).
 
 **CLERK-002-R06** When the app finds the first page that needs OCR, the app must first count each page that needs OCR.
@@ -139,7 +139,7 @@ The defaults come from the owner spec, section 16. The ranges are author limits 
 
 - A PDF that opens with no password, but limits printing or changes, is not password-protected.
 
-**CLERK-002-R21** If Vision OCR fails on a page, then the app must record the page with `text_source` `none`, and continue.
+**CLERK-002-R21** [retired] If Vision OCR fails on a page, then the app must record the page with `text_source` `none`, and continue.
 
 **CLERK-002-R22** If no page of a PDF has text after OCR, then the app must report `unreadable`.
 
@@ -158,6 +158,7 @@ The defaults come from the owner spec, section 16. The ranges are author limits 
 | 2026-12-19 | First version. | New feature. |
 | 2026-12-19 | The feature keeps 23 requirements. | The text tests and the sample rules depend on each other. |
 | 2026-12-19 | Clarity check fixes. Changed the Digest, R07, R12, R13, R15, R16, and R20. Added R24 to R26. The feature keeps 26 requirements. | Clarity check. R16 now agrees with spec section 7.5. |
+| 2026-12-20 | Necessity review. Retired CLERK-002-R04, R05, and R21. The feature keeps 23 active requirements. | Adopted framework rules. The blank-page and broken-text thresholds were author defaults, and the handling of one failed OCR page is a local choice. The developer chooses them. CLERK-002-R03 keeps the owner rule, and CLERK-002-R22 keeps the result for a PDF with no text. Owner approval: pending. |
 
 ## Related
 

@@ -103,17 +103,15 @@ The acceptance tests for the category list, for the QA agent and the owner.
 
 **Expected:** Step 1 is not available. Each action in step 2 works, and VoiceOver reads each label.
 
-**CLERK-007-Q09** Unchecked match and restore
+**CLERK-007-Q09** Unchecked match
 
-**Covers:** CLERK-007-R23, CLERK-007-R24, CLERK-007-R27
+**Covers:** CLERK-007-R23
 **Type:** Automated
-**Preconditions:** `Water` is unchecked. `Gas` is removed and has 1 suspended rule.
+**Preconditions:** `Water` is unchecked.
 
 1. The mock proposes the new category `water`.
-2. The user adds `gas`.
-3. Open the category choice of Keep and File.
 
-**Expected:** Step 1 reports `invalid_result`. Step 2 restores `Gas`, checked, and its rule is active. Step 3 shows no `Water`.
+**Expected:** The app reports `invalid_result`.
 
 **CLERK-007-Q10** Rename in linked roots, case change, and failure
 
@@ -135,6 +133,20 @@ The acceptance tests for the category list, for the QA agent and the owner.
 1. Open Filing Categories.
 
 **Expected:** Neither folder is in the list, and the index has no PDF from them.
+
+**CLERK-007-Q12** Name variants
+
+**Covers:** CLERK-007-R28, CLERK-007-R29
+**Type:** Automated
+**Preconditions:** The checked categories are `Bank` and `Documents`.
+
+1. The mock proposes `banks`.
+2. The mock proposes `Bank Documents`.
+3. The mock proposes `bank_docs`.
+4. The mock proposes `Bank Statements`.
+5. The mock proposes `documents`.
+
+**Expected:** Steps 1, 2, and 3 use `Bank`, and add no category. Step 4 adds `Bank Statements`, checked. Step 5 uses `Documents`.
 
 ## Results
 
