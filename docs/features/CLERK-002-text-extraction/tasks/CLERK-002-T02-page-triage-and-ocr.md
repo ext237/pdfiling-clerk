@@ -3,6 +3,7 @@
 `PageTriage.triage(fileAt:ocrPageLimit:)` gives each page its embedded text, `blank`, or Vision OCR text, within the OCR page limit.
 
 **Status:** Ready
+**Subtasks:** [SUB1](CLERK-002-T02-SUB1-triage-flow.md), [SUB2](CLERK-002-T02-SUB2-broken-text-rule.md), [SUB3](CLERK-002-T02-SUB3-vision-and-blank-pages.md)
 **Feature:** [CLERK-002-FEATURE.md](../CLERK-002-FEATURE.md)
 **Type:** feature
 **Covers:** CLERK-002-R03, CLERK-002-R06, CLERK-002-R07, CLERK-002-R22, CLERK-002-R23
