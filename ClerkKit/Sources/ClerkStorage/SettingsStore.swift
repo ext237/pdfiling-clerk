@@ -53,6 +53,8 @@ public enum SettingsStoreError: Error, Equatable, Sendable {
     case folderBookmarkFailed(FolderBookmarkError)
     /// The link breaks a rule of CLERK-001-R15 or CLERK-001-R24.
     case linkRefused(LinkError)
+    /// The folders break the folder rule between profiles (CLERK-001-R36). Nothing was written.
+    case folderLayoutBlocked([FolderLayoutBlock])
 }
 
 /// Reads and writes the profiles in `settings.json`, in the container folder.
@@ -133,6 +135,12 @@ public actor SettingsStore {
             ownSettings: .defaults(profileID: profileID)
         )
 
+        // Step 3b: refuse layouts that overlap another profile's protected folders.
+        let layoutBlocks = FolderLayout.check(profile, against: profiles)
+        guard layoutBlocks.isEmpty else {
+            throw .folderLayoutBlocked(layoutBlocks)
+        }
+
         // Step 4: change `profiles` only after the write succeeds.
         try write(profiles + [profile])
         profiles.append(profile)
@@ -204,6 +212,10 @@ public actor SettingsStore {
 
         var updated = profiles
         updated[index].setFolderRef(selected, for: folder)
+        let layoutBlocks = FolderLayout.check(updated[index], against: profiles)
+        guard layoutBlocks.isEmpty else {
+            throw .folderLayoutBlocked(layoutBlocks)
+        }
         try saveIfChanged(updated)
         return updated[index]
     }

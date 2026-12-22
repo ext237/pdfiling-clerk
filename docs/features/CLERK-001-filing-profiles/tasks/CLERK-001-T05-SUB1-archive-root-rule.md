@@ -1,6 +1,6 @@
 # CLERK-001-T05-SUB1: Same archive root blocks a shared-root profile too
 
-**Status:** Ready
+**Status:** Replaced by SUB2. The doc comments and the changelog line are done.
 **Parent:** [CLERK-001-T05](CLERK-001-T05-folder-layout-rules.md)
 **Files:** `ClerkKit/Sources/ClerkModel/FolderLayout.swift`, `CHANGELOG.md`
 **Tests:** `FolderLayoutTests`
