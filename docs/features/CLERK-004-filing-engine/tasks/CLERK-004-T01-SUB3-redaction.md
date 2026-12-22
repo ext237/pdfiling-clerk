@@ -1,6 +1,6 @@
 # CLERK-004-T01-SUB3: Remove account numbers and money amounts from log reasons
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-004-T01](CLERK-004-T01-log-writer.md)
 **Files:** `ClerkKit/Sources/ClerkEngine/LogRedaction.swift`
 **Tests:** `reasonsLoseDigitRunsAndAmounts`

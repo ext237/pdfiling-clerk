@@ -2,7 +2,7 @@
 
 `FilingLog` writes each `LogRecord` as one flushed JSON line in `pdf-sort-log.jsonl`, with one writer at a time, and reads the valid records back.
 
-**Status:** Ready
+**Status:** Done
 **Subtasks:** [SUB1](CLERK-004-T01-SUB1-open-close-read.md), SUB2 (append), SUB3 (redaction)
 **Feature:** [CLERK-004-FEATURE.md](../CLERK-004-FEATURE.md)
 **Type:** feature
