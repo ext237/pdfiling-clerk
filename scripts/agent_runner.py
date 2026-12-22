@@ -376,15 +376,19 @@ def main():
     command, task_path = sys.argv[1], Path(sys.argv[2]).resolve()
     task_id = task_path.stem
     (RUNS / task_id).mkdir(parents=True, exist_ok=True)
+    record = None
     if command in ("run", "code"):
-        print(summary(command_code(task_path, task_id)))
+        record = command_code(task_path, task_id)
+        print(summary(record))
     if command == "check":
-        print(summary(command_check(task_path, task_id)))
+        record = command_check(task_path, task_id)
+        print(summary(record))
     if command in ("run", "review"):
         verdict, issues = command_review(task_path, task_id)
         print(f"review: {verdict}")
         for issue in issues:
             print(f"  {issue}")
+    sys.exit(0 if record is None or record["checks_pass"] else 1)
 
 
 if __name__ == "__main__":
