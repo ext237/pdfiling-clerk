@@ -87,6 +87,10 @@ The task is **Done** when each of its subtasks is Done and all of its tests pass
 3. The supervisor commits on the task branch: `<what the code does> (<task ID>)`. The body names the coder model. A subtask commit ends with its subtask ID, such as `(CLERK-002-T01-SUB1)`.
 4. The supervisor tells the owner in one or two lines: the task and the result.
 
+## Specs, pushes, and merges
+
+The supervisor keeps working until it hits a roadblock. It writes task files and subtasks, with their tests and stubs, from the feature documents. When a task is accepted, the supervisor pushes its branch, opens a pull request to `main`, and merges it when the checks pass (build, all tests of the task, and `swiftlint`). Then it starts the next task from the new `main`.
+
 ## When the task is the problem
 
 Some failures are not the coder's fault: a test contradicts the task file, the task file does not match the code, or the task needs a product decision. The supervisor stops and does not start a coder on it.
@@ -103,4 +107,4 @@ These wait until there is something worth testing: a **testable feature** or a m
 - Write large parts of the production code. It makes minor fixes only. Anything bigger goes to a coder as a subtask.
 - Change a test so that wrong code passes.
 - Change what a task asks for (its requirements or its contract) without the owner.
-- Merge to `main` or push without the owner's OK.
+- Make up product behavior. When the feature documents do not say what the product does, the supervisor asks the owner.
