@@ -145,6 +145,8 @@ def run_checks(task_id, files, tests, before_hashes):
     newly_broken = sorted(n for n, ok in baseline.items() if ok and not results.get(n, False))
     changed = changed_files(before_hashes, snapshot())
     lint_ok, lint_errors, lint_warnings = lint(changed)
+    failures = [line for line in failures
+                if any(f"{name}.swift" in line or f"Test {name}(" in line for name in tests + newly_broken)]
     outside = [f for f in changed if f not in files]
     record = {
         "build": built,
@@ -202,7 +204,8 @@ def call_tool(name, args, allowed_writes):
             relative = str(project_path(args["path"]).relative_to(ROOT))
             if relative not in allowed_writes:
                 return f"Refused: {relative} is not on the task's Files line."
-            (ROOT / relative).write_text(args["content"])
+            content = args["content"]
+            (ROOT / relative).write_text(content if content.endswith("\n") else content + "\n")
             return f"Wrote {relative}."
         if name == "run_tests":
             built, errors = build()
@@ -229,8 +232,8 @@ def chat(messages, tools, seconds):
         return json.load(response)["message"]
 
 
-def agent(task_id, role, system, user, tool_names, limits, allowed_writes=()):
-    messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+def agent(task_id, role, system, user, tool_names, limits, allowed_writes=(), messages=None):
+    messages = messages or [{"role": "system", "content": system}, {"role": "user", "content": user}]
     transcript = RUNS / task_id / f"{role}-transcript.jsonl"
     start, calls, finished, answer = time.time(), 0, False, ""
     while True:
@@ -255,12 +258,15 @@ def agent(task_id, role, system, user, tool_names, limits, allowed_writes=()):
             args = function.get("arguments") or {}
             if isinstance(args, str):
                 args = json.loads(args or "{}")
-            result = call_tool(function["name"], args, allowed_writes)
+            if function["name"] in tool_names:
+                result = call_tool(function["name"], args, allowed_writes)
+            else:
+                result = f"Refused: you have no tool {function['name']}. Your tools: {', '.join(tool_names)}."
             if len(result) > TOOL_OUTPUT_CAP:
                 result = result[:TOOL_OUTPUT_CAP] + "\n[cut off]"
             messages.append({"role": "tool", "tool_name": function["name"], "content": result})
     return {"finished": finished, "tool_calls": calls,
-            "minutes": round((time.time() - start) / 60, 1), "answer": answer}
+            "minutes": round((time.time() - start) / 60, 1), "answer": answer, "messages": messages}
 
 
 # ---------- commands ----------
@@ -293,7 +299,7 @@ def command_code(task_path, task_id):
     user = "Task:\n\n" + trim_task(text)
     result = agent(task_id, "coder", instructions("coder-instructions.md"), user,
                    ["read_file", "list_dir", "write_file", "run_tests"], CODER_LIMITS, files)
-    save_json(RUNS / task_id / "coder.json", result)
+    save_json(RUNS / task_id / "coder.json", {k: v for k, v in result.items() if k != "messages"})
     return command_check(task_path, task_id, result)
 
 
@@ -316,12 +322,28 @@ def command_review(task_path, task_id):
                                                  indent=2, ensure_ascii=False))
     result = agent(task_id, "reviewer", instructions("reviewer-instructions.md"), user,
                    ["read_file", "list_dir", "git_diff"], REVIEWER_LIMITS)
-    review = result["answer"].strip().strip("`").strip()
-    lines = [line for line in review.splitlines() if line.strip()]
-    verdict = lines[0].strip().lower() if lines else "none"
-    if verdict not in ("pass", "minor", "broken"):
-        verdict = "unreadable"
+    verdict, lines = parse_review(result["answer"])
+    if verdict == "unreadable" and result["finished"]:
+        again = result["messages"] + [{"role": "user", "content": FORMAT_REMINDER}]
+        result = agent(task_id, "reviewer", "", "", ["read_file", "list_dir", "git_diff"],
+                       {"seconds": 5 * 60, "calls": 5}, messages=again)
+        verdict, lines = parse_review(result["answer"])
+    review = "\n".join([verdict] + lines)
     (RUNS / task_id / "review.md").write_text(review + "\n")
+    return verdict, lines
+
+
+FORMAT_REMINDER = (
+    "Answer again in the required form and nothing else. Line 1: one word, pass, minor, or broken. "
+    "Then at most 10 lines, each `<file>:<line> | <requirement or rule> | <what is wrong>`."
+)
+
+
+def parse_review(answer):
+    lines = [line.strip() for line in answer.strip().strip("`").splitlines() if line.strip().strip("`")]
+    verdict = lines[0].strip("*: ").lower() if lines else "none"
+    if verdict not in ("pass", "minor", "broken"):
+        return "unreadable", lines[:10]
     return verdict, lines[1:11]
 
 

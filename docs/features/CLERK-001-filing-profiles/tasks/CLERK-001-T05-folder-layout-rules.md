@@ -2,7 +2,8 @@
 
 `FolderLayout.check` returns the broken rule and the other profile for each blocked pair, after it ignores case and the Data volume firmlink. `SettingsStore` refuses each blocked save.
 
-**Status:** Ready
+**Status:** Done
+**Subtasks:** [SUB1](CLERK-001-T05-SUB1-archive-root-rule.md) (replaced by SUB2), [SUB2](CLERK-001-T05-SUB2-archive-root-in-comparison.md)
 **Feature:** [CLERK-001-FEATURE.md](../CLERK-001-FEATURE.md)
 **Type:** feature
 **Covers:** CLERK-001-R09, CLERK-001-R11, CLERK-001-R36, CLERK-001-S03
