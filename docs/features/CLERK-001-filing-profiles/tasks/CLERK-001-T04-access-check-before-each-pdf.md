@@ -2,7 +2,8 @@
 
 `FolderAccess.verify(profile)` checks both folders of a profile again before each PDF, and refuses the profile when one folder fails.
 
-**Status:** Draft
+**Status:** Done
+**Subtasks:** [SUB1](CLERK-001-T04-SUB1-verify-both-folders.md)
 **Feature:** [CLERK-001-FEATURE.md](../CLERK-001-FEATURE.md)
 **Type:** feature
 **Covers:** CLERK-001-R32, CLERK-001-S02, CLERK-001-S05

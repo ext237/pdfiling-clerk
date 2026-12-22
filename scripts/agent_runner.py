@@ -93,17 +93,23 @@ def changed_files(before, after):
 
 # ---------- checks ----------
 
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
 def run(command, cwd=PACKAGE, seconds=900):
     try:
         done = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=seconds)
-        return done.returncode, done.stdout + done.stderr
+        return done.returncode, ANSI.sub("", done.stdout + done.stderr)
     except subprocess.TimeoutExpired:
         return 124, f"timed out after {seconds} s"
 
 
 def build():
     code, output = run(["swift", "build", "--build-tests"])
-    errors = [line for line in output.splitlines() if ": error:" in line]
+    errors = [line.replace(str(ROOT) + "/", "") for line in output.splitlines()
+              if ": error:" in line and not line.startswith("error: SwiftCompile")]
+    if code != 0 and not errors:
+        errors = [line for line in output.splitlines() if "error" in line.lower()][:20]
     return code == 0, errors
 
 
