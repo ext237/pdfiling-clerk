@@ -36,7 +36,10 @@ public final class FilingLog {
 
     /// The file descriptor, or -1 if closed.
     private var descriptor: Int32 = -1
-    
+
+    /// Whether we have checked the last byte of the file.
+    private var checkedLastByte = false
+
     /// The time zone used for log records.
     private let timeZone: TimeZone
 
@@ -44,41 +47,79 @@ public final class FilingLog {
     public init(ingestFolder: URL, timeZone: TimeZone = .current) throws {
         fileURL = ingestFolder.appendingPathComponent(Self.fileName)
         self.timeZone = timeZone
-        
+
         var info = stat()
-        let fd = open(fileURL.path, O_RDWR | O_APPEND | O_CREAT | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)
-        if fd < 0 {
+        let fileDescriptor = open(fileURL.path, O_RDWR | O_APPEND | O_CREAT | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)
+        if fileDescriptor < 0 {
             throw FilingLogError.cannotOpen(errno: errno)
         }
-        
-        if fstat(fd, &info) < 0 {
+
+        if fstat(fileDescriptor, &info) < 0 {
             let savedErrno = errno
-            Darwin.close(fd)
+            Darwin.close(fileDescriptor)
             throw FilingLogError.cannotOpen(errno: savedErrno)
         }
-        
+
         if (info.st_mode & S_IFMT) != S_IFREG {
-            Darwin.close(fd)
+            Darwin.close(fileDescriptor)
             throw FilingLogError.cannotOpen(errno: EFTYPE)
         }
-        
-        let lockResult = flock(fd, LOCK_EX | LOCK_NB)
+
+        let lockResult = flock(fileDescriptor, LOCK_EX | LOCK_NB)
         if lockResult < 0 {
             let savedErrno = errno
-            Darwin.close(fd)
+            Darwin.close(fileDescriptor)
             if savedErrno == EWOULDBLOCK {
                 throw FilingLogError.logBusy
             } else {
                 throw FilingLogError.cannotOpen(errno: savedErrno)
             }
         }
-        
-        descriptor = fd
+
+        descriptor = fileDescriptor
     }
 
     /// Writes `record` as one line, and flushes it to the disk before it returns.
     public func append(_ record: LogRecord) throws {
-        // Stub implementation - will be implemented in a later task
+        if descriptor < 0 {
+            throw FilingLogError.writeFailed(errno: EBADF)
+        }
+
+        var copy = record
+        if let reason = copy.reason {
+            copy.reason = String(LogRedaction.redact(reason).prefix(1000))
+        }
+
+        let encoder = makeJSONEncoder()
+        guard let jsonData = try? encoder.encode(copy) else {
+            throw FilingLogError.writeFailed(errno: EINVAL)
+        }
+
+        // Ensure we start on a new line if needed
+        if !checkedLastByte {
+            checkedLastByte = true
+            var info = stat()
+            if fstat(descriptor, &info) == 0 && info.st_size > 0 {
+                var byte: Int8 = 0
+                if pread(descriptor, &byte, 1, info.st_size - 1) == 1 && byte != 10 {
+                    // File doesn't end with newline, so write one
+                    try writeBytes([10])
+                }
+            }
+        }
+
+        // Write the JSON data plus newline
+        var jsonBytes = [UInt8](jsonData)
+        jsonBytes.append(10)  // Add newline at end
+        try writeBytes(jsonBytes)
+
+        // Flush to disk
+        if fcntl(descriptor, F_FULLFSYNC) == -1 {
+            // If full sync fails, fall back to fsync
+            if fsync(descriptor) == -1 {
+                throw FilingLogError.writeFailed(errno: errno)
+            }
+        }
     }
 
     /// Releases the writer lock and closes the file. A second call does nothing.
@@ -89,7 +130,7 @@ public final class FilingLog {
             descriptor = -1
         }
     }
-    
+
     /// Deinitializes the FilingLog by closing it.
     deinit {
         close()
@@ -98,70 +139,70 @@ public final class FilingLog {
     /// Reads each valid record of the log of `ingestFolder`. A missing log gives no records.
     public static func read(ingestFolder: URL) throws -> LogReadResult {
         let fileURL = ingestFolder.appendingPathComponent(fileName)
-        let fd = open(fileURL.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
-        
-        if fd < 0 {
+        let fileDescriptor = open(fileURL.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
+
+        if fileDescriptor < 0 {
             if errno == ENOENT {
                 return LogReadResult(records: [], skippedLines: 0)
             }
             throw FilingLogError.cannotOpen(errno: errno)
         }
-        
+
         var info = stat()
-        if fstat(fd, &info) < 0 {
+        if fstat(fileDescriptor, &info) < 0 {
             let savedErrno = errno
-            Darwin.close(fd)
+            Darwin.close(fileDescriptor)
             throw FilingLogError.cannotOpen(errno: savedErrno)
         }
-        
+
         if (info.st_mode & S_IFMT) != S_IFREG {
-            Darwin.close(fd)
+            Darwin.close(fileDescriptor)
             throw FilingLogError.cannotOpen(errno: EFTYPE)
         }
-        
+
         let size = Int(info.st_size)
         if size == 0 {
-            Darwin.close(fd)
+            Darwin.close(fileDescriptor)
             return LogReadResult(records: [], skippedLines: 0)
         }
-        
-        let pointer = mmap(nil, size, PROT_READ, MAP_PRIVATE, fd, 0)
+
+        let pointer = mmap(nil, size, PROT_READ, MAP_PRIVATE, fileDescriptor, 0)
         defer {
             if pointer != nil && pointer != UnsafeMutableRawPointer(bitPattern: -1) {
                 munmap(pointer, size)
             }
-            Darwin.close(fd)
+            Darwin.close(fileDescriptor)
         }
-        
+
         if pointer == nil || pointer == UnsafeMutableRawPointer(bitPattern: -1) {
             throw FilingLogError.cannotOpen(errno: errno)
         }
-        
+
         let buffer = UnsafeRawBufferPointer(start: pointer, count: size)
         let lines = buffer.split(separator: 10, omittingEmptySubsequences: false)
-        
+
         // Drop the last piece as it's an incomplete line
         let completeLines = lines.dropLast()
-        
+
         var records: [LogRecord] = []
         var skippedLines = 0
-        
+
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        
+
         for line in completeLines {
             // Check if the line is too long
             if line.count > 65_536 {
                 skippedLines += 1
                 continue
             }
-            
+
             // Convert to string and check if it's valid UTF-8
             guard let lineString = String(bytes: line, encoding: .utf8) else {
                 skippedLines += 1
                 continue
             }
-            
+
             // Try to decode the JSON record
             if let record = try? decoder.decode(LogRecord.self, from: Data(line)) {
                 records.append(record)
@@ -169,7 +210,40 @@ public final class FilingLog {
                 skippedLines += 1
             }
         }
-        
+
         return LogReadResult(records: records, skippedLines: skippedLines)
+    }
+
+    /// Creates a JSON encoder configured for log records.
+    private func makeJSONEncoder() -> JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        formatter.timeZone = timeZone
+        encoder.dateEncodingStrategy = .custom { date, encoder in
+            var container = encoder.singleValueContainer()
+            try container.encode(formatter.string(from: date))
+        }
+        return encoder
+    }
+
+    /// Writes bytes to the file descriptor, handling partial writes and interruptions.
+    private func writeBytes(_ bytes: [UInt8]) throws {
+        let count = bytes.count
+        if count == 0 { return }
+
+        try bytes.withUnsafeBufferPointer { buffer in
+            guard let pointer = buffer.baseAddress else { return }
+            var offset = 0
+            while offset < count {
+                let result = write(descriptor, pointer + offset, count - offset)
+                if result < 0 {
+                    if errno == EINTR { continue }
+                    throw FilingLogError.writeFailed(errno: errno)
+                }
+                offset += result
+            }
+        }
     }
 }
