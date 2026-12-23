@@ -1,6 +1,6 @@
 # CLERK-003-T02-SUB2: Request builder
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-003-T02](CLERK-003-T02-request-and-result-validation.md)
 **Files:** `ClerkKit/Sources/ClerkClassify/ClassificationRequest.swift`
 **Tests:** `inputHoldsOnlyTheSampleCategoriesAndNames`, `documentTextCannotCloseItsBlock`, `schemaNamesEachAnswerField`

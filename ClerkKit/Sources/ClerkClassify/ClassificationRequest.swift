@@ -52,6 +52,53 @@ public enum ClassificationRequest {
         entityNames: [String],
         documentTypes: [String]
     ) -> ModelRequest {
-        ModelRequest(instructions: instructions, input: "", schema: Data())
+        // Create the input text by joining four blocks
+        let categoriesBlock = "Categories:\n" + (categoryNames.isEmpty ? "(none)" : categoryNames.map { "- \($0)" }.joined(separator: "\n"))
+        
+        let entityNamesBlock = "Known entity names:\n" + (entityNames.isEmpty ? "(none)" : entityNames.map { "- \($0)" }.joined(separator: "\n"))
+        
+        let documentTypesBlock = "Known document types:\n" + (documentTypes.isEmpty ? "(none)" : documentTypes.map { "- \($0)" }.joined(separator: "\n"))
+        
+        // Remove documentStart and documentEnd from sampleText to prevent the document text from closing its block
+        let cleanSampleText = sampleText.replacingOccurrences(of: documentStart, with: "")
+            .replacingOccurrences(of: documentEnd, with: "")
+        
+        let documentTextBlock = "Document text:\n" + documentStart + "\n" + cleanSampleText + "\n" + documentEnd
+        
+        let input = [categoriesBlock, entityNamesBlock, documentTypesBlock, documentTextBlock].joined(separator: "\n\n")
+        
+        // Create the JSON schema
+        let schemaDict: [String: Any] = [
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["document_date", "date_evidence", "entity", "document_type", "category", "filing_reason", "tags", "date_precision"],
+            "properties": [
+                "document_date": ["type": ["string", "null"]],
+                "date_evidence": ["type": ["string", "null"]],
+                "entity": ["type": ["string", "null"]],
+                "document_type": ["type": ["string", "null"]],
+                "category": ["type": "string"],
+                "filing_reason": ["type": "string"],
+                "tags": [
+                    "type": "array",
+                    "items": ["type": "string"],
+                    "maxItems": 10
+                ],
+                "date_precision": [
+                    "type": "string",
+                    "enum": ["day", "month", "year", "none"]
+                ]
+            ]
+        ]
+        
+        // Serialize the schema to JSON data
+        let schema: Data
+        do {
+            schema = try JSONSerialization.data(withJSONObject: schemaDict, options: [.sortedKeys])
+        } catch {
+            schema = Data("{}".utf8)
+        }
+        
+        return ModelRequest(instructions: instructions, input: input, schema: schema)
     }
 }
