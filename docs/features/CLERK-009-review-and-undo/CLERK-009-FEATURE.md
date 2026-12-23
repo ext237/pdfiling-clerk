@@ -61,7 +61,6 @@ None.
 | 2026-12-19 | First version. | New feature. |
 | 2026-12-19 | Clarity check fixes. Changed the Digest, the Data section, R02, R08, R09, R10, R16, R20, and R24. Added R26 to R30. The feature keeps 30 requirements. | Clarity check. Owner decision: select several issues for one Keep and File. |
 | 2026-12-19 | The feature keeps 25 requirements. | Review and undo share the hold, the log, and the preview. Each undo step needs its own test. |
-| 2026-12-23 | Rewritten as the Filing Log only. Added R31 to R36. Retired R01 to R24 and R26 to R30: undo, holds, and the review actions. The move records leave the ingest folder (CLERK-004-R30). | Owner: keep the log simple, with the old and new names, and fast with thousands of entries. |
 | 2026-12-20 | The Keep and File category choice states its rule here, in place of a reference to CLERK-007-R27. | CLERK-007-R27 was retired in the necessity review of CLERK-007. The rule belongs to this feature. Owner approval: pending. |
 | 2026-12-23 | Rewritten as the Filing Log only. Added R31 to R36. Retired R01 to R24 and R26 to R30: undo, holds, and the review actions. The move records leave the ingest folder (CLERK-004-R30). | Owner: keep the log simple, with the old and new names, and fast with thousands of entries. |
 
