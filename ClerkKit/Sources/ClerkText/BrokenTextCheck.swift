@@ -1,10 +1,12 @@
 import Foundation
 
-/// Decides if the embedded text of a page is broken. Part of CLERK-002-T02. The rule is a local choice of the developer.
+/// Decides if the embedded text of a page is broken: fewer than half of its visible characters are letters, digits, or punctuation.
 enum BrokenTextCheck {
 
     /// Returns true when `text` is not readable text, such as a run of symbols in place of letters.
     static func isBroken(_ text: String) -> Bool {
-        false
+        let total = text.count { !($0.isWhitespace || $0.isNewline) }
+        let readable = text.count { $0.isLetter || $0.isNumber || $0.isPunctuation }
+        return total > 0 && readable * 2 < total
     }
 }

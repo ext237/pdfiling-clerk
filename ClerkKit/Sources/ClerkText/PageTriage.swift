@@ -1,8 +1,7 @@
 import CoreGraphics
 import Foundation
 import PDFKit
-
-// Stub of CLERK-002-T02, added by the task author. The developer replaces each body.
+import Vision
 
 /// Reads the text in the image of one page. CLERK-002-R03.
 public protocol PageTextRecognizer: Sendable {
@@ -17,7 +16,10 @@ public struct VisionTextRecognizer: PageTextRecognizer {
 
     /// Returns the text that Vision finds in `image`, one line for each text line.
     public func recognizeText(in image: CGImage) throws -> String {
-        ""
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
     }
 }
 
@@ -45,6 +47,126 @@ public struct PageTriage: Sendable {
 
     /// Returns the text of each page, or the reason that the PDF has no text.
     public func triage(fileAt url: URL, ocrPageLimit: Int) async -> PageTriageResult {
-        .unreadable
+        await Task.detached { Self.triageOffMain(url, ocrPageLimit, recognizer) }.value
+    }
+
+    private static func triageOffMain(_ url: URL, _ ocrPageLimit: Int, _ recognizer: any PageTextRecognizer) -> PageTriageResult {
+        let extraction = TextExtractor().extract(fileAt: url)
+
+        switch extraction {
+        case .unreadable:
+            return .unreadable
+        case .passwordProtected:
+            return .passwordProtected
+        case .pages(let pageTexts):
+            // Open the PDF document to get pages for rendering
+            guard let document = try? PDFDocument(url: url) else {
+                return .unreadable
+            }
+
+            var resultPages: [PageText] = []
+            var ocrCount = 0
+
+            // First pass: determine which pages need OCR and count them
+            for pageText in pageTexts {
+                let pageNumber = pageText.pageNumber
+                // If page is nil, treat as needing OCR with .none text
+                guard let page = document.page(at: pageNumber - 1) else {
+                    ocrCount += 1
+                    resultPages.append(PageText(pageNumber: pageNumber, text: nil, textSource: .none))
+                    continue
+                }
+
+                // If the page has embedded text and it's not broken, keep it
+                if pageText.textSource == .embedded, let text = pageText.text, !BrokenTextCheck.isBroken(text) {
+                    resultPages.append(pageText)
+                } else if BlankPageCheck.isBlank(page) {
+                    // If page is blank, mark as blank
+                    resultPages.append(PageText(pageNumber: pageNumber, text: nil, textSource: .blank))
+                } else {
+                    // Otherwise, this page needs OCR (either broken text or not blank)
+                    ocrCount += 1
+                    resultPages.append(PageText(pageNumber: pageNumber, text: nil, textSource: .none))
+                }
+            }
+
+            // Check if we exceed the OCR limit
+            if ocrCount > ocrPageLimit {
+                return .tooManyOcrPages
+            }
+
+            // Second pass: perform OCR on pages that need it
+            for index in resultPages.indices {
+                let pageText = resultPages[index]
+
+                // Only process pages that need OCR (have .none textSource)
+                if pageText.textSource == .none {
+                    let pageNumber = pageText.pageNumber
+                    // Skip OCR when the page or its image is missing
+                    guard let page = document.page(at: pageNumber - 1), let image = render(page) else {
+                        continue
+                    }
+
+                    do {
+                        // Perform OCR
+                        let ocrText = try recognizer.recognizeText(in: image)
+
+                        // Check if the text has meaningful content (not just whitespace or newlines)
+                        if ocrText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            resultPages[index] = PageText(pageNumber: pageNumber, text: nil, textSource: .none)
+                        } else {
+                            resultPages[index] = PageText(pageNumber: pageNumber, text: ocrText, textSource: .ocr)
+                        }
+                    } catch {
+                        // If OCR fails, treat as no text
+                        resultPages[index] = PageText(pageNumber: pageNumber, text: nil, textSource: .none)
+                    }
+                }
+            }
+
+            // Check if we have any meaningful text (embedded or OCR)
+            let hasMeaningfulText = resultPages.contains { page in
+                switch page.textSource {
+                case .embedded, .ocr:
+                    return !(page.text ?? "").isEmpty
+                default:
+                    return false
+                }
+            }
+
+            // If no meaningful text found, return unreadable
+            if !hasMeaningfulText {
+                return .unreadable
+            }
+
+            return .pages(resultPages)
+        }
+    }
+
+    private static func render(_ page: PDFPage) -> CGImage? {
+        let box = page.bounds(for: .mediaBox)
+        let scale = 2000 / max(box.width, box.height)
+        let width = Int((box.width * scale).rounded())
+        let height = Int((box.height * scale).rounded())
+
+        guard let context = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return nil
+        }
+
+        context.setFillColor(CGColor.white)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.scaleBy(x: scale, y: scale)
+        context.translateBy(x: -box.origin.x, y: -box.origin.y)
+        page.draw(with: .mediaBox, to: context)
+
+        return context.makeImage()
     }
 }
