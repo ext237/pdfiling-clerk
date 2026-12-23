@@ -1,6 +1,6 @@
 # CLERK-004-T02-SUB4: Ready PDFs, oldest first
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-004-T02](CLERK-004-T02-intake-scan-and-queue.md)
 **Files:** `ClerkKit/Sources/ClerkEngine/IntakeScan.swift`
 **Tests:** `queueIsOldestFirstAndSkipsArchivesAndWaitingFiles`, `pdfInTwoProfilesGoesToTheDeepestIngestFolder`

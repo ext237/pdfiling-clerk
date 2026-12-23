@@ -150,6 +150,12 @@ public enum IntakeScan {
 
     /// Drops the PDFs that are still being copied or that are in `skipPaths`, and sorts the rest, oldest first.
     private static func ready(_ entries: [QueuedPDF], skipPaths: Set<String>, now: Date) -> [QueuedPDF] {
-        entries.sorted { $0.modified < $1.modified }
+        let skipped = Set(skipPaths.map { key(URL(fileURLWithPath: $0)) })
+        return entries
+            .filter { now.timeIntervalSince($0.modified) >= settleSeconds }
+            .filter { !skipped.contains(key($0.url)) }
+            .sorted { left, right in
+                left.modified == right.modified ? left.url.path < right.url.path : left.modified < right.modified
+            }
     }
 }
