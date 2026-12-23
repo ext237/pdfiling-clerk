@@ -66,4 +66,21 @@ import Testing
         #expect(properties["category"]?["type"] as? String == "string")
         #expect(properties["entity"]?["type"] as? [String] == ["string", "null"])
     }
+
+    @Test func theFolderComesAfterTheTypeAndTheReasonInTheSchema() throws {
+        let schema = String(decoding: ClassificationRequest.schema, as: UTF8.self)
+        let positions = ["\"document_type\":", "\"filing_reason\":", "\"category\":"].map {
+            schema.range(of: $0)?.lowerBound
+        }
+        let found = positions.compactMap { $0 }
+        #expect(found.count == 3)
+        #expect(found == found.sorted())
+    }
+
+    @Test func uncheckedFoldersAreNamedAsUnavailable() {
+        let request = ClassificationRequest.build(
+            sampleText: "x", categoryNames: ["Banks"], entityNames: [], documentTypes: [], unavailableNames: ["Checks"])
+
+        #expect(request.input.contains("Categories:\n- Banks\n\nUnavailable categories:\n- Checks\n\nKnown entity names:"))
+    }
 }

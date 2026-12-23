@@ -87,6 +87,19 @@ import Testing
         }
     }
 
+    // Owner hand test, 2026-12-23: the schema reaches Ollama with its field order, so the folder is chosen last.
+    @Test func theSchemaIsSentWithItsFieldOrder() async throws {
+        StubURLProtocol.answer(status: 200, body: #"{"message":{"role":"assistant","content":"{}"}}"#)
+        let schema = Data(#"{"type":"object","properties":{"zeta":{"type":"string"},"alpha":{"type":"string"}}}"#.utf8)
+        let client = OllamaClient(address: address, session: StubURLProtocol.session)
+
+        _ = try await client.chat(model: "qwen3:8b", request: ModelRequest(instructions: "Sort it.", input: "x", schema: schema))
+        let body = String(decoding: try #require(StubURLProtocol.lastBody), as: UTF8.self)
+
+        #expect(body.contains(#""format":{"type":"object","properties":{"zeta":{"type":"string"},"alpha":{"type":"string"}}}"#))
+        #expect((try JSONSerialization.jsonObject(with: Data(body.utf8))) is [String: Any])
+    }
+
     // Milestone 1 review. CLERK-003-R03: a redirect is not followed, so no request leaves the loopback address.
     @Test func aRedirectToAnotherHostIsNotFollowed() async throws {
         StubURLProtocol.redirect(to: URL(string: "https://example.com/api/chat") ?? address)

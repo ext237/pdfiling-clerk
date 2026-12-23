@@ -48,7 +48,7 @@ import Testing
         #expect(mock.requests.count == 1)
         #expect(request == ClassificationRequest.build(
             sampleText: "Chase Bank statement", categoryNames: ["Banks"], entityNames: ["Chase Bank"],
-            documentTypes: ["Statement"]))
+            documentTypes: ["Statement"], unavailableNames: ["Water"]))
     }
 
     @Test func badAnswersAreInvalidResults() async throws {
