@@ -175,18 +175,13 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
             do {
                 _ = try ProfileName.validate(profile.name, existingNames: names)
             } catch {
-                if let nameError = error as? ProfileNameError {
-                    switch nameError {
-                    case .empty:
-                        throw .invalid("a profile has no name.")
-                    case .tooLong:
-                        throw .invalid("the profile name \"\(profile.name)\" is too long.")
-                    case .duplicate:
-                        throw .invalid("two profiles are named \"\(profile.name)\".")
-                    }
-                } else {
-                    // Re-throw any other error as unreadable
-                    throw .unreadable
+                switch error {
+                case .empty:
+                    throw .invalid("a profile has no name.")
+                case .tooLong:
+                    throw .invalid("the profile name \"\(profile.name)\" is too long.")
+                case .duplicate:
+                    throw .invalid("two profiles are named \"\(profile.name)\".")
                 }
             }
 

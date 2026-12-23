@@ -2,7 +2,18 @@ import AppKit
 import ClerkApp
 import SwiftUI
 
+/// Opens the windows, or runs a command when the process was started with one. CLERK-011-R19.
 @main
+enum Launcher {
+    static func main() {
+        let arguments = Array(CommandLine.arguments.dropFirst())
+        if ClerkCommandLine.isCommandLaunch(arguments) {
+            HeadlessMain.runAndExit(arguments)
+        }
+        PDFilingClerkApp.main()
+    }
+}
+
 struct PDFilingClerkApp: App {
     @State private var model = AppLaunch.makeModel()
     @State private var settingsModel = AppLaunch.makeSettingsModel()

@@ -28,3 +28,5 @@
 - The index and the history wait for another connection that is writing, and are made new only when the file is damaged.
 - Add the Search Archive window (⇧⌘F, or Search Archive in the main window): search the names, tags and text of archived PDFs by words or "quoted phrases", narrow by profile and folder, see the matching pages, preview the PDF at the page, and show it in Finder.
 - Add Backup in Settings: export the profiles and their settings to a file with no folder access in it, and restore them from one. A restore asks first, waits while a run is filing, and asks for each folder again.
+- Add Watch this folder in the background to each profile (Settings > Profile). The first checked profile installs a background check that runs about once a minute while you're logged in; the last one removes it. The check skips when the app is open and Start is off, when another run is filing, or when no PDF waits.
+- The commands run in the app's own program: `PDFiling Clerk.app/Contents/Resources/clerk` with `run`, `run --profile <name>`, `status` and `check-connection`. Exit codes: 0 success, 1 wrong use, 2 run lock held, 3 model not available, 4 folder or log failed.

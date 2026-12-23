@@ -12,6 +12,12 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
     public let containerURL: URL
     /// True when a run keeps watching the ingest folders after the queue is empty, as the Start switch does.
     public let watch: Bool
+    /// The run lock holder: `app`, `clerk` or `background`.
+    public let holder: String
+    /// True when the run reads the text of archived PDFs while no PDF waits.
+    public let readsIdleText: Bool
+    private let includes: @Sendable (Profile) -> Bool
+    private let keepGoing: (@Sendable () async -> Bool)?
     private let lock = NSLock()
     private var session = FolderAccessSession()
     private var setup = RunSetup(profiles: [], ollamaAddresses: [:], needFolderAccess: [])
@@ -23,9 +29,18 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
     private var loadedModels: [(address: URL, model: String)] = []
 
     /// Makes the engine for the container at `containerURL`.
-    public init(containerURL: URL, watch: Bool = true) {
+    /// `includes` picks the saved profiles to run; `keepGoing` is asked before each PDF.
+    public init(
+        containerURL: URL, watch: Bool = true, holder: String = "app", readsIdleText: Bool = true,
+        includes: @escaping @Sendable (Profile) -> Bool = { _ in true },
+        keepGoing: (@Sendable () async -> Bool)? = nil
+    ) {
         self.containerURL = containerURL
         self.watch = watch
+        self.holder = holder
+        self.readsIdleText = readsIdleText
+        self.includes = includes
+        self.keepGoing = keepGoing
     }
 
     /// Reads the saved profiles, opens their folders, adds the found folders, and counts the queue.
@@ -39,7 +54,13 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
             session = newSession
         }
         
-        let made = RunSetup.make(from: saved, open: newSession.open)
+        // Linked settings and other profiles' folders need every saved profile; only the included ones run.
+        let included = Set(saved.filter(includes).map(\.profileID))
+        let names = Set(saved.filter(includes).map(\.name))
+        let all = RunSetup.make(from: saved, open: newSession.open)
+        let made = RunSetup(
+            profiles: all.profiles.filter { included.contains($0.scan.profileID) },
+            ollamaAddresses: all.ollamaAddresses, needFolderAccess: all.needFolderAccess.filter(names.contains))
         let profiles = made.profiles.map(Self.withFoundFolders)
         
         let waiting = IntakeScan.scan(profiles.map(\.scan), skipPaths: [], now: Date()).count
@@ -64,7 +85,7 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
         // CLERK-009-R31: the Filing Log history in the container. Without it, the run keeps no history.
         let history = try? FilingHistory(url: containerURL.appendingPathComponent(FilingHistory.fileName))
         let made = ProcessingController(
-            containerURL: containerURL, holder: "app", history: history, pipelineFor: { profile, log in
+            containerURL: containerURL, holder: holder, history: history, pipelineFor: { profile, log in
             let client = OllamaClient(address: addresses[profile.scan.profileID] ?? fallback)
             let modelClient = OllamaModelClient(client: client, model: profile.modelName)
             let classifier = Classifier(client: modelClient)
@@ -101,11 +122,14 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
                 profileID: profile.scan.profileID).categories
         }
         // CLERK-005-R02, R25: when no PDF waits, refresh the index once, then read the text of archived PDFs.
+        let readsText = readsIdleText
         let idleWork: @Sendable ([RunProfile]) async -> Bool = { profiles in
-            await idleIndexWork?.runOne(profiles: profiles) ?? false
+            guard readsText else { return false }
+            return await idleIndexWork?.runOne(profiles: profiles) ?? false
         }
         let cause = await made.run(
             profiles: current.profiles, watch: watch, refreshCategories: refresh, idleWork: idleWork,
+            keepGoing: keepGoing,
             onEvent: { [weak self] event in
             switch event {
             case .newCategory(let name, let profileName):

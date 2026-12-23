@@ -101,12 +101,14 @@ public actor ProcessingController {
 
     /// Runs the profiles until the queue is empty, or, when `watch` is true, until a pause or an error.
     /// `refreshCategories` gives the current categories of a profile before each PDF, or nil to keep them. CLERK-007-R34.
+    /// `keepGoing` is asked before each PDF; false stops the run as a pause.
     /// `idleWork` runs when no PDF waits, one small job at a time, and returns false when it has nothing to do. CLERK-005-R25.
     public func run(
         profiles: [RunProfile],
         watch: Bool = false,
         refreshCategories: (@Sendable (RunProfile) async -> [FilingCategory]?)? = nil,
         idleWork: (@Sendable ([RunProfile]) async -> Bool)? = nil,
+        keepGoing: (@Sendable () async -> Bool)? = nil,
         onEvent: @Sendable (RunEvent) -> Void
     ) async -> StopCause {
         // A pause asked before the run began is kept; the next run starts clear.
@@ -162,6 +164,10 @@ public actor ProcessingController {
                 continue
             }
             idle = false
+            // CLERK-011-R14, R29: a scheduled check verifies again before each PDF.
+            if let keepGoing, await !keepGoing() {
+                return .paused
+            }
             if let refreshCategories, let categories = await refreshCategories(current[index]) {
                 current[index] = Self.replacing(categories: categories, in: current[index])
             }

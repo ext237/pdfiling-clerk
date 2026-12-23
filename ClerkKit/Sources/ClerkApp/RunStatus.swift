@@ -97,7 +97,7 @@ public struct RunStatus: Equatable, Sendable {
             return "A command-line run or a scheduled check is filing. Start continues when it ends."
             
         case .logUnwritable(let name):
-            return "The log cannot be written in the ingest folder of \(name). Check the folder permissions, then turn Start on."
+            return "The log of \(name) cannot be written. Check that the disk has space, then turn Start on."
             
         case .modelNotAvailable(let model):
             if model.isEmpty {
