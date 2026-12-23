@@ -28,7 +28,7 @@ let package = Package(
         .target(name: "ClerkEngine", dependencies: ["ClerkModel", "ClerkStorage", "ClerkText", "ClerkClassify", "ClerkIndex"]),
         .testTarget(name: "ClerkEngineTests", dependencies: ["ClerkEngine", "ClerkModel", "ClerkText", "ClerkClassify", "ClerkStorage", "ClerkIndex"]),
         .target(name: "ClerkApp", dependencies: ["ClerkModel", "ClerkStorage", "ClerkEngine", "ClerkClassify", "ClerkText", "ClerkIndex"]),
-        .testTarget(name: "ClerkAppTests", dependencies: ["ClerkApp", "ClerkEngine", "ClerkModel", "ClerkStorage"]),
+        .testTarget(name: "ClerkAppTests", dependencies: ["ClerkApp", "ClerkEngine", "ClerkIndex", "ClerkModel", "ClerkStorage"]),
         .executableTarget(name: "clerk", dependencies: ["ClerkModel"]),
         .testTarget(name: "clerkTests", dependencies: ["clerk"]),
     ]
