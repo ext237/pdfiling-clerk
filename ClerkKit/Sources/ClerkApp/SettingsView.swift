@@ -14,6 +14,7 @@ public struct SettingsView: View {
     @State private var showsNewProfile = false
     @State private var removing: Profile? = nil
     @State private var draftName = ""
+    @State private var draftAddress = ""
     @State private var picking: ClerkStorage.ProfileFolder? = nil
 
     public init(model: SettingsModel) {
@@ -142,6 +143,16 @@ public struct SettingsView: View {
 
     @ViewBuilder
     private func detail(_ profile: Profile) -> some View {
+        profileSection(profile)
+        Section("Folders") {
+            folderRow(profile, .ingestFolder, title: "Ingest folder", path: profile.ingestFolderPath, access: profile.ingestAccess)
+            folderRow(profile, .archiveRoot, title: "Archive root", path: profile.archiveRootPath, access: profile.archiveAccess)
+        }
+        modelSection(profile)
+    }
+
+    @ViewBuilder
+    private func profileSection(_ profile: Profile) -> some View {
         Section("Profile") {
             TextField("Name", text: $draftName)
                 .onSubmit {
@@ -181,15 +192,27 @@ public struct SettingsView: View {
             draftName = profile.name
             Task {
                 await model.refreshModels(for: profile.profileID)
+                draftAddress = model.ollamaAddress
             }
         }
 
-        Section("Folders") {
-            folderRow(profile, .ingestFolder, title: "Ingest folder", path: profile.ingestFolderPath, access: profile.ingestAccess)
-            folderRow(profile, .archiveRoot, title: "Archive root", path: profile.archiveRootPath, access: profile.archiveAccess)
-        }
+    }
 
+    @ViewBuilder
+    private func modelSection(_ profile: Profile) -> some View {
         Section("Model") {
+            // CLERK-013-R01, R05: the Ollama address; a linked profile shows the address of its source.
+            TextField("Ollama address", text: $draftAddress, prompt: Text("http://localhost:11434"))
+                .onSubmit {
+                    Task {
+                        await model.setOllamaAddress(profile.profileID, to: draftAddress)
+                        draftAddress = model.ollamaAddress
+                    }
+                }
+                .disabled(profile.linkedProfileID != nil)
+                .accessibilityLabel("Ollama address")
+                .help("The address of Ollama on this Mac. Most installs use http://localhost:11434.")
+
             HStack {
                 Text("Available Models")
                 Picker("Available Models", selection: Binding(
@@ -210,11 +233,25 @@ public struct SettingsView: View {
 
                 Button("Refresh") {
                     Task {
+                        if draftAddress != model.ollamaAddress {
+                            await model.setOllamaAddress(profile.profileID, to: draftAddress)
+                        }
                         await model.refreshModels(for: profile.profileID)
                     }
                 }
             }
             .disabled(profile.linkedProfileID != nil)
+
+            // CLERK-013-R03, R06: one status line, announced to VoiceOver when it changes.
+            if let status = model.ollamaStatus {
+                Text(status)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("Ollama status: \(status)")
+                    .onChange(of: status) {
+                        AccessibilityNotification.Announcement(status).post()
+                    }
+            }
 
             HStack {
                 Text("Use the same settings as")
