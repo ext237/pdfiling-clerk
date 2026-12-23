@@ -25,12 +25,12 @@ public struct RunStatus: Equatable, Sendable {
     public var processed = 0
     /// The PDFs that went to a category folder.
     public var filed = 0
-    /// The PDFs that went to a reserved folder or stayed in the ingest folder.
+    /// The PDFs that went to the possible-duplicates folder.
+    public var duplicates = 0
+    /// The PDFs that went to another reserved folder or stayed in the ingest folder.
     public var needAttention = 0
     /// The PDFs that wait in the queue.
     public var waiting = 0
-    /// The category folders that the run created, in order.
-    public var newFolders: [String] = []
     /// The files that need attention, in order.
     public var attentionFiles: [AttentionFile] = []
     /// The banner text, or nil when there is no banner.
@@ -57,6 +57,8 @@ public struct RunStatus: Equatable, Sendable {
             
             if result.decision.outcome == .filed {
                 filed += 1
+            } else if result.decision.outcome == .possibleDuplicate {
+                duplicates += 1
             } else {
                 needAttention += 1
                 attentionFiles.append(AttentionFile(fileName: result.destination.lastPathComponent, reason: result.decision.reason))
@@ -68,10 +70,9 @@ public struct RunStatus: Equatable, Sendable {
             needAttention += 1
             attentionFiles.append(AttentionFile(fileName: fileName, reason: reason))
             
-        case .newCategory(let name, _):
-            if !newFolders.contains(name) {
-                newFolders.append(name)
-            }
+        case .newCategory:
+            // The new folder is saved to the profile's folder list; the main window does not show it.
+            break
         }
     }
 

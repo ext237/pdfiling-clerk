@@ -16,13 +16,15 @@ import Testing
         var status = RunStatus()
         status.processed = 3
         status.filed = 1
+        status.duplicates = 5
         status.needAttention = 2
         status.waiting = 4
 
         #expect(MainWindow.countRows(status) == [
             CountRow(label: "Processed", value: 3),
             CountRow(label: "Filed", value: 1),
-            CountRow(label: "Need attention", value: 2),
+            CountRow(label: "Duplicates", value: 5),
+            CountRow(label: "Needs attention", value: 2),
             CountRow(label: "Waiting", value: 4),
         ])
     }
@@ -33,7 +35,7 @@ import Testing
 
         status.currentFile = "a.pdf"
         status.currentProfile = "Home"
-        #expect(MainWindow.currentLine(status) == "Filing a.pdf for Home")
+        #expect(MainWindow.currentLine(status) == "Current file: a.pdf (Home)")
     }
 
     @Test func theWindowBuildsItsBody() {

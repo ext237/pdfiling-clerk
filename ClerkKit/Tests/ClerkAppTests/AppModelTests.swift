@@ -65,7 +65,6 @@ final class FakeRunEngine: RunEngine, @unchecked Sendable {
         #expect(model.status.processed == 2)
         #expect(model.status.needAttention == 2)
         #expect(model.status.waiting == 0)
-        #expect(model.status.newFolders == ["Pets"])
         #expect(model.status.attentionFiles.map(\.fileName) == ["a.pdf", "b.pdf"])
         #expect(model.status.currentFile == nil)
         #expect(model.status.banner == nil)

@@ -47,15 +47,17 @@ import Testing
         ])
     }
 
-    @Test func newCategoriesAreListedOnce() {
+    @Test func aPossibleDuplicateIsCountedAsADuplicate() {
         var status = RunStatus()
         status.start(waiting: 2)
 
+        status.apply(Self.moved("/In/possible-duplicates/a.pdf", .possibleDuplicate))
         status.apply(.newCategory("Pets", profileName: "Home"))
-        status.apply(.newCategory("Pets", profileName: "Home"))
-        status.apply(.newCategory("Car", profileName: "Home"))
 
-        #expect(status.newFolders == ["Pets", "Car"])
+        #expect(status.processed == 1)
+        #expect(status.duplicates == 1)
+        #expect(status.needAttention == 0)
+        #expect(status.attentionFiles.isEmpty)
     }
 
     @Test func startClearsTheLastRunAndItsBanner() {
