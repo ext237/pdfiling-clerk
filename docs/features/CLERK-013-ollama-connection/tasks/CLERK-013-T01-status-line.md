@@ -1,6 +1,6 @@
 # CLERK-013-T01: Status line
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-013](../CLERK-013-FEATURE.md)
 **Covers:** CLERK-013-R03, CLERK-013-R04
 **Files:** `ClerkKit/Sources/ClerkApp/OllamaStatus.swift`
