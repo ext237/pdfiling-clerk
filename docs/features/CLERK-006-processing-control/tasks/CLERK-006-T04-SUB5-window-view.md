@@ -1,6 +1,6 @@
 # CLERK-006-T04-SUB5: Window view
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-006-T04](CLERK-006-T04-main-window.md)
 **Files:** `ClerkKit/Sources/ClerkApp/MainWindow.swift`
 **Tests:** `countsAreInTheirOrder`, `currentLineNamesTheFileAndTheProfile`, `theWindowBuildsItsBody`
