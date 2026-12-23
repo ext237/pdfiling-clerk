@@ -22,8 +22,8 @@ The task map for the feature, in build order.
 
 | Task | Title | Result | Covers | Depends on | Estimate | Tier | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CLERK-012-T01 | Backup file | `SettingsBackup` makes a backup with no bookmark, no access and watching off; writes and reads it as JSON; refuses a large, newer or invalid file with its first problem; gives the profiles to save after a restore. | CLERK-012-R03, CLERK-012-R04, CLERK-012-R05, CLERK-012-R06, CLERK-012-R07, CLERK-012-R08, CLERK-012-R11, CLERK-012-R12 | CLERK-001-T02 | 30 min | t2 | Ready |
-| CLERK-012-T02 | Backup actions | A Backup menu in Settings with Export and Restore; the save panel text; the confirmation with what it replaces; one-step replace that keeps the IDs; no restore while a run holds the lock. Built by the supervisor. | CLERK-012-R01, CLERK-012-R02, CLERK-012-R09, CLERK-012-R10, CLERK-012-R13, CLERK-012-R14, CLERK-012-R15, CLERK-012-R16, CLERK-012-R17 | CLERK-012-T01 | 45 min | t2 | Ready |
+| CLERK-012-T01 | Backup file | `SettingsBackup` makes a backup with no bookmark, no access and watching off; writes and reads it as JSON; refuses a large, newer or invalid file with its first problem; gives the profiles to save after a restore. | CLERK-012-R03, CLERK-012-R04, CLERK-012-R05, CLERK-012-R06, CLERK-012-R07, CLERK-012-R08, CLERK-012-R11, CLERK-012-R12 | CLERK-001-T02 | 30 min | t2 | Done |
+| CLERK-012-T02 | Backup actions | A Backup menu in Settings with Export and Restore; the save panel text; the confirmation with what it replaces; one-step replace that keeps the IDs; no restore while a run holds the lock. Built by the supervisor. | CLERK-012-R01, CLERK-012-R02, CLERK-012-R09, CLERK-012-R10, CLERK-012-R13, CLERK-012-R14, CLERK-012-R15, CLERK-012-R16, CLERK-012-R17 | CLERK-012-T01 | 45 min | t2 | Done |
 
 The **Tier** is the model tier, `t0` to `t4`. The `docs-tasks` skill's `references/tiers.md` has the rules.
 

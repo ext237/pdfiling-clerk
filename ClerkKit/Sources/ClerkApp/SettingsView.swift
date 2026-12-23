@@ -76,6 +76,7 @@ public struct SettingsView: View {
         .frame(minWidth: 520)
         .safeAreaInset(edge: .bottom) {
             HStack {
+                SettingsBackupMenu(model: model)
                 Spacer()
                 Button("Done") {
                     NSApplication.shared.keyWindow?.close()
