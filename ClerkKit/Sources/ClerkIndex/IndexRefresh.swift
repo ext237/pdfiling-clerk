@@ -50,7 +50,7 @@ public struct DiskFile: Equatable, Sendable {
     }
 }
 
-/// Brings the entries of one archive up to date with the PDFs on disk. CLERK-005-R02, R03, R04, R05, R22, R23, R24.
+/// Brings the entries of one archive up to date with the PDFs on disk. CLERK-005-R02, R04, R05, R22, R23, R24.
 public enum IndexRefresh {
     /// The folder names that are never category folders.
     public static let reservedFolderNames = ["Possible Duplicates", "password-protected", "needs-review"]
@@ -64,7 +64,101 @@ public enum IndexRefresh {
         archiveRoot: URL,
         skipping: [URL] = []
     ) throws -> RefreshSummary? {
-        nil
+        guard let onDisk = pdfsOnDisk(archiveRoot: archiveRoot, skipping: skipping) else { return nil }
+        
+        var known: [String: IndexEntry] = [:]
+        for entry in try index.entries(profileID: profileID) {
+            known[entry.archivePath] = entry
+        }
+        
+        var summary = RefreshSummary()
+        var newFiles: [DiskFile] = []
+        
+        for (path, url) in onDisk {
+            guard let file = DiskFile.read(path: path, url: url) else { continue }
+            
+            if let entry = known[path] {
+                try updateKnown(entry, file, index, &summary)
+            } else {
+                newFiles.append(file)
+            }
+        }
+        
+        var gone = known.filter { onDisk[$0.key] == nil }
+        
+        for file in newFiles {
+            try addOrMove(file, profileID, index, &gone, &summary)
+        }
+        
+        for entry in gone.values {
+            try index.remove(profileID: profileID, path: entry.archivePath)
+            summary.removed += 1
+        }
+        
+        return summary
+    }
+    
+    private static func updateKnown(_ entry: IndexEntry, _ file: DiskFile, _ index: ArchiveIndex, _ summary: inout RefreshSummary) throws {
+        if entry.byteSize == file.size && entry.modifiedAt == file.modified {
+            return
+        }
+        
+        guard let fingerprint = PDFFacts.sha256(of: file.url) else { return }
+        
+        var updated = entry
+        updated.byteSize = file.size
+        updated.modifiedAt = file.modified
+        
+        if fingerprint == entry.currentFingerprint {
+            try index.upsert(updated)
+            return
+        } else {
+            let facts = PDFFacts.read(file.url)
+            updated.currentFingerprint = fingerprint
+            updated.pageCount = facts.pageCount
+            updated.keywords = facts.keywords
+            
+            try index.upsert(updated)
+            try index.setPageTexts(nil, profileID: entry.profileID, path: entry.archivePath)
+            summary.changed += 1
+        }
+    }
+    
+    private static func addOrMove(_ file: DiskFile, _ profileID: UUID, _ index: ArchiveIndex, _ gone: inout [String: IndexEntry], _ summary: inout RefreshSummary) throws {
+        guard let fingerprint = PDFFacts.sha256(of: file.url) else { return }
+        
+        if let match = gone.first(where: { $0.value.currentFingerprint == fingerprint }) {
+            let oldPath = match.key
+            let old = match.value
+            
+            try index.move(profileID: profileID, from: oldPath, to: file.path)
+            
+            var updated = old
+            updated.archivePath = file.path
+            updated.byteSize = file.size
+            updated.modifiedAt = file.modified
+            
+            try index.upsert(updated)
+            gone[oldPath] = nil
+            summary.moved += 1
+            return
+        } else {
+            let facts = PDFFacts.read(file.url)
+            try index.upsert(IndexEntry(
+                profileID: profileID,
+                archivePath: file.path,
+                byteSize: file.size,
+                modifiedAt: file.modified,
+                currentFingerprint: fingerprint,
+                originalFingerprint: facts.appData?.originalFingerprint,
+                originalByteSize: facts.appData?.originalByteSize,
+                pageCount: facts.pageCount,
+                keywords: facts.keywords,
+                tagsWritten: facts.appData != nil,
+                filingData: facts.appData?.filingData
+            ))
+            summary.added += 1
+        }
     }
 
     /// The PDFs in the category folders of `archiveRoot`: the path below the root, such as `Banks/a.pdf`, and its URL.
@@ -148,6 +242,6 @@ public enum IndexRefresh {
             allPDFs.merge(folderPDFs) { (_, new) in new }
         }
         
-        return allPDFs.isEmpty ? nil : allPDFs
+        return allPDFs
     }
 }

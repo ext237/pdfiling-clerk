@@ -1,6 +1,6 @@
 # CLERK-005-T03-SUB2: Refresh the entries
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-005](../CLERK-005-FEATURE.md)
 **Parent:** [CLERK-005-T03](CLERK-005-T03-refresh.md)
 **Covers:** CLERK-005-R04, CLERK-005-R05, CLERK-005-R08, CLERK-005-R22, CLERK-005-R23, CLERK-005-R24
