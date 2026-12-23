@@ -102,11 +102,11 @@ The attackers and the input sources that the feature SEC documents use. A featur
 | 5 | [CLERK-005](../features/CLERK-005-archive-index/) | Archive index, tags, and duplicate check | CLERK-G02, CLERK-G03 | CLERK-004 | Milestone 2 |
 | 6 | [CLERK-006](../features/CLERK-006-processing-control/) | Processing control and Recent Activity | CLERK-G01 | CLERK-004 | Milestone 1 |
 | 7 | [CLERK-007](../features/CLERK-007-filing-categories/) | Filing categories | CLERK-G01 | CLERK-001, CLERK-004 | Milestone 1 |
-| 8 | [CLERK-008](../features/CLERK-008-learned-rules/) | Learned rules and Local Rules mode | CLERK-G01 | CLERK-003, CLERK-007 | Milestone 2 |
+| 8 | [CLERK-008](../features/CLERK-008-learned-rules/) | Learned rules and Local Rules mode | CLERK-G01 | CLERK-003, CLERK-007 | Milestone 3 |
 | 9 | [CLERK-009](../features/CLERK-009-review-and-undo/) | Filing Log, review, and undo | CLERK-G01, CLERK-G03 | CLERK-004, CLERK-006 | Milestone 2 |
-| 10 | [CLERK-010](../features/CLERK-010-archive-search/) | Archive search | CLERK-G02 | CLERK-005 | Milestone 2 |
-| 11 | [CLERK-011](../features/CLERK-011-cli-and-background/) | Command-line tool and background watching | CLERK-G01, CLERK-C02 | CLERK-006 | Milestone 2 |
-| 12 | [CLERK-012](../features/CLERK-012-settings-backup/) | Settings backup and restore | CLERK-G01 | CLERK-001, CLERK-007, CLERK-008 | Milestone 2 |
+| 10 | [CLERK-010](../features/CLERK-010-archive-search/) | Archive search | CLERK-G02 | CLERK-005 | Milestone 3 |
+| 11 | [CLERK-011](../features/CLERK-011-cli-and-background/) | Command-line tool and background watching | CLERK-G01, CLERK-C02 | CLERK-006 | Milestone 3 |
+| 12 | [CLERK-012](../features/CLERK-012-settings-backup/) | Settings backup and restore | CLERK-G01 | CLERK-001, CLERK-007, CLERK-008 | Milestone 3 |
 
 ## Scope baseline
 
@@ -121,11 +121,11 @@ Each feature, the source sentence that asks for it, and the earliest source that
 | CLERK-005 | "The app creates and manages a SQLite database in its application data." | Owner spec, section 13 | Milestone 2 |
 | CLERK-006 | "Provide Start, Pause, and Resume, current filename, progress counts, and a view of folders created and files needing attention." Recent Activity comes from the owner spec, section 5.2. | First owner brief | Milestone 1 |
 | CLERK-007 | "Use the existing generic categories as the starting list." "Accept a safe, generic folder name and create that immediate child directory." The Filing Categories page comes from the owner spec, section 10. | First owner brief | Milestone 1 |
-| CLERK-008 | "After a successful filing in Offline or Online mode, the app validates the proposed rule against the document." | Owner spec, section 9 | Milestone 2 |
+| CLERK-008 | "After a successful filing in Offline or Online mode, the app validates the proposed rule against the document." | Owner spec, section 9 | Milestone 3 |
 | CLERK-009 | "The app has a Filing Log with filters for profile, date range, and outcome." | Owner spec, section 15 | Milestone 2 |
-| CLERK-010 | "Search Archive has a text query." | Owner spec, section 14 | Milestone 2 |
-| CLERK-011 | "PDFiling Clerk has a native SwiftUI app and a command-line tool (CLI)." The first owner brief says: "Folder watching and retention decisions can be considered separately." | Owner spec, section 2 | Milestone 2 |
-| CLERK-012 | "Settings has Export Settings Backup and Restore Settings Backup." | Owner spec, section 17 | Milestone 2 |
+| CLERK-010 | "Search Archive has a text query." | Owner spec, section 14 | Milestone 3 |
+| CLERK-011 | "PDFiling Clerk has a native SwiftUI app and a command-line tool (CLI)." The first owner brief says: "Folder watching and retention decisions can be considered separately." | Owner spec, section 2 | Milestone 3 |
+| CLERK-012 | "Settings has Export Settings Backup and Restore Settings Backup." | Owner spec, section 17 | Milestone 3 |
 
 ## Milestones
 
@@ -133,6 +133,7 @@ Each feature, the source sentence that asks for it, and the earliest source that
 | --- | --- |
 | Milestone 1 | None. |
 | Milestone 2 | None. |
+| Milestone 3 | None. |
 
 Milestone 1 holds the smallest set of features that does the core job of the first owner brief. That job is a run that the user starts. The run files PDFs from an ingest folder into the category folders of an archive. It uses text extraction, a local model, safe filing, and a log.
 
@@ -143,6 +144,14 @@ Milestone 2 holds the other features of version 1. A feature of milestone 2 keep
 **Size budget:** The tasks of milestone 1 cover 126 requirements. Milestone 1 has 28 tasks: 6 Done and 22 open. The plan estimate of the open tasks is 96 agent runs. When the requirements of milestone 1 go above 155, or the tasks go above 35, the owner approves a new budget.
 
 The run lock task CLERK-011-T02 builds in milestone 1, because Start (CLERK-006-R03) uses it.
+
+Milestone 2 makes filing trustworthy for daily use: the Folders page and better sorting (CLERK-007), the Filing Log with review and undo (CLERK-009), and the archive index with the duplicate check (CLERK-005). Owner, 2026-12-23.
+
+Milestone 3 holds learned rules (CLERK-008), archive search (CLERK-010), the command-line tool and background watching (CLERK-011), and settings backup (CLERK-012).
+
+**Milestone 3 to-do:**
+
+- **Second read before needs-review.** When a PDF is headed for needs-review (for example, "The document has no date"), read the first 2 and last 2 pages again with text recognition, also pages that already have embedded text, so handwriting such as a handwritten date is found. Add that text to the sample and ask the model once more. Only when the second answer still fails does the PDF go to needs-review. Every other PDF gets one model call, as now. Owner, 2026-12-23.
 
 ## Assumptions
 
@@ -236,3 +245,4 @@ The run lock task CLERK-011-T02 builds in milestone 1, because Start (CLERK-006-
 | 2026-12-19 | Feature map: CLERK-012 serves CLERK-G01, not CLERK-G03. | Clarity check. A settings backup saves setup work. It does not keep PDFs safe. | ext237 |
 | 2026-12-20 | Added the Scope baseline, the Threat model, the Milestone column, the Milestones, and the size budget. Added open items CLERK-O04 to CLERK-O06, and the first owner brief in Sources. CLERK-006 depends on CLERK-004 only. | Adopted framework rules after the framework review. The Related section of CLERK-006 names only CLERK-004 as a dependency. | ext237 |
 | 2026-12-20 | Milestone 1 builds only the core-path tasks of its features. The size budget changed to 28 tasks and 96 agent runs. Added the name variant check, CLERK-007-R28 and R29, to milestone 1. | The owner cut milestone 1 to the core path. | ext237 |
+| 2026-12-23 | Milestone 2 holds CLERK-005, CLERK-007 (rest), and CLERK-009. CLERK-008, CLERK-010, CLERK-011, and CLERK-012 move to the new milestone 3. Added the milestone 3 to-do list. | Milestone 2 held six features, too many for one milestone. Undo comes before learned rules, because rules are built from corrections. | ext237 |
