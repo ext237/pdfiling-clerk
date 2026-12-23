@@ -1,6 +1,6 @@
 # CLERK-004-T08-SUB3: Move steps
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-004-T08](CLERK-004-T08-staged-move.md)
 **Files:** `ClerkKit/Sources/ClerkEngine/StagedMove.swift`
 **Tests:** `movesAndLogsInOrder`, `takenNameGetsTheNextSuffix`, `failedStepKeepsTheSourceAndLogsError`, `unwritableLogStopsEachChange`

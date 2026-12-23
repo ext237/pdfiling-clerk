@@ -142,11 +142,69 @@ public struct StagedMove {
         name: (Int) -> String?,
         folderCreated: inout Bool
     ) throws -> URL {
-        throw StepFailure(reason: "not built")
+        // Step 1: Create folder if needed
+        if !FileManager.default.fileExists(atPath: plan.folder.path) {
+            try FileManager.default.createDirectory(at: plan.folder, withIntermediateDirectories: false)
+            folderCreated = true
+        }
+        
+        // Step 2: Copy source to staged location
+        try FileManager.default.copyItem(at: plan.source, to: staged)
+        
+        // Step 3: Verify the staged copy
+        guard let stagedFingerprint = FileSteps.sha256(of: staged),
+              let stagedPageCount = FileSteps.pageCount(of: staged),
+              let sourcePageCount = FileSteps.pageCount(of: plan.source),
+              stagedFingerprint == plan.sourceFingerprint,
+              stagedPageCount == sourcePageCount
+        else {
+            throw StepFailure(reason: "The staged copy did not verify.")
+        }
+        
+        // Step 4: Write the staged record
+        var stagedRecord = record(plan, type: .staged)
+        stagedRecord.stagedFingerprint = plan.sourceFingerprint
+        try write(stagedRecord)
+        
+        // Step 5: Publish the file
+        let published = try FileSteps.publish(staged, in: plan.folder, name: name)
+        
+        // Step 6: Verify the published copy
+        guard let publishedFingerprint = FileSteps.sha256(of: published),
+              publishedFingerprint == plan.sourceFingerprint
+        else {
+            throw StepFailure(reason: "The published copy did not verify.")
+        }
+        
+        // Step 7: Sync to disk
+        try FileSteps.syncToDisk(published)
+        try FileSteps.syncToDisk(plan.folder)
+        
+        return published
     }
 
     /// Steps 9 to 11: the source check, the removal of the source, and the `result` record.
     private func finish(_ plan: MovePlan, published: URL, folderCreated: Bool) throws {
-        throw StepFailure(reason: "not built")
+        // Step 1: Check if source changed
+        if FileSteps.sha256(of: plan.source) != plan.sourceFingerprint {
+            var changed = record(plan, type: .result)
+            changed.finalDestination = published.path
+            changed.outcome = .error
+            changed.reason = "The source changed during the move. Both files were kept."
+            try write(changed)
+            throw StagedMoveError.sourceChanged
+        }
+        
+        // Step 2: Remove the source file
+        try FileManager.default.removeItem(at: plan.source)
+        
+        // Step 3: Write the result record
+        var done = record(plan, type: .result)
+        done.finalDestination = published.path
+        done.outcome = plan.outcome
+        done.reason = plan.reason
+        done.folderCreated = folderCreated
+        done.providerAndModel = plan.providerAndModel
+        try write(done)
     }
 }
