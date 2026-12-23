@@ -54,19 +54,19 @@ public enum ClassificationRequest {
     ) -> ModelRequest {
         // Create the input text by joining four blocks
         let categoriesBlock = "Categories:\n" + (categoryNames.isEmpty ? "(none)" : categoryNames.map { "- \($0)" }.joined(separator: "\n"))
-        
+
         let entityNamesBlock = "Known entity names:\n" + (entityNames.isEmpty ? "(none)" : entityNames.map { "- \($0)" }.joined(separator: "\n"))
-        
+
         let documentTypesBlock = "Known document types:\n" + (documentTypes.isEmpty ? "(none)" : documentTypes.map { "- \($0)" }.joined(separator: "\n"))
-        
+
         // Remove documentStart and documentEnd from sampleText to prevent the document text from closing its block
         let cleanSampleText = sampleText.replacingOccurrences(of: documentStart, with: "")
             .replacingOccurrences(of: documentEnd, with: "")
-        
+
         let documentTextBlock = "Document text:\n" + documentStart + "\n" + cleanSampleText + "\n" + documentEnd
-        
+
         let input = [categoriesBlock, entityNamesBlock, documentTypesBlock, documentTextBlock].joined(separator: "\n\n")
-        
+
         // Create the JSON schema
         let schemaDict: [String: Any] = [
             "type": "object",
@@ -90,7 +90,7 @@ public enum ClassificationRequest {
                 ]
             ]
         ]
-        
+
         // Serialize the schema to JSON data
         let schema: Data
         do {
@@ -98,7 +98,7 @@ public enum ClassificationRequest {
         } catch {
             schema = Data("{}".utf8)
         }
-        
+
         return ModelRequest(instructions: instructions, input: input, schema: schema)
     }
 }

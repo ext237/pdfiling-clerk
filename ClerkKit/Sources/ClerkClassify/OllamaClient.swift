@@ -102,7 +102,48 @@ public struct OllamaClient: Sendable {
 
     /// Sends `request` to `model` with `/api/chat`, and returns the text of the answer.
     public func chat(model: String, request: ModelRequest) async throws -> String {
-        ""
+        let url = address.appendingPathComponent("api/chat")
+        var urlRequest = URLRequest(url: url)
+        urlRequest.httpMethod = "POST"
+        urlRequest.timeoutInterval = 300
+        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+        let schemaObject: Any
+        do {
+            schemaObject = try JSONSerialization.jsonObject(with: request.schema)
+        } catch {
+            throw OllamaError.badResponse(status: 0)
+        }
+
+        let body: [String: Any] = [
+            "model": model,
+            "stream": false,
+            "messages": [
+                ["role": "system", "content": request.instructions],
+                ["role": "user", "content": request.input]
+            ],
+            "format": schemaObject,
+            "options": ["temperature": 0]
+        ]
+
+        urlRequest.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+        let data = try await send(urlRequest, model: model)
+
+        struct ChatAnswer: Decodable {
+            let message: Message
+        }
+
+        struct Message: Decodable {
+            let content: String
+        }
+
+        do {
+            let answer = try JSONDecoder().decode(ChatAnswer.self, from: data)
+            return answer.message.content
+        } catch {
+            throw OllamaError.badResponse(status: 200)
+        }
     }
 
 }

@@ -23,11 +23,11 @@ public struct OllamaModelClient: ModelClient {
     }
 
     /// `ollama/` and the model name.
-    public var providerAndModel: String { "" }
+    public var providerAndModel: String { "ollama/" + model }
 
     /// Sends `request` with `OllamaClient.chat(model:request:)`.
     public func answer(_ request: ModelRequest) async throws -> String {
-        ""
+        try await client.chat(model: model, request: request)
     }
 }
 
@@ -59,6 +59,76 @@ public struct Classifier: Sendable {
         filingDate: Date,
         timeZone: TimeZone
     ) async throws -> ClassificationOutcome {
-        .invalidResult(reason: "not built")
+        let categoryNames = categories
+            .filter { $0.checked && !$0.removed }
+            .map { $0.name }
+
+        let request = ClassificationRequest.build(
+            sampleText: sampleText,
+            categoryNames: categoryNames,
+            entityNames: entityNames,
+            documentTypes: documentTypes
+        )
+
+        let text = try await client.answer(request)
+
+        struct ModelAnswer: Decodable {
+            let documentDate: String?
+            let datePrecision: DatePrecision
+            let dateEvidence: String?
+            let entity: String?
+            let documentType: String?
+            let category: String
+            let filingReason: String
+            let tags: [String]
+
+            enum CodingKeys: String, CodingKey {
+                case documentDate = "document_date"
+                case datePrecision = "date_precision"
+                case dateEvidence = "date_evidence"
+                case entity
+                case documentType = "document_type"
+                case category
+                case filingReason = "filing_reason"
+                case tags
+            }
+        }
+
+        guard let data = text.data(using: .utf8) else {
+            return .invalidResult(reason: "The answer is not a valid result.")
+        }
+
+        let answer: ModelAnswer
+        do {
+            answer = try JSONDecoder().decode(ModelAnswer.self, from: data)
+        } catch {
+            return .invalidResult(reason: "The answer is not a valid result.")
+        }
+
+        let result = ClassificationResult(
+            documentDate: answer.documentDate,
+            datePrecision: answer.datePrecision,
+            dateEvidence: answer.dateEvidence,
+            entity: answer.entity,
+            documentType: answer.documentType,
+            category: answer.category,
+            filingReason: answer.filingReason,
+            tags: answer.tags,
+            providerAndModel: client.providerAndModel
+        )
+
+        let validation = ResultValidation.validate(
+            result,
+            categories: categories,
+            filingDate: filingDate,
+            timeZone: timeZone
+        )
+
+        switch validation {
+        case .valid(let checked, let isNew):
+            return .classified(checked, newCategory: isNew)
+        case .invalid(let reason):
+            return .invalidResult(reason: reason)
+        }
     }
 }

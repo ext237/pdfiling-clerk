@@ -1,6 +1,6 @@
 # CLERK-003-T02-SUB3: Classifier and Ollama chat
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-003-T02](CLERK-003-T02-request-and-result-validation.md)
 **Files:** `ClerkKit/Sources/ClerkClassify/Classifier.swift`, `ClerkKit/Sources/ClerkClassify/OllamaClient.swift`
 **Tests:** `modelAnswerBecomesValidatedResult`, `badAnswersAreInvalidResults`, `modelFailuresAreThrown`, `chatSendsTheRequestAndReturnsTheAnswer`
