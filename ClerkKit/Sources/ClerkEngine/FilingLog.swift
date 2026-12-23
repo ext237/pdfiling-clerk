@@ -200,7 +200,7 @@ public final class FilingLog: @unchecked Sendable {
             }
 
             // Convert to string and check if it's valid UTF-8
-            guard let lineString = String(bytes: line, encoding: .utf8) else {
+            guard String(bytes: line, encoding: .utf8) != nil else {
                 skippedLines += 1
                 continue
             }
@@ -220,10 +220,11 @@ public final class FilingLog: @unchecked Sendable {
     private func makeJSONEncoder() -> JSONEncoder {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        formatter.timeZone = timeZone
+        let timeZone = timeZone
         encoder.dateEncodingStrategy = .custom { date, encoder in
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime]
+            formatter.timeZone = timeZone
             var container = encoder.singleValueContainer()
             try container.encode(formatter.string(from: date))
         }

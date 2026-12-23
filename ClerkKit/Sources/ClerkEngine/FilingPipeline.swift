@@ -230,7 +230,7 @@ public struct FilingPipeline: Sendable {
             }
             return nil
 
-        case .reserved(let folderName):
+        case .reserved:
             // For reserved folders, keep the original filename with suffix handling
             if suffix == 1 {
                 return pdf.lastPathComponent

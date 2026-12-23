@@ -60,7 +60,7 @@ public struct PageTriage: Sendable {
             return .passwordProtected
         case .pages(let pageTexts):
             // Open the PDF document to get pages for rendering
-            guard let document = try? PDFDocument(url: url) else {
+            guard let document = PDFDocument(url: url) else {
                 return .unreadable
             }
 
