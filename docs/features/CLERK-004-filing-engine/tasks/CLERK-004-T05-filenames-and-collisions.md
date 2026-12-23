@@ -1,6 +1,6 @@
 # CLERK-004-T05: Filenames and collisions
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-004](../CLERK-004-FEATURE.md)
 **Covers:** CLERK-004-R15, CLERK-004-R16, CLERK-004-R19, CLERK-004-S01 (name part)
 **Files:** `ClerkKit/Sources/ClerkEngine/FilingName.swift`
