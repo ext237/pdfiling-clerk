@@ -20,39 +20,62 @@ public struct SettingsView: View {
     }
 
     public var body: some View {
-        HSplitView {
-            VStack {
-                List(model.profiles, id: \.profileID, selection: $selection) { profile in
-                    Text(profile.name)
-                }
-                .frame(minWidth: 200)
-
+        Form {
+            Section("Select a profile") {
                 HStack {
-                    Button {
-                        showsNewProfile = true
-                    } label: {
-                        Image(systemName: "plus")
+                    Picker("Profile", selection: $selection) {
+                        if model.profiles.isEmpty {
+                            Text("No profiles").tag(UUID?.none)
+                        }
+                        ForEach(model.profiles, id: \.profileID) { profile in
+                            Text(profile.name).tag(UUID?.some(profile.profileID))
+                        }
                     }
-                    .accessibilityLabel("Add profile")
+                    .disabled(model.profiles.isEmpty)
 
-                    Button {
-                        removing = selected
-                    } label: {
-                        Image(systemName: "minus")
+                    ControlGroup {
+                        Button {
+                            showsNewProfile = true
+                        } label: {
+                            Image(systemName: "plus")
+                        }
+                        .accessibilityLabel("Add profile")
+
+                        Button {
+                            removing = selected
+                        } label: {
+                            Image(systemName: "minus")
+                        }
+                        .accessibilityLabel("Remove profile")
+                        .disabled(selected == nil)
                     }
-                    .accessibilityLabel("Remove profile")
-                    .disabled(selected == nil)
+                    .fixedSize()
                 }
             }
 
             if let selected {
                 detail(selected)
             } else {
-                Text("Select a profile.")
-                    .foregroundStyle(.secondary)
+                Section {
+                    Text("Click + to add a profile.")
+                }
+            }
+
+            if let errorMessage = model.errorMessage {
+                Section {
+                    Text(errorMessage)
+                        .foregroundStyle(.red)
+                }
             }
         }
-        .frame(minWidth: 720, minHeight: 440)
+        .formStyle(.grouped)
+        .frame(minWidth: 520, minHeight: 440)
+        .onChange(of: model.profiles.map(\.profileID), initial: true) { _, ids in
+            // Keep a profile selected: the first one, when the selected one is gone.
+            if selection == nil || !ids.contains(where: { $0 == selection }) {
+                selection = ids.first
+            }
+        }
         .task {
             await model.load()
         }
@@ -104,8 +127,9 @@ public struct SettingsView: View {
         model.profiles.first { $0.profileID == selection }
     }
 
+    @ViewBuilder
     private func detail(_ profile: Profile) -> some View {
-        Form {
+        Section("Profile") {
             TextField("Name", text: $draftName)
                 .onSubmit {
                     Task {
@@ -122,10 +146,20 @@ public struct SettingsView: View {
                     }
                 }
             ))
+        }
+        .onChange(of: profile.profileID, initial: true) {
+            draftName = profile.name
+            Task {
+                await model.refreshModels(for: profile.profileID)
+            }
+        }
 
+        Section("Folders") {
             folderRow(profile, .ingestFolder, title: "Ingest folder", path: profile.ingestFolderPath, access: profile.ingestAccess)
             folderRow(profile, .archiveRoot, title: "Archive root", path: profile.archiveRootPath, access: profile.archiveAccess)
+        }
 
+        Section("Model") {
             Picker("Use the same settings as", selection: Binding(
                 get: { profile.linkedProfileID },
                 set: { value in
@@ -140,38 +174,28 @@ public struct SettingsView: View {
                 }
             }
 
-            Picker("Model", selection: Binding(
-                get: { profile.ownSettings.ollamaModel },
-                set: { value in
-                    Task {
-                        await model.setModel(profile.profileID, to: value)
+            HStack {
+                Picker("Model", selection: Binding(
+                    get: { profile.ownSettings.ollamaModel },
+                    set: { value in
+                        Task {
+                            await model.setModel(profile.profileID, to: value)
+                        }
+                    }
+                )) {
+                    Text("None").tag(String?.none)
+                    ForEach(model.installedModels, id: \.self) { model in
+                        Text(model).tag(String?.some(model))
                     }
                 }
-            )) {
-                Text("None").tag(String?.none)
-                ForEach(model.installedModels, id: \.self) { model in
-                    Text(model).tag(String?.some(model))
+
+                Button("Refresh") {
+                    Task {
+                        await model.refreshModels(for: profile.profileID)
+                    }
                 }
             }
             .disabled(profile.linkedProfileID != nil)
-
-            Button("Refresh Models") {
-                Task {
-                    await model.refreshModels(for: profile.profileID)
-                }
-            }
-
-            if let errorMessage = model.errorMessage {
-                Text(errorMessage)
-                    .foregroundStyle(.red)
-            }
-        }
-        .padding(20)
-        .onChange(of: profile.profileID, initial: true) {
-            draftName = profile.name
-            Task {
-                await model.refreshModels(for: profile.profileID)
-            }
         }
     }
 
@@ -187,7 +211,7 @@ public struct SettingsView: View {
 
             Spacer()
 
-            Button("Choose Folder") {
+            Button("Choose…") {
                 picking = folder
             }
             .accessibilityLabel("Choose \(title)")
