@@ -138,13 +138,64 @@ public struct PageTriage: Sendable {
 
     /// The pages of the second read: the first 2 and the last 2, in order, with no repeat. PROJECT.md, milestone 3 to-do.
     public static func secondReadPages(pageCount: Int) -> [Int] {
-        []
+        guard pageCount > 0 else { return [] }
+        
+        var result = Set<Int>()
+        
+        // Add first two pages
+        for pageNum in 1...min(2, pageCount) {
+            result.insert(pageNum)
+        }
+        
+        // Add last two pages
+        for pageNum in max(1, pageCount - 1)...pageCount {
+            result.insert(pageNum)
+        }
+        
+        // Convert back to array and sort
+        return Array(result).sorted()
     }
 
     /// Reads each page of `pageNumbers` that the PDF has with OCR, also a page with embedded text.
     /// Returns the pages that gave text, in the order of `pageNumbers`. A PDF that does not open gives none.
     public func recognize(fileAt url: URL, pageNumbers: [Int]) async -> [PageText] {
-        []
+        await Task.detached { Self.recognizeOffMain(url, pageNumbers, recognizer) }.value
+    }
+    
+    private static func recognizeOffMain(_ url: URL, _ pageNumbers: [Int], _ recognizer: any PageTextRecognizer) -> [PageText] {
+        guard let document = PDFDocument(url: url), !document.isLocked else {
+            return []
+        }
+        
+        var result: [PageText] = []
+        
+        for pageNumber in pageNumbers {
+            // Skip if this page number is out of range
+            guard pageNumber >= 1, pageNumber <= document.pageCount else {
+                continue
+            }
+            
+            // Get the page
+            guard let page = document.page(at: pageNumber - 1) else {
+                continue
+            }
+            
+            // Render and OCR the page in its own pool
+            let text: String? = autoreleasepool {
+                guard let image = render(page) else {
+                    return nil
+                }
+                return try? recognizer.recognizeText(in: image)
+            }
+            
+            // Trim the text and add to results if not empty
+            let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if !trimmed.isEmpty {
+                result.append(PageText(pageNumber: pageNumber, text: text, textSource: .ocr))
+            }
+        }
+        
+        return result
     }
 
     private static func render(_ page: PDFPage) -> CGImage? {

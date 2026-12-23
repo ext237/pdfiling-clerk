@@ -1,6 +1,6 @@
 # CLERK-002-T09: OCR of named pages for the second read
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-002](../CLERK-002-FEATURE.md)
 **Covers:** PROJECT.md, milestone 3 to-do: second read before needs-review
 **Files:** `ClerkKit/Sources/ClerkText/PageTriage.swift`
