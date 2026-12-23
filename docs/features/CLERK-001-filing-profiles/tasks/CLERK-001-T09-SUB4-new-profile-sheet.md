@@ -1,6 +1,6 @@
 # CLERK-001-T09-SUB4: New profile sheet
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-001-T09](CLERK-001-T09-profile-settings.md)
 **Files:** `ClerkKit/Sources/ClerkApp/NewProfileSheet.swift`
 **Tests:** `addNeedsANameAndTwoFolders`, `theSheetBuildsItsBody`
