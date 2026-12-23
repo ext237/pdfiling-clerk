@@ -27,3 +27,4 @@
 - The move log of each profile is now in the app's container, at `logs/<profile id>.jsonl`, not in the ingest folder.
 - The index and the history wait for another connection that is writing, and are made new only when the file is damaged.
 - Add the Search Archive window (⇧⌘F, or Search Archive in the main window): search the names, tags and text of archived PDFs by words or "quoted phrases", narrow by profile and folder, see the matching pages, preview the PDF at the page, and show it in Finder.
+- Add Backup in Settings: export the profiles and their settings to a file with no folder access in it, and restore them from one. A restore asks first, waits while a run is filing, and asks for each folder again.
