@@ -1,6 +1,6 @@
 # CLERK-007-T02-SUB2: Rules for a new category name
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-007-T02](CLERK-007-T02-name-checks.md)
 **Files:** `ClerkKit/Sources/ClerkModel/CategoryName.swift`
 **Tests:** `unsafeAndLongNamesAreRefused`, `privateDataIsRefused`, `reservedNamesAreRefused`

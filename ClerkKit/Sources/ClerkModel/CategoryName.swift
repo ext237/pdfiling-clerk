@@ -38,6 +38,12 @@ public enum CategoryName {
     /// The words that the comparison ignores.
     public static let fillerWords: Set<String> = ["document", "documents", "docs", "files", "papers", "records"]
 
+    // Regular expressions for private data detection
+    private static let sixOrMoreDigitsRegex = try? NSRegularExpression(pattern: #"\d(?:[ -]?\d){5,}"#)
+    private static let currencyRegex = try? NSRegularExpression(pattern: #"\p{Sc}\s?\d"#)
+    private static let moneyAmountRegex = try? NSRegularExpression(pattern: #"\d[\d,]*\.\d{2}\b"#)
+    private static let currencyCodeRegex = try? NSRegularExpression(pattern: #"\b\d+(?:[.,]\d+)?\s?(?:USD|EUR|GBP|CAD|AUD|JPY|CHF)\b"#)
+
     /// The form of `name` that the comparison uses.
     public static func comparisonKey(_ name: String) -> String {
         // 1. Lowercase name
@@ -63,7 +69,44 @@ public enum CategoryName {
 
     /// Returns the first rule that a new name breaks, or nil.
     public static func problem(_ name: String) -> CategoryNameProblem? {
-        nil
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        
+        // 1. Empty name check
+        if trimmed.isEmpty {
+            return .empty
+        }
+        
+        // 2. Too long check
+        if trimmed.count > maxLength {
+            return .tooLong
+        }
+        
+        // 3. Unsafe characters check
+        if name.first == "." || name.contains("/") || name.contains(":") {
+            return .unsafe
+        }
+        
+        // Check for control characters in unicodeScalars
+        let controlCharacters = CharacterSet.controlCharacters
+        if name.unicodeScalars.contains(where: { controlCharacters.contains($0) }) {
+            return .unsafe
+        }
+        
+        // 4. Private data check
+        if Self.sixOrMoreDigitsRegex?.firstMatch(in: name, range: NSRange(location: 0, length: name.utf16.count)) != nil ||
+           Self.currencyRegex?.firstMatch(in: name, range: NSRange(location: 0, length: name.utf16.count)) != nil ||
+           Self.moneyAmountRegex?.firstMatch(in: name, range: NSRange(location: 0, length: name.utf16.count)) != nil ||
+           Self.currencyCodeRegex?.firstMatch(in: name, range: NSRange(location: 0, length: name.utf16.count)) != nil {
+            return .privateData
+        }
+        
+        // 5. Reserved names check
+        let key = comparisonKey(trimmed)
+        if reservedNames.contains(where: { comparisonKey($0) == key }) {
+            return .reserved
+        }
+        
+        return nil
     }
 
     /// Compares `name` with `categories`, then checks a new name against the rules.
