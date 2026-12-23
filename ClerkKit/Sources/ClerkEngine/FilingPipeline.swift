@@ -172,13 +172,15 @@ public struct FilingPipeline: Sendable {
         switch decision.place {
         case .category(let categoryName):
             // Find existing category folder or create new one
-            let categoryFolder = try findOrCreateCategoryFolder(
+            let categoryFolder = findOrCreateCategoryFolder(
                 categoryName: categoryName,
                 archiveRoot: profile.archiveRoot
             )
 
             // Get the name for the file - we'll let the move operation handle suffixing
-            let fileName = determineName(for: decision, classification: classification, pdf: pdf, suffix: 1)
+            guard let fileName = determineName(for: decision, classification: classification, pdf: pdf, suffix: 1) else {
+                throw StagedMoveError.fileStep(reason: "The filename cannot be made.")
+            }
 
             return (folder: categoryFolder, name: fileName)
 
@@ -186,16 +188,18 @@ public struct FilingPipeline: Sendable {
             // Reserved folders are in the ingest folder
             let reservedFolder = profile.ingestFolder.appendingPathComponent(folderName)
             // For reserved folders, we'll let the move operation handle suffixing properly
-            let fileName = determineName(for: decision, classification: classification, pdf: pdf, suffix: 1)
+            guard let fileName = determineName(for: decision, classification: classification, pdf: pdf, suffix: 1) else {
+                throw StagedMoveError.fileStep(reason: "The filename cannot be made.")
+            }
 
             return (folder: reservedFolder, name: fileName)
         }
     }
 
     /// Helper to find an existing category folder or create a new one
-    private func findOrCreateCategoryFolder(categoryName: String, archiveRoot: URL) throws -> URL {
+    private func findOrCreateCategoryFolder(categoryName: String, archiveRoot: URL) -> URL {
         // List all directories in archive root
-        let contents = try FileManager.default.contentsOfDirectory(atPath: archiveRoot.path)
+        let contents = (try? FileManager.default.contentsOfDirectory(atPath: archiveRoot.path)) ?? []
 
         // Find matching directory (case insensitive)
         let matchingDirectory = contents.first { directoryName in
@@ -211,9 +215,9 @@ public struct FilingPipeline: Sendable {
     }
 
     /// Helper to determine the file name based on decision and suffix
-    private func determineName(for decision: FilingDecision, classification: ClassificationOutcome?, pdf: URL, suffix: Int) -> String {
+    private func determineName(for decision: FilingDecision, classification: ClassificationOutcome?, pdf: URL, suffix: Int) -> String? {
         switch decision.place {
-        case .category(let categoryName):
+        case .category:
             // For category files, we need to construct the filename from classification data
             if let classified = classification,
                case .classified(let result, _) = classified {
@@ -222,10 +226,9 @@ public struct FilingPipeline: Sendable {
                     entity: result.entity ?? "",
                     documentType: result.documentType ?? "",
                     suffix: suffix
-                ) ?? "\(categoryName) (\(suffix)).pdf"
+                )
             }
-            // If we can't construct a proper name, fall back to default behavior
-            return "\(categoryName) (\(suffix)).pdf"
+            return nil
 
         case .reserved(let folderName):
             // For reserved folders, keep the original filename with suffix handling
