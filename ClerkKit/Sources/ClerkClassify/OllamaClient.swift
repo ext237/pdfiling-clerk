@@ -1,0 +1,102 @@
+import Foundation
+
+/// Why a request to Ollama failed.
+public enum OllamaError: Error, Equatable, Sendable {
+    /// Ollama does not answer at the address.
+    case notRunning(address: String)
+    /// Ollama answered 404 for the model.
+    case modelNotInstalled(String)
+    /// Ollama answered with another status code, or with data that is not the expected JSON.
+    case badResponse(status: Int)
+
+    /// The message that the app shows for the failure. CLERK-003-R25.
+    public var message: String {
+        switch self {
+        case .notRunning(let address):
+            return "Ollama is not running at \(address). Start Ollama, then select Check Connection."
+        case .modelNotInstalled(let name):
+            return "The model \(name) is not installed in Ollama."
+        case .badResponse(let status):
+            return "Ollama gave an unexpected answer (status \(status))."
+        }
+    }
+}
+
+/// Talks to one Ollama server. CLERK-003-R02, R04, R05.
+public struct OllamaClient: Sendable {
+    /// The address of the Ollama server.
+    public let address: URL
+    private let session: URLSession
+
+    /// Makes a client for the server at `address`.
+    public init(address: URL, session: URLSession = .shared) {
+        self.address = address
+        self.session = session
+    }
+
+    /// Returns the names of the installed models, sorted.
+    public func installedModels() async throws -> [String] {
+        let request = URLRequest(
+            url: address.appendingPathComponent("api/tags"),
+            timeoutInterval: 5
+        )
+
+        let data = try await send(request, model: nil)
+
+        struct Tags: Decodable {
+            let models: [Model]
+        }
+
+        struct Model: Decodable {
+            let name: String
+        }
+
+        do {
+            let tags = try JSONDecoder().decode(Tags.self, from: data)
+            return tags.models.map { $0.name }.sorted()
+        } catch {
+            throw OllamaError.badResponse(status: 200)
+        }
+    }
+
+    /// Sends a short request to `model`. Returns when the model answers.
+    public func checkConnection(model: String) async throws {
+        let url = address.appendingPathComponent("api/generate")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 120
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+        let body: [String: Any] = [
+            "model": model,
+            "prompt": "Reply with OK.",
+            "stream": false,
+            "options": ["num_predict": 1]
+        ]
+
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+        _ = try await send(request, model: model)
+    }
+
+    private func send(_ request: URLRequest, model: String?) async throws -> Data {
+        do {
+            let (data, response) = try await session.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+
+            if status == 404, let model = model {
+                throw OllamaError.modelNotInstalled(model)
+            }
+
+            if status != 200 {
+                throw OllamaError.badResponse(status: status)
+            }
+
+            return data
+        } catch is URLError {
+            throw OllamaError.notRunning(address: address.absoluteString)
+        } catch {
+            throw error
+        }
+    }
+}
