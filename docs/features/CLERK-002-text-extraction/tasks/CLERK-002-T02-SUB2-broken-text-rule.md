@@ -1,6 +1,6 @@
 # CLERK-002-T02-SUB2: Rule for broken embedded text
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-002-T02](CLERK-002-T02-page-triage-and-ocr.md)
 **Files:** `ClerkKit/Sources/ClerkText/BrokenTextCheck.swift`
 **Tests:** `brokenTextLayerGetsOcrAndShortTextDoesNot`
