@@ -11,7 +11,7 @@ enum BlankPageCheck {
         let scale = 500 / max(box.width, box.height)
         let width = max(1, Int((box.width * scale).rounded()))
         let height = max(1, Int((box.height * scale).rounded()))
-        
+
         guard let context = CGContext(
             data: nil,
             width: width,
@@ -23,23 +23,23 @@ enum BlankPageCheck {
         ) else {
             return false
         }
-        
+
         context.setFillColor(gray: 1, alpha: 1)
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.scaleBy(x: scale, y: scale)
         context.translateBy(x: -box.origin.x, y: -box.origin.y)
         page.draw(with: .mediaBox, to: context)
-        
+
         guard let data = context.data else {
             return false
         }
-        
+
         let pixelCount = width * height
         let bytes = Data(bytes: data, count: pixelCount)
         let darkPixels = bytes.reduce(0) { count, byte in
             count + (byte < 200 ? 1 : 0)
         }
-        
+
         return darkPixels < 20
     }
 }
