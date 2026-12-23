@@ -1,6 +1,6 @@
 # CLERK-005-T02: Archive index store
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-005](../CLERK-005-FEATURE.md)
 **Covers:** CLERK-005-R01, CLERK-005-R05, CLERK-005-R07, CLERK-005-R18, CLERK-005-R23
 **Files:** `ClerkKit/Sources/ClerkIndex/ArchiveIndex.swift`
