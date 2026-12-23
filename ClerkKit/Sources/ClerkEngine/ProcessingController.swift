@@ -76,10 +76,80 @@ public actor ProcessingController {
 
     /// Asks the run to stop after the current PDF, and sets `state` to `pausing`. CLERK-006-R04.
     public func requestPause() {
+        pauseRequested = true
+        setState(.pausing)
+    }
+
+    /// Saves `state` in `state.json`, and keeps the other values.
+    private func setState(_ state: ProcessingState) {
+        let shared = SharedState(containerURL: containerURL)
+        var values = shared.read()
+        values.state = state
+        try? shared.write(values)
     }
 
     /// Processes the PDFs of `profiles` until the queue is empty, a pause, or an error. Returns why it stopped.
     public func run(profiles: [RunProfile], onEvent: @Sendable (RunEvent) -> Void) async -> StopCause {
+        pauseRequested = false
+        guard !profiles.isEmpty else {
+            return .noProfileEnabled
+        }
+        let lock = RunLock(containerURL: containerURL)
+        do {
+            _ = try lock.acquire(holder: holder)
+        } catch RunLockError.held(let found) {
+            return .lockHeld(found)
+        } catch {
+            return .lockHeld(nil)
+        }
+        defer { lock.release() }
+        setState(.on)
+        defer { setState(.off) }
+
+        var logs: [UUID: FilingLog] = [:]
+        defer { logs.values.forEach { $0.close() } }
+        for profile in profiles {
+            do {
+                logs[profile.scan.profileID] = try FilingLog(ingestFolder: profile.scan.ingestFolder)
+            } catch {
+                return .logUnwritable(profileName: profile.name)
+            }
+        }
+
+        var current = profiles
+        var skipped: Set<String> = []
+        while true {
+            if pauseRequested {
+                return .paused
+            }
+            let queue = IntakeScan.scan(current.map(\.scan), skipPaths: skipped, now: Date())
+            guard let next = queue.first,
+                  let index = current.firstIndex(where: { $0.scan.profileID == next.profileID }),
+                  let log = logs[next.profileID] else {
+                return .finished
+            }
+            if let cause = await processOne(
+                next.url, profileAt: index, in: &current, log: log, skipped: &skipped, onEvent: onEvent) {
+                return cause
+            }
+        }
+    }
+
+    /// Processes one PDF with the profile at `index`, and sends its events.
+    /// Returns why the run must stop, or nil to go on with the next PDF.
+    private func processOne(
+        _ pdf: URL,
+        profileAt index: Int,
+        in profiles: inout [RunProfile],
+        log: FilingLog,
+        skipped: inout Set<String>,
+        onEvent: @Sendable (RunEvent) -> Void
+    ) async -> StopCause? {
         .finished
+    }
+
+    /// Returns `profile` with `name` added to its categories, checked, as a category from the model.
+    private static func adding(_ name: String, to profile: RunProfile) -> RunProfile {
+        profile
     }
 }

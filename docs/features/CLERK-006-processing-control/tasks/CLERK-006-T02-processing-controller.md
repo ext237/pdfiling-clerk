@@ -1,6 +1,7 @@
 # CLERK-006-T02: Processing controller
 
 **Status:** Ready
+**Subtasks:** the first try failed (one 109-line function, 3 tests failed). The supervisor wrote `run`; [SUB1](CLERK-006-T02-SUB1-process-one.md) builds its two helpers.
 **Feature:** [CLERK-006](../CLERK-006-FEATURE.md)
 **Covers:** CLERK-006-R03, CLERK-006-R04, CLERK-006-R25, CLERK-006-R26, CLERK-006-R27, CLERK-004-R01, CLERK-004-R10, CLERK-003-R20
 **Files:** `ClerkKit/Sources/ClerkEngine/ProcessingController.swift`
