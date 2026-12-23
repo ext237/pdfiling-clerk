@@ -81,7 +81,7 @@ public struct OllamaClient: Sendable {
 
     private func send(_ request: URLRequest, model: String?) async throws -> Data {
         do {
-            let (data, response) = try await session.data(for: request)
+            let (data, response) = try await session.data(for: request, delegate: NoRedirects())
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
 
             if status == 404, let model = model {
@@ -146,4 +146,17 @@ public struct OllamaClient: Sendable {
         }
     }
 
+}
+
+/// Refuses each HTTP redirect, so no request leaves the checked loopback address (CLERK-003-R03).
+/// A refused redirect gives its 3xx response, which `send` reports as `badResponse`.
+private final class NoRedirects: NSObject, URLSessionTaskDelegate, Sendable {
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest
+    ) async -> URLRequest? {
+        nil
+    }
 }

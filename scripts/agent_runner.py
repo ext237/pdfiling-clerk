@@ -45,6 +45,10 @@ def read_task(path):
     tests = field_values(text, "Tests")
     if not files or not tests:
         sys.exit(f"{path}: needs a **Files:** line and a **Tests:** line with backticked values.")
+    test_sources = "\n".join(f.read_text() for f in (ROOT / "ClerkKit" / "Tests").rglob("*.swift"))
+    missing = [t for t in tests if not re.search(rf"func {re.escape(t)}\(|struct {re.escape(t)}\b", test_sources)]
+    if missing:
+        sys.exit(f"{path}: **Tests:** names no test or suite: {', '.join(missing)}")
     return text, files, tests
 
 

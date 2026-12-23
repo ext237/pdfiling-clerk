@@ -1,0 +1,113 @@
+import ClerkEngine
+import Foundation
+import Observation
+
+/// What the app model needs before a run.
+public struct RunPlan: Equatable, Sendable {
+    /// The PDFs that wait in the queue.
+    public let waiting: Int
+    /// A banner to show before the run, such as the profiles whose folders do not open, or nil.
+    public let banner: String?
+
+    public init(waiting: Int, banner: String?) {
+        self.waiting = waiting
+        self.banner = banner
+    }
+}
+
+/// The engine that the app model drives. `LiveRunEngine` is the real one; tests use a fake.
+public protocol RunEngine: Sendable {
+    /// Reads the saved profiles and counts the queue.
+    func prepare() async -> RunPlan
+    /// Runs until the queue is empty, a pause, or an error, and sends each event to `onEvent` in order.
+    func run(onEvent: @escaping @Sendable (RunEvent) -> Void) async -> StopCause
+    /// Asks the run to stop after the current PDF.
+    func requestPause() async
+    /// Counts the PDFs that wait now, with the ones dropped in during the run.
+    func waitingCount() async -> Int?
+}
+
+extension RunEngine {
+    /// Counts the PDFs that wait now, or nil when the engine cannot count them during a run.
+    public func waitingCount() async -> Int? {
+        nil
+    }
+}
+
+/// The state of the main window. CLERK-006-R02, R04, R23.
+@MainActor
+@Observable
+public final class AppModel {
+    /// What the window shows about the current or last run.
+    public private(set) var status = RunStatus()
+    /// True while a run is on. The Start switch shows it.
+    public private(set) var isOn = false
+    /// True after Start was turned off, until the current PDF finishes.
+    public private(set) var isPausing = false
+
+    private let engine: any RunEngine
+
+    /// Makes the model with `engine`.
+    public init(engine: any RunEngine) {
+        self.engine = engine
+    }
+
+    /// Turns Start on or off. Returns at once; the run goes on in a task.
+    public func setStart(_ on: Bool) {
+        if on {
+            // When turning on
+            if isOn { return } // Already running, do nothing
+            isOn = true
+            Task {
+                await self.runOnce()
+            }
+        } else {
+            // When turning off
+            if !isOn || isPausing { return } // Not running or already pausing, do nothing
+            isPausing = true
+            Task {
+                await self.engine.requestPause()
+            }
+        }
+    }
+
+    /// Runs one whole run: prepare, run, stop. `setStart(true)` calls it in a task; tests await it.
+    public func runOnce() async {
+        isOn = true
+        isPausing = false
+        
+        let plan = await engine.prepare()
+        status.start(waiting: plan.waiting)
+        status.banner = plan.banner
+        
+        let (stream, continuation) = AsyncStream.makeStream(of: RunEvent.self)
+        
+        let engine = self.engine
+        let runTask = Task.detached {
+            let cause = await engine.run(onEvent: { continuation.yield($0) })
+            continuation.finish()
+            return cause
+        }
+        
+        for await event in stream {
+            status.apply(event)
+            switch event {
+            case .moved, .keptInPlace:
+                if let count = await engine.waitingCount() {
+                    status.waiting = count
+                }
+            default:
+                break
+            }
+        }
+        
+        let cause = await runTask.value
+        status.stop(cause)
+        if status.banner == nil {
+            status.banner = plan.banner
+        }
+        
+        isOn = false
+        isPausing = false
+    }
+}
