@@ -45,9 +45,52 @@ public final class AppModel {
 
     /// Turns Start on or off. Returns at once; the run goes on in a task.
     public func setStart(_ on: Bool) {
+        if on {
+            // When turning on
+            if isOn { return } // Already running, do nothing
+            isOn = true
+            Task {
+                await self.runOnce()
+            }
+        } else {
+            // When turning off
+            if !isOn || isPausing { return } // Not running or already pausing, do nothing
+            isPausing = true
+            Task {
+                await self.engine.requestPause()
+            }
+        }
     }
 
     /// Runs one whole run: prepare, run, stop. `setStart(true)` calls it in a task; tests await it.
     public func runOnce() async {
+        isOn = true
+        isPausing = false
+        
+        let plan = await engine.prepare()
+        status.start(waiting: plan.waiting)
+        status.banner = plan.banner
+        
+        let (stream, continuation) = AsyncStream.makeStream(of: RunEvent.self)
+        
+        let engine = self.engine
+        let runTask = Task.detached {
+            let cause = await engine.run(onEvent: { continuation.yield($0) })
+            continuation.finish()
+            return cause
+        }
+        
+        for await event in stream {
+            status.apply(event)
+        }
+        
+        let cause = await runTask.value
+        status.stop(cause)
+        if status.banner == nil {
+            status.banner = plan.banner
+        }
+        
+        isOn = false
+        isPausing = false
     }
 }

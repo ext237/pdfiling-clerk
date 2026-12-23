@@ -1,6 +1,6 @@
 # CLERK-006-T04-SUB3: App model
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-006-T04](CLERK-006-T04-main-window.md)
 **Files:** `ClerkKit/Sources/ClerkApp/AppModel.swift`
 **Tests:** `aRunAppliesEachEventInOrderThenStops`, `anErrorShowsItsBanner`, `aPlanBannerStaysWhenTheRunFinishes`, `startOnRunsAndStartOffAsksForAPause`
