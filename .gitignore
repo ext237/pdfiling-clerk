@@ -21,3 +21,4 @@ docs/features/*/*-SEC.md
 
 # Local model run records
 .runs/
+__pycache__/
