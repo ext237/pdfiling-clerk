@@ -178,7 +178,7 @@ public enum ResultValidation {
         }
 
         // Check that date is not later than filing date
-        if let yearValue = year {
+        if year != nil {
             let formatter = DateFormatter()
             formatter.calendar = Calendar(identifier: .gregorian)
             formatter.locale = Locale(identifier: "en_US_POSIX")
