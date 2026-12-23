@@ -23,7 +23,21 @@ public struct TextPreparation: Sendable {
     }
 
     /// Returns the page texts and the text sample of the PDF at `url`, or the triage outcome.
+    /// It writes no file, it never changes the PDF, and the page text goes only to the caller. CLERK-002-R08, R09, R10, R25.
     public func prepare(fileAt url: URL, ocrPageLimit: Int, firstPages: Int) async -> TextPreparationResult {
-        .unreadable
+        let result = await triage.triage(fileAt: url, ocrPageLimit: ocrPageLimit)
+        
+        switch result {
+        case .unreadable:
+            return .unreadable
+        case .passwordProtected:
+            return .passwordProtected
+        case .tooManyOcrPages:
+            return .tooManyOcrPages
+        case .pages(let pages):
+            let numbers = TextSample.pages(count: pages.count, firstPages: firstPages, workable: true)
+            let sample = numbers.compactMap { number in pages.first { $0.pageNumber == number } }
+            return .textReady(pages: pages, sample: sample)
+        }
     }
 }

@@ -1,6 +1,6 @@
 # CLERK-002-T06: Result and data safety
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-002](../CLERK-002-FEATURE.md)
 **Covers:** CLERK-002-R08, CLERK-002-R09, CLERK-002-R10, CLERK-002-R25, CLERK-002-S02
 **Files:** `ClerkKit/Sources/ClerkText/TextPreparation.swift`
