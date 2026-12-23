@@ -45,7 +45,76 @@ public enum IntakeScan {
 
     /// Returns the PDFs of one profile, in no order. A scan does not enter a folder in `skipFolders`.
     public static func files(of profile: ScanProfile, skipFolders: [URL]) -> [QueuedPDF] {
-        []
+        // Helper function to create a key for a URL
+        func key(_ url: URL) -> [String] {
+            return url.resolvingSymlinksInPath().pathComponents.map { $0.lowercased() }
+        }
+        
+        // Helper function to process a file entry
+        func entry(_ url: URL, profile: ScanProfile) -> QueuedPDF? {
+            do {
+                let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .isAliasFileKey, .contentModificationDateKey])
+                
+                guard values.isRegularFile == true,
+                      values.isSymbolicLink != true,
+                      values.isAliasFile != true,
+                      url.pathExtension.lowercased() == "pdf" else {
+                    return nil
+                }
+                
+                return QueuedPDF(profileID: profile.profileID, url: url, modified: values.contentModificationDate ?? .distantPast)
+            } catch {
+                return nil
+            }
+        }
+        
+        // If ingestFolder and archiveRoot are the same folder
+        if key(profile.ingestFolder) == key(profile.archiveRoot) {
+            do {
+                let contents = try FileManager.default.contentsOfDirectory(at: profile.ingestFolder, includingPropertiesForKeys: [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .isAliasFileKey, .contentModificationDateKey], options: [.skipsHiddenFiles])
+                return contents.compactMap { entry($0, profile: profile) }
+            } catch {
+                return []
+            }
+        } else {
+            // Otherwise use enumerator
+            let enumerator = FileManager.default.enumerator(at: profile.ingestFolder, includingPropertiesForKeys: [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .isAliasFileKey, .contentModificationDateKey], options: [.skipsHiddenFiles, .skipsPackageDescendants])
+            
+            var result: [QueuedPDF] = []
+            
+            while let url = enumerator?.nextObject() as? URL {
+                do {
+                    let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .isAliasFileKey])
+                    
+                    // Skip symbolic links
+                    if values.isSymbolicLink == true {
+                        continue
+                    }
+                    
+                    // Handle directories
+                    if values.isDirectory == true {
+                        let urlName = url.lastPathComponent.lowercased()
+                        let reservedNames = reservedFolderNames.map { $0.lowercased() }
+                        
+                        // Check if directory is reserved or should be skipped
+                        if reservedNames.contains(urlName) || skipFolders.contains(where: { key($0) == key(url) }) {
+                            enumerator?.skipDescendants()
+                        }
+                        continue
+                    }
+                    
+                    // Process regular files
+                    if let queuedPDF = entry(url, profile: profile) {
+                        result.append(queuedPDF)
+                    }
+                } catch {
+                    // Skip files that can't be read
+                    continue
+                }
+            }
+            
+            return result
+        }
     }
 
     /// Returns the queue of all `profiles`: one entry for each PDF, oldest first.
