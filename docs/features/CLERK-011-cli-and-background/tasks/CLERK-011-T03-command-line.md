@@ -1,6 +1,6 @@
 # CLERK-011-T03: Command-line arguments
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-011](../CLERK-011-FEATURE.md)
 **Covers:** CLERK-011-R19, CLERK-011-R24
 **Files:** `ClerkKit/Sources/ClerkApp/Headless/ClerkCommandLine.swift`
