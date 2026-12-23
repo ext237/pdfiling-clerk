@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import PDFKit
+import Vision
 
 /// Reads the text in the image of one page. CLERK-002-R03.
 public protocol PageTextRecognizer: Sendable {
@@ -15,7 +16,10 @@ public struct VisionTextRecognizer: PageTextRecognizer {
 
     /// Returns the text that Vision finds in `image`, one line for each text line.
     public func recognizeText(in image: CGImage) throws -> String {
-        ""
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
     }
 }
 

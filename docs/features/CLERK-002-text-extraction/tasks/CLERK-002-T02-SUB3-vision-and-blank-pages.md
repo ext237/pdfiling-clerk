@@ -1,6 +1,6 @@
 # CLERK-002-T02-SUB3: Vision OCR and the blank-page rule
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-002-T02](CLERK-002-T02-page-triage-and-ocr.md)
 **Files:** `ClerkKit/Sources/ClerkText/PageTriage.swift`, `ClerkKit/Sources/ClerkText/BlankPageCheck.swift`
 **Tests:** `textBlankAndScannedPagesGetTheirSource`
