@@ -68,6 +68,36 @@ import Testing
             OllamaError.notRunning(address: "http://localhost:11434").message
                 == "Ollama is not running at http://localhost:11434. Start Ollama, then select Check Connection.")
     }
+
+    // CLERK-003-T02-SUB3. The chat request holds the instructions, the input, and the schema.
+    @Test func chatSendsTheRequestAndReturnsTheAnswer() async throws {
+        let answer = #"{"model":"qwen3:8b","message":{"role":"assistant","content":"{\"category\":\"Banks\"}"},"done":true}"#
+        StubURLProtocol.answer(status: 200, body: answer)
+        let request = ModelRequest(instructions: "Sort it.", input: "Document text", schema: Data(#"{"type":"object"}"#.utf8))
+        let client = OllamaModelClient(
+            client: OllamaClient(address: address, session: StubURLProtocol.session), model: "qwen3:8b")
+
+        let text = try await client.answer(request)
+
+        #expect(text == #"{"category":"Banks"}"#)
+        #expect(client.providerAndModel == "ollama/qwen3:8b")
+        let sent = try #require(StubURLProtocol.lastRequest)
+        #expect(sent.httpMethod == "POST")
+        #expect(sent.url?.absoluteString == "http://localhost:11434/api/chat")
+        let body = try #require(StubURLProtocol.lastBody)
+        let object = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
+        #expect(object["model"] as? String == "qwen3:8b")
+        #expect(object["stream"] as? Bool == false)
+        let messages = try #require(object["messages"] as? [[String: String]])
+        #expect(messages == [["role": "system", "content": "Sort it."], ["role": "user", "content": "Document text"]])
+        let format = try #require(object["format"] as? [String: String])
+        #expect(format == ["type": "object"])
+
+        StubURLProtocol.answer(status: 200, body: #"{"message":{"role":"assistant"}}"#)
+        await #expect(throws: OllamaError.badResponse(status: 200)) {
+            try await client.answer(request)
+        }
+    }
 }
 
 /// Answers each request of `session` with the answer set last. Records the last request and its body.

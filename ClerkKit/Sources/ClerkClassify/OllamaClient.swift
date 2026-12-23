@@ -99,4 +99,10 @@ public struct OllamaClient: Sendable {
             throw error
         }
     }
+
+    /// Sends `request` to `model` with `/api/chat`, and returns the text of the answer.
+    public func chat(model: String, request: ModelRequest) async throws -> String {
+        ""
+    }
+
 }
