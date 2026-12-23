@@ -1,6 +1,6 @@
 # CLERK-007-T02-SUB1: Match a name with the existing categories
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-007-T02](CLERK-007-T02-name-checks.md)
 **Files:** `ClerkKit/Sources/ClerkModel/CategoryName.swift`
 **Tests:** `matchIgnoresCaseSpacingPluralsAndFillerWords`, `uncheckedOrRemovedMatchIsNotAllowed`

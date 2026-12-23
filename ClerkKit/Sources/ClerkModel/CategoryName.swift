@@ -40,7 +40,25 @@ public enum CategoryName {
 
     /// The form of `name` that the comparison uses.
     public static func comparisonKey(_ name: String) -> String {
-        ""
+        // 1. Lowercase name
+        let lowercased = name.lowercased()
+        
+        // 2. Split into words at spaces, hyphens, and underscores. Drop empty words.
+        let words = lowercased.components(separatedBy: CharacterSet(charactersIn: " -_")).filter { !$0.isEmpty }
+        
+        // 3. Drop each word that is in fillerWords
+        let filteredWords = words.filter { !fillerWords.contains($0) }
+        
+        // 4. Remove one final 's' from each word (if it exists)
+        let depluralizedWords = filteredWords.map { word in
+            if word.hasSuffix("s") {
+                return String(word.dropLast())
+            }
+            return word
+        }
+        
+        // 5. Join the words with no separator
+        return depluralizedWords.joined()
     }
 
     /// Returns the first rule that a new name breaks, or nil.
@@ -50,6 +68,37 @@ public enum CategoryName {
 
     /// Compares `name` with `categories`, then checks a new name against the rules.
     public static func check(_ name: String, in categories: [FilingCategory]) -> CategoryNameCheck {
-        .refused(.empty)
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        
+        // When trimmed name is empty, return .refused(.empty)
+        if trimmed.isEmpty {
+            return .refused(.empty)
+        }
+        
+        let key = comparisonKey(trimmed)
+        
+        // When key is not empty, find categories with the same key
+        if !key.isEmpty {
+            // Find all categories that match this key
+            let matchingCategories = categories.filter { comparisonKey($0.name) == key }
+            
+            // Check for checked and not removed categories first
+            if let checkedCategory = matchingCategories.first(where: { $0.checked && !$0.removed }) {
+                return .existing(checkedCategory)
+            }
+            
+            // If there's any match, return .notAllowed with the first one
+            if let firstMatch = matchingCategories.first {
+                return .notAllowed(firstMatch)
+            }
+        }
+        
+        // When problem(trimmed) is not nil, return .refused(problem)
+        if let problem = problem(trimmed) {
+            return .refused(problem)
+        }
+        
+        // Return .new(trimmed)
+        return .new(trimmed)
     }
 }
