@@ -62,12 +62,16 @@ public struct Classifier: Sendable {
         let categoryNames = categories
             .filter { $0.checked && !$0.removed }
             .map { $0.name }
+        let unavailableNames = categories
+            .filter { !$0.checked && !$0.removed }
+            .map { $0.name }
 
         let request = ClassificationRequest.build(
             sampleText: sampleText,
             categoryNames: categoryNames,
             entityNames: entityNames,
-            documentTypes: documentTypes
+            documentTypes: documentTypes,
+            unavailableNames: unavailableNames
         )
 
         let text = try await client.answer(request)

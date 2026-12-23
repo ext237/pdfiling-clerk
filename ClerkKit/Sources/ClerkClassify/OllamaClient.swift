@@ -127,10 +127,9 @@ public struct OllamaClient: Sendable {
         urlRequest.timeoutInterval = 120
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
-        let schemaObject: Any
-        do {
-            schemaObject = try JSONSerialization.jsonObject(with: request.schema)
-        } catch {
+        // The schema bytes go into the body as they are: JSONSerialization does not keep key order,
+        // and the model writes the answer fields in the order of the schema.
+        guard (try? JSONSerialization.jsonObject(with: request.schema)) is [String: Any] else {
             throw OllamaError.badResponse(status: 0)
         }
 
@@ -141,11 +140,15 @@ public struct OllamaClient: Sendable {
                 ["role": "system", "content": request.instructions],
                 ["role": "user", "content": request.input]
             ],
-            "format": schemaObject,
             "options": ["temperature": 0]
         ]
 
-        urlRequest.httpBody = try JSONSerialization.data(withJSONObject: body)
+        var bodyData = try JSONSerialization.data(withJSONObject: body)
+        bodyData.removeLast()  // the closing brace
+        bodyData.append(Data(#","format":"#.utf8))
+        bodyData.append(request.schema)
+        bodyData.append(Data("}".utf8))
+        urlRequest.httpBody = bodyData
 
         let data = try await send(urlRequest, model: model)
 

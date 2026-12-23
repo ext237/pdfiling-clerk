@@ -39,21 +39,41 @@ public enum ClassificationRequest {
         null when the text gives no issuer.
         - document_type: the kind of document, such as Statement or Invoice. Use a known document type when one fits. \
         null when the text gives no type.
-        - category: the folder for the document. First decide what the document is about. \
+        - filing_reason: one sentence that says what the document is about, and which category fits that subject.
+        - category: the folder for the document, chosen from the filing_reason. \
         Use a listed category only when its name clearly describes that subject. A broad word in a name, \
         such as Other or Misc, does not make it fit a different subject. When no listed category clearly \
         describes the subject, give a new short, generic category name for that subject, \
-        with no numbers, amounts, or personal names.
-        - filing_reason: one sentence that says why the document goes to the category.
+        with no numbers, amounts, or personal names. Never use a name from Unavailable categories, \
+        also not as a new category.
         - tags: up to 10 short tags.
+        Answer the fields in the order of the schema.
         """
+
+    /// The answer format. The fields are in the order the model writes them: the folder comes after the
+    /// document type and the reason, so the model decides what the document is before it picks the folder.
+    /// Keep this order: a model with a format writes the fields in the order of the schema.
+    public static let schema = Data("""
+        {"type":"object","additionalProperties":false,\
+        "required":["document_date","date_precision","date_evidence","entity","document_type","filing_reason","category","tags"],\
+        "properties":{\
+        "document_date":{"type":["string","null"]},\
+        "date_precision":{"type":"string","enum":["day","month","year","none"]},\
+        "date_evidence":{"type":["string","null"]},\
+        "entity":{"type":["string","null"]},\
+        "document_type":{"type":["string","null"]},\
+        "filing_reason":{"type":"string"},\
+        "category":{"type":"string"},\
+        "tags":{"type":"array","items":{"type":"string"},"maxItems":10}}}
+        """.utf8)
 
     /// Returns the request for `sampleText` with the categories and the name lists of the profile.
     public static func build(
         sampleText: String,
         categoryNames: [String],
         entityNames: [String],
-        documentTypes: [String]
+        documentTypes: [String],
+        unavailableNames: [String] = []
     ) -> ModelRequest {
         // Create the input text by joining four blocks
         let categoriesBlock = "Categories:\n" + (categoryNames.isEmpty ? "(none)" : categoryNames.map { "- \($0)" }.joined(separator: "\n"))
@@ -68,39 +88,12 @@ public enum ClassificationRequest {
 
         let documentTextBlock = "Document text:\n" + documentStart + "\n" + cleanSampleText + "\n" + documentEnd
 
-        let input = [categoriesBlock, entityNamesBlock, documentTypesBlock, documentTextBlock].joined(separator: "\n\n")
+        // Unchecked folders are named, so the model does not propose one of them as a new category.
+        let unavailableBlock = unavailableNames.isEmpty
+            ? [] : ["Unavailable categories:\n" + unavailableNames.map { "- \($0)" }.joined(separator: "\n")]
 
-        // Create the JSON schema
-        let schemaDict: [String: Any] = [
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["document_date", "date_evidence", "entity", "document_type", "category", "filing_reason", "tags", "date_precision"],
-            "properties": [
-                "document_date": ["type": ["string", "null"]],
-                "date_evidence": ["type": ["string", "null"]],
-                "entity": ["type": ["string", "null"]],
-                "document_type": ["type": ["string", "null"]],
-                "category": ["type": "string"],
-                "filing_reason": ["type": "string"],
-                "tags": [
-                    "type": "array",
-                    "items": ["type": "string"],
-                    "maxItems": 10
-                ],
-                "date_precision": [
-                    "type": "string",
-                    "enum": ["day", "month", "year", "none"]
-                ]
-            ]
-        ]
-
-        // Serialize the schema to JSON data
-        let schema: Data
-        do {
-            schema = try JSONSerialization.data(withJSONObject: schemaDict, options: [.sortedKeys])
-        } catch {
-            schema = Data("{}".utf8)
-        }
+        let input = ([categoriesBlock] + unavailableBlock + [entityNamesBlock, documentTypesBlock, documentTextBlock])
+            .joined(separator: "\n\n")
 
         return ModelRequest(instructions: instructions, input: input, schema: schema)
     }
