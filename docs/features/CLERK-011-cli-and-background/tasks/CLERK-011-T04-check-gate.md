@@ -1,6 +1,6 @@
 # CLERK-011-T04: Scheduled check rules
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-011](../CLERK-011-FEATURE.md)
 **Covers:** CLERK-011-R09, CLERK-011-R10, CLERK-011-R11, CLERK-011-R12, CLERK-011-R24
 **Files:** `ClerkKit/Sources/ClerkApp/Headless/ScheduledCheckGate.swift`
