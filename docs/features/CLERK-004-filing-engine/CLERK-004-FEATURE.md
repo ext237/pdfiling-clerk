@@ -210,8 +210,8 @@ None.
 
 **CLERK-004-R29** The engine must let only one process write a log at a time.
 
-**CLERK-004-R30** The engine must keep the log `pdf-sort-log.jsonl` in the top ingest folder of each profile, as UTF-8 with one JSON record on each line.
-**Why:** Spec section 19.1.
+**CLERK-004-R30** The engine must keep the log of each profile in the app's container, as `logs/<profile id>.jsonl`, as UTF-8 with one JSON record on each line.
+**Why:** Spec section 19.1. Owner, 2026-12-23: no visible log file in the ingest folder. An old `pdf-sort-log.jsonl` in an ingest folder is left as it is.
 
 **CLERK-004-R31** [security] The log must not contain credentials, extracted text, account numbers, or balances.
 
@@ -228,6 +228,7 @@ None.
 | 2026-12-19 | First version. | New feature. |
 | 2026-12-19 | Clarity check fixes. Changed the Digest, the Data section, R01, R08, R11, R13, R14, R16, R17, R22, R25, R26, R30, and R32. Added R34 to R36. The feature keeps 36 requirements. | Clarity check. |
 | 2026-12-19 | The feature keeps 33 requirements. | The scan, the routing, the filenames, and the recovery share one operation record. A split would break the move into two features. |
+| 2026-12-23 | R30: the log moves from the ingest folder to the app's container. | Owner: no visible log file. |
 | 2026-12-23 | Removed the duplicate check from R12 and R13. Retired R39. | Owner removed the duplicate check. |
 | 2026-12-23 | Added CLERK-004-R38 (the Rename files setting) and R39 (a duplicate gets the name of its match). Changed R14 and R15 to match. | Owner request after the duplicate hand test. |
 | 2026-12-20 | Necessity review. Retired CLERK-004-R07 and R09. Added CLERK-004-R37. The feature keeps 35 active requirements. | Adopted framework rules. The PDF file test and the 3-second wait were author choices, so the developer chooses them. R37 keeps the owner rule of spec section 5.1, item 6. The other requirements come from the owner spec or protect against data loss. Owner approval: pending. |

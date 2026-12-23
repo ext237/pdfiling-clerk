@@ -103,7 +103,7 @@ The attackers and the input sources that the feature SEC documents use. A featur
 | 6 | [CLERK-006](../features/CLERK-006-processing-control/) | Processing control and Recent Activity | CLERK-G01 | CLERK-004 | Milestone 1 |
 | 7 | [CLERK-007](../features/CLERK-007-filing-categories/) | Filing categories | CLERK-G01 | CLERK-001, CLERK-004 | Milestone 1 |
 | 8 | [CLERK-008](../features/CLERK-008-learned-rules/) | Learned rules and Local Rules mode | CLERK-G01 | CLERK-003, CLERK-007 | Milestone 3 |
-| 9 | [CLERK-009](../features/CLERK-009-review-and-undo/) | Filing Log, review, and undo | CLERK-G01, CLERK-G03 | CLERK-004, CLERK-006 | Milestone 3 |
+| 9 | [CLERK-009](../features/CLERK-009-review-and-undo/) | Filing Log | CLERK-G01, CLERK-G03 | CLERK-004, CLERK-006 | Milestone 3 |
 | 10 | [CLERK-010](../features/CLERK-010-archive-search/) | Archive search | CLERK-G02 | CLERK-005 | Milestone 3 |
 | 11 | [CLERK-011](../features/CLERK-011-cli-and-background/) | Command-line tool and background watching | CLERK-G01, CLERK-C02 | CLERK-006 | Milestone 3 |
 | 12 | [CLERK-012](../features/CLERK-012-settings-backup/) | Settings backup and restore | CLERK-G01 | CLERK-001, CLERK-007, CLERK-008 | Milestone 3 |
@@ -253,3 +253,4 @@ Milestone 3 holds the archive index with the duplicate check (CLERK-005), the Fi
 | 2026-12-23 | New requirements CLERK-004-R38, R39 and CLERK-001-R36: a Rename files setting for each profile, and a duplicate gets the name of its match. Built first in milestone 3. | Owner request after the duplicate hand test. | ext237 |
 | 2026-12-23 | New feature CLERK-013: the Ollama address field and the connection status in Settings. Built in milestone 3, after the Rename files setting. | Owner request: Ollama settings must be discoverable, not hard coded. | ext237 |
 | 2026-12-23 | The duplicate check is removed (CLERK-005-R17 to R21, R10, R03; CLERK-004-R39). The index stays for tags and search, and refreshes when no PDF waits. | Owner: it missed duplicates whose bytes differ, and a list of hashes of thousands of PDFs is not wanted. Revisit with a better method. | ext237 |
+| 2026-12-23 | CLERK-009 becomes the Filing Log only: undo, holds and review actions are removed. The log of each profile moves from the ingest folder to the app's container (CLERK-004-R30). | Owner: keep it simple and fast with thousands of entries. | ext237 |
