@@ -21,20 +21,85 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
 
     /// Reads the saved profiles, opens their folders, adds the found folders, and counts the queue.
     public func prepare() async -> RunPlan {
-        RunPlan(waiting: 0, banner: nil)
+        let saved = (try? SettingsReader(containerURL: containerURL).profiles()) ?? []
+        let newSession = FolderAccessSession()
+        
+        lock.withLock {
+            session.close()
+            session = newSession
+        }
+        
+        let made = RunSetup.make(from: saved, open: newSession.open)
+        let profiles = made.profiles.map(Self.withFoundFolders)
+        
+        let waiting = IntakeScan.scan(profiles.map(\.scan), skipPaths: [], now: Date()).count
+        
+        lock.withLock {
+            setup = RunSetup(profiles: profiles, ollamaAddresses: made.ollamaAddresses, needFolderAccess: made.needFolderAccess)
+        }
+        
+        return RunPlan(waiting: waiting, banner: Self.folderBanner(made.needFolderAccess))
     }
 
     /// Runs the profiles of the last `prepare` with a new processing controller, then closes the folders.
     public func run(onEvent: @escaping @Sendable (RunEvent) -> Void) async -> StopCause {
-        .finished
+        let current = lock.withLock { setup }
+        
+        let addresses = current.ollamaAddresses
+        guard let fallback = OllamaAddress.check("http://localhost:11434") else { return .noProfileEnabled }
+        
+        let made = ProcessingController(containerURL: containerURL, holder: "app", pipelineFor: { profile, log in
+            let client = OllamaClient(address: addresses[profile.scan.profileID] ?? fallback)
+            let modelClient = OllamaModelClient(client: client, model: profile.modelName)
+            let classifier = Classifier(client: modelClient)
+            
+            return FilingPipeline(
+                preparation: TextPreparation(),
+                classifier: classifier,
+                log: log
+            )
+        })
+        
+        lock.withLock {
+            controller = made
+        }
+        
+        let cause = await made.run(profiles: current.profiles, onEvent: onEvent)
+        
+        lock.withLock {
+            controller = nil
+            session.close()
+        }
+        
+        return cause
     }
 
     /// Asks the current controller to stop after the current PDF.
     public func requestPause() async {
+        let ctrl = lock.withLock { controller }
+        await ctrl?.requestPause()
     }
 
     /// The text of the banner for profiles whose folders do not open, or nil when `names` is empty.
     public static func folderBanner(_ names: [String]) -> String? {
-        nil
+        guard !names.isEmpty else { return nil }
+        return "PDFiling Clerk cannot open the folders of \(names.joined(separator: ", ")). Choose the folders again in Settings."
+    }
+    
+    private static func withFoundFolders(_ profile: RunProfile) -> RunProfile {
+        let found = CategoryScan.scan(archiveRoot: profile.scan.archiveRoot, categories: profile.pipeline.categories, profileID: profile.scan.profileID)
+        return RunProfile(
+            name: profile.name,
+            modelName: profile.modelName,
+            scan: profile.scan,
+            pipeline: PipelineProfile(
+                ingestFolder: profile.pipeline.ingestFolder,
+                archiveRoot: profile.pipeline.archiveRoot,
+                categories: found.categories,
+                otherProfileFolders: profile.pipeline.otherProfileFolders,
+                ocrPageLimit: profile.pipeline.ocrPageLimit,
+                firstPages: profile.pipeline.firstPages
+            )
+        )
     }
 }

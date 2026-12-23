@@ -1,6 +1,6 @@
 # CLERK-006-T04-SUB4: Live run engine
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-006-T04](CLERK-006-T04-main-window.md)
 **Files:** `ClerkKit/Sources/ClerkApp/LiveRunEngine.swift`
 **Tests:** `noSavedProfileGivesAnEmptyPlanAndNoProfileEnabled`, `prepareCountsTheQueueOfTheSavedProfiles`, `aRunWithAnEmptyQueueFinishesAndReleasesTheLock`, `folderBannerNamesTheProfiles`
