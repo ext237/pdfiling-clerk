@@ -22,3 +22,4 @@
 - Add Rename files to each profile (Settings > Profile), on by default. With it off, filed PDFs keep their names. A duplicate gets the name of the archived PDF it matches.
 - A PDF headed for needs-review is read once more: the first 2 and last 2 pages go through text recognition, also pages with embedded text, so handwriting such as a date is found, and the model is asked again.
 - Settings > Model has an Ollama address field and a status line: whether Ollama answers, how many models it has, and what to do when it is not running or the chosen model is missing.
+- Remove the duplicate check. A PDF that is already archived is filed normally; a taken name gets ` (2)`. The index refreshes while nothing is filing, not before each PDF.

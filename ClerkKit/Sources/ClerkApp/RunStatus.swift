@@ -25,8 +25,6 @@ public struct RunStatus: Equatable, Sendable {
     public var processed = 0
     /// The PDFs that went to a category folder.
     public var filed = 0
-    /// The PDFs that went to the possible-duplicates folder.
-    public var duplicates = 0
     /// The PDFs that went to another reserved folder or stayed in the ingest folder.
     public var needAttention = 0
     /// The PDFs that wait in the queue.
@@ -57,8 +55,6 @@ public struct RunStatus: Equatable, Sendable {
             
             if result.decision.outcome == .filed {
                 filed += 1
-            } else if result.decision.outcome == .possibleDuplicate {
-                duplicates += 1
             } else {
                 needAttention += 1
                 attentionFiles.append(AttentionFile(fileName: result.destination.lastPathComponent, reason: result.decision.reason))

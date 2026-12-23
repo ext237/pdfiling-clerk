@@ -126,7 +126,6 @@ public struct MainWindow: View {
         [
             CountRow(label: "Processed", value: status.processed),
             CountRow(label: "Filed", value: status.filed),
-            CountRow(label: "Duplicates", value: status.duplicates),
             CountRow(label: "Needs attention", value: status.needAttention),
             CountRow(label: "Waiting", value: status.waiting)
         ]

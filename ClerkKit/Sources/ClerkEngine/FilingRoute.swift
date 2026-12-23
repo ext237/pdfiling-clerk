@@ -28,11 +28,8 @@ public struct FilingDecision: Equatable, Sendable {
     }
 }
 
-/// The Routing table of CLERK-004-R13. The duplicate check runs first, in `FilingPipeline` (CLERK-005).
+/// The Routing table of CLERK-004-R13. The duplicate check was removed on 2026-12-23 (owner).
 public enum FilingRoute {
-
-    /// The reserved folder for PDFs that are already in the archive.
-    public static let duplicatesFolder = "Possible Duplicates"
 
     /// The reserved folder for PDFs that need a password.
     public static let passwordFolder = "password-protected"

@@ -117,13 +117,12 @@ None.
 
 **CLERK-004-R11** The engine must skip each PDF with a hold, or with an open issue in the Filing Log (CLERK-009).
 
-**CLERK-004-R12** The engine must run these steps in order: duplicate check, password check, text extraction, classification, and filing.
+**CLERK-004-R12** The engine must run these steps in order: password check, text extraction, classification, and filing. The duplicate check was removed on 2026-12-23.
 
 **CLERK-004-R13** The engine must move each PDF to the place in the Routing table below.
 
 | Result | Place |
 | --- | --- |
-| Duplicate found by CLERK-005 | `Possible Duplicates` |
 | `password_protected` | `password-protected` |
 | `too_many_ocr_pages`, `insufficient_text`, `unreadable`, or `invalid_result` | `needs-review` |
 | `date_precision` is `none`, no `entity`, or no `document_type` | `needs-review` |
@@ -140,7 +139,7 @@ None.
 
 - Example: with the setting off, `scan 3.pdf` is filed as `Banks/scan 3.pdf`, or `Banks/scan 3 (2).pdf` when that name exists.
 
-**CLERK-004-R39** When a PDF goes to `Possible Duplicates` and the profile renames files, the engine must give it the filename of the archived PDF that it duplicates.
+**CLERK-004-R39** [retired] When a PDF goes to `Possible Duplicates` and the profile renames files, the engine must give it the filename of the archived PDF that it duplicates.
 **Why:** Owner, 2026-12-23. The duplicate is the same document, so it gets the same name, with no model request.
 
 - Example: `scan 3.pdf` duplicates `Banks/2021-03-31 - Citizens Bank - Statement.pdf`. It goes to `Possible Duplicates/2021-03-31 - Citizens Bank - Statement.pdf`.
@@ -229,6 +228,7 @@ None.
 | 2026-12-19 | First version. | New feature. |
 | 2026-12-19 | Clarity check fixes. Changed the Digest, the Data section, R01, R08, R11, R13, R14, R16, R17, R22, R25, R26, R30, and R32. Added R34 to R36. The feature keeps 36 requirements. | Clarity check. |
 | 2026-12-19 | The feature keeps 33 requirements. | The scan, the routing, the filenames, and the recovery share one operation record. A split would break the move into two features. |
+| 2026-12-23 | Removed the duplicate check from R12 and R13. Retired R39. | Owner removed the duplicate check. |
 | 2026-12-23 | Added CLERK-004-R38 (the Rename files setting) and R39 (a duplicate gets the name of its match). Changed R14 and R15 to match. | Owner request after the duplicate hand test. |
 | 2026-12-20 | Necessity review. Retired CLERK-004-R07 and R09. Added CLERK-004-R37. The feature keeps 35 active requirements. | Adopted framework rules. The PDF file test and the 3-second wait were author choices, so the developer chooses them. R37 keeps the owner rule of spec section 5.1, item 6. The other requirements come from the owner spec or protect against data loss. Owner approval: pending. |
 

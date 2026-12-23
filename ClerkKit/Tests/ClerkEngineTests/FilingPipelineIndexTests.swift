@@ -1,7 +1,7 @@
 // needs: swift
 // run: swift test --package-path ClerkKit --filter FilingPipelineIndexTests
 //
-// Tests of the index steps of the pipeline. Covers CLERK-005-R02, R03, R06, R17, CLERK-004-R12, R13.
+// Tests of the index steps of the pipeline. Covers CLERK-005-R06, R11, R13.
 // A fake recognizer and a mock model; real files and a real index.
 
 import ClerkClassify
@@ -86,56 +86,6 @@ import Testing
         #expect(try setup.index.pageTexts(profileID: setup.profileID, path: path).first?.contains("Citizens Bank") == true)
     }
 
-    @Test func theSamePdfAgainGoesToPossibleDuplicatesWithNoModelRequest() async throws {
-        let setup = try Setup()
-        defer { setup.remove() }
-        let first = setup.ingest.appendingPathComponent("scan.pdf")
-        try EngineTestPdf.write(to: first, pages: 1)
-        let bytes = try Data(contentsOf: first)
-        let filed = try await setup.pipeline().process(first, profile: setup.profile)
-        let again = setup.ingest.appendingPathComponent("again.pdf")
-        try bytes.write(to: again)
-
-        let result = try await setup.pipeline(modelFails: true).process(again, profile: setup.profile)
-
-        #expect(result.decision.outcome == .possibleDuplicate)
-        #expect(result.destination.deletingLastPathComponent().lastPathComponent == "Possible Duplicates")
-        #expect(result.destination.lastPathComponent == filed.destination.lastPathComponent)
-        #expect(!FileManager.default.fileExists(atPath: again.path))
-        let records = try FilingLog.read(ingestFolder: setup.ingest).records
-        let last = try #require(records.last)
-        #expect(last.outcome == .possibleDuplicate)
-        #expect(last.duplicateOf.map { URL(fileURLWithPath: $0).lastPathComponent } == filed.destination.lastPathComponent)
-    }
-
-    @Test func aPdfPutInTheArchiveInFinderIsFoundAsADuplicate() async throws {
-        let setup = try Setup()
-        defer { setup.remove() }
-        let old = setup.archive.appendingPathComponent("Banks/old statement.pdf")
-        try EngineTestPdf.write(to: old, pages: 2)
-        let source = setup.ingest.appendingPathComponent("scan.pdf")
-        try FileManager.default.copyItem(at: old, to: source)
-
-        let result = try await setup.pipeline(modelFails: true).process(source, profile: setup.profile)
-
-        #expect(result.decision.outcome == .possibleDuplicate)
-        #expect(try setup.index.entry(profileID: setup.profileID, path: "Banks/old statement.pdf") != nil)
-    }
-
-    @Test func theSamePdfInAnotherProfileIsNotADuplicate() async throws {
-        let setup = try Setup()
-        defer { setup.remove() }
-        let old = setup.archive.appendingPathComponent("Banks/old statement.pdf")
-        try EngineTestPdf.write(to: old, pages: 1)
-        _ = try IndexRefresh.refresh(setup.index, profileID: UUID(), archiveRoot: setup.archive)
-        let source = setup.ingest.appendingPathComponent("scan.pdf")
-        try FileManager.default.copyItem(at: old, to: source)
-        try FileManager.default.removeItem(at: old)
-
-        let result = try await setup.pipeline().process(source, profile: setup.profile)
-
-        #expect(result.decision.outcome == .filed)
-    }
 }
 
 @Suite struct IndexTextFillTests {
@@ -203,5 +153,37 @@ import Testing
 
         #expect(cause == .finished)
         #expect(calls.count == 4)
+    }
+}
+
+@Suite struct IndexIdleWorkTests {
+
+    @Test func theFirstJobRefreshesTheIndexThenTheTextIsRead() async throws {
+        let folder = try EngineTestFolder()
+        defer { folder.remove() }
+        let archive = folder.url.appendingPathComponent("Archive")
+        try FileManager.default.createDirectory(at: archive.appendingPathComponent("Banks"), withIntermediateDirectories: true)
+        try EngineTestPdf.write(to: archive.appendingPathComponent("Banks/a.pdf"), pages: 1)
+        let index = try ArchiveIndex(url: folder.url.appendingPathComponent(ArchiveIndex.fileName))
+        let profileID = UUID()
+        let ingest = folder.url.appendingPathComponent("In")
+        let profile = RunProfile(
+            name: "Home", modelName: "m",
+            scan: ScanProfile(profileID: profileID, ingestFolder: ingest, archiveRoot: archive),
+            pipeline: PipelineProfile(
+                ingestFolder: ingest, archiveRoot: archive, categories: [], otherProfileFolders: [],
+                ocrPageLimit: 25, firstPages: 3))
+        let work = IndexIdleWork(index: index, triage: PageTriage(recognizer: FixedRecognizer()))
+
+        #expect(await work.runOne(profiles: [profile]))
+        #expect(try index.entries(profileID: profileID).map(\.archivePath) == ["Banks/a.pdf"])
+        #expect(await work.runOne(profiles: [profile]))
+        #expect(try index.entriesWithoutText(profileID: profileID).isEmpty)
+        #expect(await work.runOne(profiles: [profile]) == false)
+
+        try EngineTestPdf.write(to: archive.appendingPathComponent("Banks/b.pdf"), pages: 1)
+        work.markChanged()
+        #expect(await work.runOne(profiles: [profile]))
+        #expect(try index.entries(profileID: profileID).count == 2)
     }
 }

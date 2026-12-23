@@ -30,8 +30,6 @@ public struct MovePlan: Sendable {
     public let reason: String
     /// The provider and the model, for a filing by a model.
     public let providerAndModel: String?
-    /// The path of the archived PDF that this PDF duplicates, for the result record.
-    public let duplicateOf: String?
     /// The search tags to merge into the keywords of the staged copy.
     public let tags: [String]
     /// The app data for the staged copy. Nil writes no tags, as for a PDF bound for a reserved folder. CLERK-005-R13.
@@ -46,7 +44,6 @@ public struct MovePlan: Sendable {
         outcome: FilingOutcome,
         reason: String,
         providerAndModel: String?,
-        duplicateOf: String? = nil,
         tags: [String] = [],
         appData: ClerkAppData? = nil
     ) {
@@ -57,7 +54,6 @@ public struct MovePlan: Sendable {
         self.outcome = outcome
         self.reason = reason
         self.providerAndModel = providerAndModel
-        self.duplicateOf = duplicateOf
         self.tags = tags
         self.appData = appData
     }
@@ -235,7 +231,6 @@ public struct StagedMove: Sendable {
         done.reason = plan.reason
         done.folderCreated = folderCreated
         done.providerAndModel = plan.providerAndModel
-        done.duplicateOf = plan.duplicateOf
         done.tagsWritten = tagsWritten
         try write(done)
     }
