@@ -1,6 +1,6 @@
 # CLERK-005-T01: SQLite wrapper
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-005](../CLERK-005-FEATURE.md)
 **Covers:** CLERK-005-R01
 **Files:** `ClerkKit/Sources/ClerkIndex/SQLiteDatabase.swift`

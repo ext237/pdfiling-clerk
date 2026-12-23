@@ -38,6 +38,8 @@ A refresh records the added, moved, changed, and deleted PDFs of the category fo
 5. For each entry left in `gone`: `index.remove(profileID:path:)`, and add 1 to `removed`.
 6. Return `summary`.
 
+The lint fails on a force unwrap (`!`) and on a name shorter than 3 characters, such as `i`.
+
 ## Done when
 
 The tests in `IndexRefreshTests` pass, and no test that passed before fails.

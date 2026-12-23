@@ -59,6 +59,8 @@ CREATE VIRTUAL TABLE IF NOT EXISTS page_text USING fts5 (text, entry_id UNINDEXE
 13. `setPageTexts`: in one `transaction`, with the id (do nothing when there is none): `DELETE FROM page_text WHERE entry_id = ?`. For `nil`: `UPDATE entry SET text_read = 0 WHERE id = ?`. For a list: insert each text with `INSERT INTO page_text (text, entry_id, page) VALUES (?, ?, ?)`, page numbers from 1, then `UPDATE entry SET text_read = 1 WHERE id = ?`.
 14. `pageTexts`: `SELECT text FROM page_text WHERE entry_id = ? ORDER BY page`. Return `[]` when there is no id.
 
+The lint fails on a force unwrap (`!`) and on a name shorter than 3 characters, such as `i`.
+
 ## Done when
 
 The tests in `ArchiveIndexTests` pass, and no test that passed before fails.
