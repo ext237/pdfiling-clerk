@@ -68,40 +68,33 @@ public enum DestinationCheck {
             return .outsideAllowedFolders
         }
 
-        // Check if the file already exists
+        // Resolve the folder path
+        let folder = resolved(destination.deletingLastPathComponent())
+        let folderParts = components(folder)
+
+        // Check if folder is in another profile (the folder rules come first, so an existing
+        // file cannot let a PDF into a folder that is not allowed)
+        for other in otherProfileFolders where folderParts.starts(with: components(resolved(other))) {
+            return .otherProfile
+        }
+
+        // Get parent and folder name
+        let parentParts = Array(folderParts.dropLast())
+        let folderName = folder.lastPathComponent.lowercased()
+
+        let isCategoryFolder = parentParts == components(resolved(archiveRoot))
+            && categoryNames.map { $0.lowercased() }.contains(folderName)
+        let isReservedFolder = parentParts == components(resolved(ingestFolder))
+            && reservedFolderNames.map { $0.lowercased() }.contains(folderName)
+        guard isCategoryFolder || isReservedFolder else {
+            return .outsideAllowedFolders
+        }
+
+        // Check if the file already exists (lstat does not follow a link)
         var info = stat()
         if lstat(destination.path, &info) == 0 {
             return .exists
         }
-
-        // Resolve the folder path
-        let folder = resolved(destination.deletingLastPathComponent())
-
-        // Check if folder is in another profile
-        for other in otherProfileFolders {
-            let resolvedOther = resolved(other)
-            if folder == resolvedOther || folder.pathComponents.starts(with: resolvedOther.pathComponents) {
-                return .otherProfile
-            }
-        }
-
-        // Get parent and folder name
-        let parent = folder.deletingLastPathComponent()
-        let folderName = folder.lastPathComponent.lowercased()
-
-        // Check if it's a valid category folder
-        let resolvedArchiveRoot = resolved(archiveRoot)
-        if parent == resolvedArchiveRoot && categoryNames.map { $0.lowercased() }.contains(folderName) {
-            return nil
-        }
-
-        // Check if it's a valid reserved folder
-        let resolvedIngestFolder = resolved(ingestFolder)
-        if parent == resolvedIngestFolder && reservedFolderNames.map { $0.lowercased() }.contains(folderName) {
-            return nil
-        }
-
-        // If we reach here, the destination is not allowed
-        return .outsideAllowedFolders
+        return nil
     }
 }
