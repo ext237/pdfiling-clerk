@@ -26,12 +26,20 @@ public struct LogReadResult: Equatable, Sendable {
     }
 }
 
-/// The filing log `pdf-sort-log.jsonl` of one ingest folder. One open instance holds the writer lock.
+/// A filing log of JSON lines. A run keeps the log of each profile in the App Group container,
+/// at `logs/<profile id>.jsonl` (CLERK-004-R30). One open instance holds the writer lock.
 /// `@unchecked Sendable`: the run of `ProcessingController` uses each log from one task at a time,
 /// one PDF after the other, so no two calls overlap.
 public final class FilingLog: @unchecked Sendable {
-    /// The name of the log file in the ingest folder (CLERK-004-R30).
+    /// The name of the log file of `init(ingestFolder:)`, used by tests and older logs.
     public static let fileName = "pdf-sort-log.jsonl"
+
+    /// The log file of a profile in the container, `logs/<profile id>.jsonl` (CLERK-004-R30). It makes the folder.
+    public static func containerLog(containerURL: URL, profileID: UUID) throws -> URL {
+        let folder = containerURL.appendingPathComponent("logs", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder.appendingPathComponent(profileID.uuidString + ".jsonl")
+    }
 
     /// The URL of the log file.
     public let fileURL: URL
@@ -45,9 +53,14 @@ public final class FilingLog: @unchecked Sendable {
     /// The time zone used for log records.
     private let timeZone: TimeZone
 
-    /// Opens or creates the log of `ingestFolder`, and takes the writer lock.
-    public init(ingestFolder: URL, timeZone: TimeZone = .current) throws {
-        fileURL = ingestFolder.appendingPathComponent(Self.fileName)
+    /// Opens or creates the log `pdf-sort-log.jsonl` of `ingestFolder`, and takes the writer lock.
+    public convenience init(ingestFolder: URL, timeZone: TimeZone = .current) throws {
+        try self.init(fileURL: ingestFolder.appendingPathComponent(Self.fileName), timeZone: timeZone)
+    }
+
+    /// Opens or creates the log at `fileURL`, and takes the writer lock.
+    public init(fileURL: URL, timeZone: TimeZone = .current) throws {
+        self.fileURL = fileURL
         self.timeZone = timeZone
 
         var info = stat()
@@ -140,7 +153,11 @@ public final class FilingLog: @unchecked Sendable {
 
     /// Reads each valid record of the log of `ingestFolder`. A missing log gives no records.
     public static func read(ingestFolder: URL) throws -> LogReadResult {
-        let fileURL = ingestFolder.appendingPathComponent(fileName)
+        try read(fileURL: ingestFolder.appendingPathComponent(fileName))
+    }
+
+    /// Reads each valid record of the log at `fileURL`. A missing log gives no records.
+    public static func read(fileURL: URL) throws -> LogReadResult {
         let fileDescriptor = open(fileURL.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
 
         if fileDescriptor < 0 {
