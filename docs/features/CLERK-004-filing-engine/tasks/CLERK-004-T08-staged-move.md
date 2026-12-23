@@ -3,7 +3,7 @@
 **Status:** Ready
 **Feature:** [CLERK-004](../CLERK-004-FEATURE.md)
 **Covers:** CLERK-004-R18, CLERK-004-R21, CLERK-004-R22, CLERK-004-R23, CLERK-004-R24, CLERK-004-R27, CLERK-004-S03 (move part)
-**Subtasks:** [SUB1](CLERK-004-T08-SUB1-file-steps.md) (file steps), [SUB2](CLERK-004-T08-SUB2-move-sequence.md) (move sequence)
+**Subtasks:** [SUB1](CLERK-004-T08-SUB1-file-steps.md) (file steps), [SUB2](CLERK-004-T08-SUB2-move-sequence.md) (replaced by [SUB3](CLERK-004-T08-SUB3-move-steps.md))
 
 ## Goal
 

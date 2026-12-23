@@ -1,6 +1,6 @@
 # CLERK-004-T08-SUB2: Move sequence
 
-**Status:** Ready
+**Status:** Replaced by SUB3. The coder wrote one 111-line function, and a failed step logged no error record.
 **Parent:** [CLERK-004-T08](CLERK-004-T08-staged-move.md)
 **Files:** `ClerkKit/Sources/ClerkEngine/StagedMove.swift`
 **Tests:** `movesAndLogsInOrder`, `takenNameGetsTheNextSuffix`, `failedStepKeepsTheSourceAndLogsError`, `unwritableLogStopsEachChange`

@@ -69,6 +69,84 @@ public struct StagedMove {
     /// Moves the PDF of `plan`. `name(1)` is the planned filename, `name(2)` the next free one, and on.
     /// Returns the published URL.
     public func move(_ plan: MovePlan, name: (Int) -> String?) throws -> URL {
-        throw StagedMoveError.fileStep(reason: "not built")
+        guard let first = name(1) else {
+            throw StagedMoveError.fileStep(reason: "The PDF has no valid filename.")
+        }
+        try write(record(plan, type: .intent, plannedDestination: plan.folder.appendingPathComponent(first).path))
+        let staged = plan.folder.appendingPathComponent(Self.stagedName(plan.operationID))
+        var folderCreated = false
+        do {
+            let published = try publishVerified(plan, staged: staged, name: name, folderCreated: &folderCreated)
+            try finish(plan, published: published, folderCreated: folderCreated)
+            return published
+        } catch let error as StagedMoveError {
+            // The log failed, or the source changed: the steps already did what they must.
+            throw error
+        } catch {
+            // CLERK-004-R34, R35: remove the staged copy, keep the source, log `error`.
+            try? FileManager.default.removeItem(at: staged)
+            let diskFull = Self.isDiskFull(error)
+            let reason = diskFull ? "The disk is full." : (error as? StepFailure)?.reason ?? "A file step failed."
+            var failed = record(plan, type: .result)
+            failed.outcome = .error
+            failed.reason = reason
+            try write(failed)
+            throw diskFull ? StagedMoveError.diskFull : StagedMoveError.fileStep(reason: reason)
+        }
+    }
+
+    /// A failed check, with the reason for the log.
+    private struct StepFailure: Error {
+        let reason: String
+    }
+
+    /// A record of `plan` with the fields that each record has.
+    private func record(_ plan: MovePlan, type: LogRecordType, plannedDestination: String? = nil) -> LogRecord {
+        LogRecord(
+            operationID: plan.operationID, timestamp: Date(), recordType: type, sourcePath: plan.source.path,
+            sourceFingerprint: plan.sourceFingerprint, plannedDestination: plannedDestination)
+    }
+
+    /// Writes and flushes `record`. Any failure is `logUnwritable`. CLERK-004-R25.
+    private func write(_ record: LogRecord) throws {
+        do {
+            try log.append(record)
+        } catch {
+            throw StagedMoveError.logUnwritable
+        }
+    }
+
+    /// True when `error` says that the disk is full.
+    private static func isDiskFull(_ error: Error) -> Bool {
+        if let step = error as? FileStepError {
+            return step.code == ENOSPC
+        }
+        let nsError = error as NSError
+        if nsError.domain == NSPOSIXErrorDomain, nsError.code == Int(ENOSPC) {
+            return true
+        }
+        if nsError.domain == NSCocoaErrorDomain, nsError.code == NSFileWriteOutOfSpaceError {
+            return true
+        }
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError {
+            return underlying.domain == NSPOSIXErrorDomain && underlying.code == Int(ENOSPC)
+        }
+        return false
+    }
+
+    /// Steps 3 to 8: the folder, the staged copy and its check, the `staged` record, the publish, and its check.
+    /// Throws `StepFailure` for a failed check, and the error of a failed file call as it is.
+    private func publishVerified(
+        _ plan: MovePlan,
+        staged: URL,
+        name: (Int) -> String?,
+        folderCreated: inout Bool
+    ) throws -> URL {
+        throw StepFailure(reason: "not built")
+    }
+
+    /// Steps 9 to 11: the source check, the removal of the source, and the `result` record.
+    private func finish(_ plan: MovePlan, published: URL, folderCreated: Bool) throws {
+        throw StepFailure(reason: "not built")
     }
 }
