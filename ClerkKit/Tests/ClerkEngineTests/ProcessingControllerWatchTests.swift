@@ -106,4 +106,39 @@ import Testing
 
         #expect(cause == .paused)
     }
+
+    @Test func eachPdfUsesTheCategoriesOfTheRefresh() async throws {
+        let folder = try EngineTestFolder()
+        defer { folder.remove() }
+        let container = folder.url.appendingPathComponent("Container")
+        let ingest = folder.url.appendingPathComponent("In")
+        let archive = folder.url.appendingPathComponent("Archive")
+        for url in [container, ingest, archive] {
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        }
+        let id = UUID()
+        let profile = RunProfile(
+            name: "Home", modelName: "qwen3:8b",
+            scan: ScanProfile(profileID: id, ingestFolder: ingest, archiveRoot: archive),
+            pipeline: PipelineProfile(
+                ingestFolder: ingest, archiveRoot: archive, categories: [], otherProfileFolders: [],
+                ocrPageLimit: 25, firstPages: 3))
+        let controller = ProcessingController(containerURL: container, holder: "app") { _, log in
+            FilingPipeline(
+                preparation: TextPreparation(triage: PageTriage(recognizer: FixedRecognizer())),
+                classifier: Classifier(client: FixedModel(text: Self.answer, error: nil)), log: log,
+                timeZone: TimeZone(identifier: "UTC") ?? .current)
+        }
+        let pdf = ingest.appendingPathComponent("a.pdf")
+        try EngineTestPdf.write(to: pdf, pages: 1)
+        try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-600)], ofItemAtPath: pdf.path)
+        let banks = FilingCategory(id: UUID(), profileID: id, name: "Banks", checked: true, removed: false, source: .found)
+        let events = Events()
+
+        let cause = await controller.run(profiles: [profile], refreshCategories: { _ in [banks] }) { events.add($0) }
+
+        #expect(cause == .finished)
+        #expect(!events.all.contains(.newCategory("Banks", profileName: "Home")))
+        #expect(events.all.contains { if case .moved = $0 { return true }; return false })
+    }
 }

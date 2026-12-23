@@ -1,0 +1,20 @@
+import SwiftUI
+
+/// The Settings window: the Profiles page and the Folders page.
+public struct SettingsRoot: View {
+    /// The model of the window.
+    public let model: SettingsModel
+
+    public init(model: SettingsModel) {
+        self.model = model
+    }
+
+    public var body: some View {
+        TabView {
+            SettingsView(model: model)
+                .tabItem { Label("Profiles", systemImage: "person.2") }
+            FoldersView(model: model)
+                .tabItem { Label("Folders", systemImage: "folder") }
+        }
+    }
+}

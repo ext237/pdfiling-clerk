@@ -77,7 +77,19 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
         
         let container = containerURL
         lock.withLock { keptInPlace = 0 }
-        let cause = await made.run(profiles: current.profiles, watch: watch, onEvent: { [weak self] event in
+        // CLERK-007-R34: folders made, renamed or deleted in Finder during a run reach the next PDF.
+        let refresh: @Sendable (RunProfile) async -> [FilingCategory]? = { profile in
+            await CategorySync.saveFoundFolders(containerURL: container)
+            guard let saved = try? SettingsReader(containerURL: container).profiles(),
+                  let own = saved.first(where: { $0.profileID == profile.scan.profileID }) else {
+                return nil
+            }
+            let owner = saved.first(where: { $0.profileID == own.linkedProfileID }) ?? own
+            return CategoryScan.scan(
+                archiveRoot: profile.scan.archiveRoot, categories: owner.ownSettings.categories,
+                profileID: profile.scan.profileID).categories
+        }
+        let cause = await made.run(profiles: current.profiles, watch: watch, refreshCategories: refresh, onEvent: { [weak self] event in
             switch event {
             case .newCategory(let name, let profileName):
                 // CLERK-007-R11: the new category is saved at once, so Settings and the next run see it.

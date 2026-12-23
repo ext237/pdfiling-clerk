@@ -1,0 +1,180 @@
+import AppKit
+import ClerkModel
+import SwiftUI
+
+/// The Folders page of Settings: the folder names of a profile, with check, add, rename, and remove.
+/// The list follows the folders of the archive root, also changes made in Finder.
+/// CLERK-007-R01, R15, R22, R30, R32, R33, R34.
+public struct FoldersView: View {
+    /// The model of the window.
+    public let model: SettingsModel
+
+    @State private var selection: UUID?
+    @State private var newName = ""
+    @State private var renaming: FilingCategory?
+    @State private var renameText = ""
+    @State private var removing: FilingCategory?
+
+    public init(model: SettingsModel) {
+        self.model = model
+    }
+
+    public var body: some View {
+        Form {
+            Section("Select a profile") {
+                HStack {
+                    Text("Profile")
+                    Picker("Profile", selection: $selection) {
+                        if model.profiles.isEmpty {
+                            Text("No profiles").tag(UUID?.none)
+                        }
+                        ForEach(model.profiles, id: \.profileID) { profile in
+                            Text(profile.name).tag(UUID?.some(profile.profileID))
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(maxWidth: .infinity)
+                    .disabled(model.profiles.isEmpty)
+                }
+            }
+
+            if let selection, let owner = model.folderOwner(of: selection) {
+                if owner.profileID != selection {
+                    Section {
+                        Text("This profile uses the folders of \(owner.name).")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                folderList(selection)
+                addRow(selection)
+            } else {
+                Section {
+                    Text("Add a profile on the Profiles page first.")
+                }
+            }
+
+            if let errorMessage = model.errorMessage {
+                Section {
+                    Text(errorMessage)
+                        .foregroundStyle(.red)
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .frame(minWidth: 520, minHeight: 560)
+        .safeAreaInset(edge: .bottom) {
+            HStack {
+                Spacer()
+                Button("Done") {
+                    NSApplication.shared.keyWindow?.close()
+                }
+                .keyboardShortcut(.cancelAction)
+            }
+            .padding([.horizontal, .bottom])
+        }
+        .onChange(of: model.profiles.map(\.profileID), initial: true) { _, ids in
+            if selection == nil || !ids.contains(where: { $0 == selection }) {
+                selection = ids.first
+            }
+        }
+        .task(id: selection) {
+            // CLERK-007-R34: folders added, renamed or deleted in Finder show up while the page is open.
+            while !Task.isCancelled {
+                await model.refreshFolders()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+        .onAppear { model.errorMessage = nil }
+        .alert(
+            "Rename \(renaming?.name ?? "")",
+            isPresented: Binding(get: { renaming != nil }, set: { if !$0 { DispatchQueue.main.async { renaming = nil } } })
+        ) {
+            TextField("Folder name", text: $renameText)
+            Button("Rename") {
+                if let folder = renaming, let selection {
+                    Task { _ = await model.renameFolder(selection, folder.id, to: renameText) }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The folder is renamed in Finder too.")
+        }
+        .confirmationDialog(
+            "Remove \(removing?.name ?? "")? An empty folder goes to the Trash.",
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { DispatchQueue.main.async { removing = nil } } })
+        ) {
+            Button("Remove", role: .destructive) {
+                if let folder = removing, let selection {
+                    Task { await model.removeFolder(selection, folder.id) }
+                }
+            }
+        }
+    }
+
+    private func folderList(_ profileID: UUID) -> some View {
+        Section("Folders") {
+            let folders = model.folders(of: profileID)
+            if folders.isEmpty {
+                Text("No folders yet.")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(folders, id: \.id) { folder in
+                HStack {
+                    Toggle(folder.name, isOn: Binding(
+                        get: { folder.checked },
+                        set: { value in
+                            Task { await model.setFolderChecked(profileID, folder.id, value) }
+                        }
+                    ))
+                    .toggleStyle(.checkbox)
+                    .help("Only checked folders are used for new PDFs.")
+
+                    Spacer()
+
+                    Menu {
+                        Button("Rename…") {
+                            renameText = folder.name
+                            renaming = folder
+                        }
+                        Button("Remove…", role: .destructive) {
+                            removing = folder
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .accessibilityLabel("Actions for \(folder.name)")
+                }
+            }
+        }
+    }
+
+    private func addRow(_ profileID: UUID) -> some View {
+        Section {
+            HStack {
+                TextField("New folder name", text: $newName)
+                    .onSubmit { add(profileID) }
+                Button("Add") { add(profileID) }
+                    .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+    }
+
+    private func add(_ profileID: UUID) {
+        let name = newName
+        Task {
+            if await model.addFolder(profileID, name: name) {
+                newName = ""
+            }
+        }
+    }
+}
+
+#if DEBUG
+#Preview("Folders") {
+    SampleSettings(profiles: ["Home"]) { model in
+        FoldersView(model: model)
+    }
+}
+#endif
