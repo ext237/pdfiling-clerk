@@ -151,6 +151,13 @@ def run_checks(task_id, files, tests, before_hashes):
     built, build_errors = build()
     results, failures = test_results() if built else ({}, [])
     baseline = load_json(RUNS / task_id / "baseline.json", {})
+    # A crash elsewhere (such as another task's stub) stops the run before some tests report.
+    # Run each target test that gave no result once more on its own.
+    for name in tests:
+        if built and name not in results:
+            alone, alone_failures = test_results(name)
+            results.update(alone)
+            failures += alone_failures
     target = {name: results.get(name, False) for name in tests}
     newly_broken = sorted(n for n, ok in baseline.items() if ok and not results.get(n, False))
     changed = changed_files(before_hashes, snapshot())

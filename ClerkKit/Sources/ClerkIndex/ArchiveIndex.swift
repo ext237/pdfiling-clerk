@@ -32,7 +32,7 @@ public final class ArchiveIndex: @unchecked Sendable {
         CREATE VIRTUAL TABLE IF NOT EXISTS page_text USING fts5 (text, entry_id UNINDEXED, page UNINDEXED);
         """
 
-    private static let columnList = "profile_id, archive_path, byte_size, modified_at, current_fingerprint, original_fingerprint, original_byte_size, page_count, keywords, tags_written, filing_data, text_read"
+    static let columnList = "profile_id, archive_path, byte_size, modified_at, current_fingerprint, original_fingerprint, original_byte_size, page_count, keywords, tags_written, filing_data, text_read"
 
     /// Opens the index at `url`. A missing file, or a file that fails the check, is made new.
     public init(url: URL) throws {
@@ -193,7 +193,7 @@ public final class ArchiveIndex: @unchecked Sendable {
         }
     }
 
-    private static func entry(from row: [SQLiteValue]) -> IndexEntry? {
+    static func entry(from row: [SQLiteValue]) -> IndexEntry? {
         guard row.count >= 12 else {
             return nil
         }

@@ -7,6 +7,7 @@ struct PDFilingClerkApp: App {
     @State private var model = AppLaunch.makeModel()
     @State private var settingsModel = AppLaunch.makeSettingsModel()
     @State private var filingLogModel = AppLaunch.makeFilingLogModel()
+    @State private var searchArchiveModel = AppLaunch.makeSearchArchiveModel()
 
     var body: some Scene {
         Window("PDFiling Clerk", id: "main") {
@@ -19,6 +20,10 @@ struct PDFilingClerkApp: App {
         Window("Filing Log", id: "filing-log") {
             FilingLogView(model: filingLogModel)
         }
+        Window("Search Archive", id: "search-archive") {
+            SearchArchiveView(model: searchArchiveModel)
+        }
+        .keyboardShortcut("f", modifiers: [.command, .shift])
         Settings {
             SettingsRoot(model: settingsModel)
                 // Opening Settings turns Start off; the user turns it on again after the changes.
