@@ -55,7 +55,8 @@ public struct RunSetup: Sendable {
                     categories: settings.categories,
                     otherProfileFolders: others,
                     ocrPageLimit: settings.text.ocrPageLimit,
-                    firstPages: settings.text.firstPages
+                    firstPages: settings.text.firstPages,
+                    renameFiles: settings.renamesFiles
                 )
             )
 

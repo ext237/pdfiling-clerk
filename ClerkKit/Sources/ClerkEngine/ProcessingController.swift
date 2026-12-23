@@ -213,7 +213,8 @@ public actor ProcessingController {
         let old = profile.pipeline
         let pipeline = PipelineProfile(
             ingestFolder: old.ingestFolder, archiveRoot: old.archiveRoot, categories: categories,
-            otherProfileFolders: old.otherProfileFolders, ocrPageLimit: old.ocrPageLimit, firstPages: old.firstPages)
+            otherProfileFolders: old.otherProfileFolders, ocrPageLimit: old.ocrPageLimit, firstPages: old.firstPages,
+            renameFiles: old.renameFiles)
         return RunProfile(name: profile.name, modelName: profile.modelName, scan: profile.scan, pipeline: pipeline)
     }
 
@@ -223,7 +224,8 @@ public actor ProcessingController {
         let old = profile.pipeline
         let pipeline = PipelineProfile(
             ingestFolder: old.ingestFolder, archiveRoot: old.archiveRoot, categories: old.categories + [category],
-            otherProfileFolders: old.otherProfileFolders, ocrPageLimit: old.ocrPageLimit, firstPages: old.firstPages)
+            otherProfileFolders: old.otherProfileFolders, ocrPageLimit: old.ocrPageLimit, firstPages: old.firstPages,
+            renameFiles: old.renameFiles)
         return RunProfile(name: profile.name, modelName: profile.modelName, scan: profile.scan, pipeline: pipeline)
     }
 }

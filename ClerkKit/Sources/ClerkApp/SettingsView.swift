@@ -159,6 +159,23 @@ public struct SettingsView: View {
                     }
                 }
             ))
+
+            // CLERK-001-R36: the Rename files checkbox, with an example of the name.
+            Toggle(isOn: Binding(
+                get: { profile.ownSettings.renamesFiles },
+                set: { value in
+                    Task {
+                        await model.setRenameFiles(profile.profileID, value)
+                    }
+                }
+            )) {
+                Text("Rename files")
+                Text(Self.renameExample(profile.ownSettings.renamesFiles))
+            }
+            .disabled(profile.linkedProfileID != nil)
+            .help(profile.linkedProfileID != nil
+                ? "This profile uses the settings of the profile it is linked to."
+                : "Give each filed PDF a name made of its date, issuer and document type.")
         }
         .onChange(of: profile.profileID, initial: true) {
             draftName = profile.name
@@ -218,6 +235,13 @@ public struct SettingsView: View {
                 .frame(maxWidth: .infinity)
             }
         }
+    }
+
+    /// The example under the Rename files checkbox.
+    static func renameExample(_ rename: Bool) -> String {
+        rename
+            ? "Example: 2021-03-31 - Citizens Bank - Statement.pdf"
+            : "Files keep their names, such as scan 3.pdf."
     }
 
     private func folderRow(_ profile: Profile, _ folder: ClerkStorage.ProfileFolder, title: String, path: String, access: FolderAccess) -> some View {

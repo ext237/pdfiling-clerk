@@ -249,3 +249,4 @@ Milestone 3 holds the archive index with the duplicate check (CLERK-005), the Fi
 | 2026-12-23 | Milestone 2 holds CLERK-005, CLERK-007 (rest), and CLERK-009. CLERK-008, CLERK-010, CLERK-011, and CLERK-012 move to the new milestone 3. Added the milestone 3 to-do list. | Milestone 2 held six features, too many for one milestone. Undo comes before learned rules, because rules are built from corrections. | ext237 |
 | 2026-12-23 | CLERK-009 moves to milestone 3. | Owner: other filing issues wait until the rules work. | ext237 |
 | 2026-12-23 | CLERK-005 moves to milestone 3. Milestone 2 is CLERK-007 only. | Owner decision after the milestone 2 review. | ext237 |
+| 2026-12-23 | New requirements CLERK-004-R38, R39 and CLERK-001-R36: a Rename files setting for each profile, and a duplicate gets the name of its match. Built first in milestone 3. | Owner request after the duplicate hand test. | ext237 |

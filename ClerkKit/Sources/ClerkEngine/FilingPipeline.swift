@@ -18,6 +18,8 @@ public struct PipelineProfile: Sendable {
     public let ocrPageLimit: Int
     /// The number of first pages in the text sample.
     public let firstPages: Int
+    /// False when filed PDFs keep their filenames. CLERK-004-R38.
+    public let renameFiles: Bool
 
     /// Makes a pipeline profile.
     public init(
@@ -26,7 +28,8 @@ public struct PipelineProfile: Sendable {
         categories: [FilingCategory],
         otherProfileFolders: [URL],
         ocrPageLimit: Int,
-        firstPages: Int
+        firstPages: Int,
+        renameFiles: Bool = true
     ) {
         self.ingestFolder = ingestFolder
         self.archiveRoot = archiveRoot
@@ -34,6 +37,7 @@ public struct PipelineProfile: Sendable {
         self.otherProfileFolders = otherProfileFolders
         self.ocrPageLimit = ocrPageLimit
         self.firstPages = firstPages
+        self.renameFiles = renameFiles
     }
 }
 

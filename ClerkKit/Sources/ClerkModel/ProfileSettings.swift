@@ -126,6 +126,13 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
     public var categories: [FilingCategory]
     /// True after the app made the starter folders of the archive root, or found that it had its own. CLERK-007-R31.
     public var foldersMade: Bool?
+    /// False when filed PDFs keep their filenames. Nil, in settings saved before this setting, means true. CLERK-004-R38.
+    public var renameFiles: Bool?
+
+    /// True when filed PDFs get a new filename from their date, issuer and type. CLERK-004-R38.
+    public var renamesFiles: Bool {
+        renameFiles ?? true
+    }
 
     /// Makes profile settings.
     public init(
@@ -173,5 +180,6 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
         case watchInBackground = "watch_in_background"
         case categories
         case foldersMade = "folders_made"
+        case renameFiles = "rename_files"
     }
 }

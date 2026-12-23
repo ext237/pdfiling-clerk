@@ -118,6 +118,16 @@ public final class SettingsModel {
         }
     }
 
+    /// Saves the Rename files setting of a profile that has no link. CLERK-004-R38.
+    public func setRenameFiles(_ id: UUID, _ rename: Bool) async {
+        await perform {
+            guard let profile = profiles.first(where: { $0.profileID == id }) else { throw SettingsStoreError.profileNotFound(id) }
+            var settings = profile.ownSettings
+            settings.renameFiles = rename
+            _ = try await store.updateOwnSettings(profileID: id, to: settings)
+        }
+    }
+
     /// Lists the installed models at the Ollama address of a profile.
     public func refreshModels(for id: UUID) async {
         guard let settings = try? await store.effectiveSettings(profileID: id),

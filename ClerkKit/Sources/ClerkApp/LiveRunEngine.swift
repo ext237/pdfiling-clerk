@@ -189,7 +189,8 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
                 categories: found.categories,
                 otherProfileFolders: profile.pipeline.otherProfileFolders,
                 ocrPageLimit: profile.pipeline.ocrPageLimit,
-                firstPages: profile.pipeline.firstPages
+                firstPages: profile.pipeline.firstPages,
+                renameFiles: profile.pipeline.renameFiles
             )
         )
     }
