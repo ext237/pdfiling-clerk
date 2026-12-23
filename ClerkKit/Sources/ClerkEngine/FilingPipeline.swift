@@ -51,8 +51,13 @@ public struct FilingPipeline: Sendable {
         }
 
         let prepared = await preparation.prepare(fileAt: pdf, ocrPageLimit: profile.ocrPageLimit, firstPages: profile.firstPages)
-        let classification = try await classify(prepared, profile: profile)
-        let decision = FilingRoute.decide(preparation: prepared, classification: classification)
+        var classification = try await classify(prepared, profile: profile)
+        var decision = FilingRoute.decide(preparation: prepared, classification: classification)
+        if let second = try await readAgain(
+            pdf, prepared: prepared, classification: classification, decision: decision, profile: profile) {
+            classification = second.classification
+            decision = second.decision
+        }
         let newCategory = Self.newCategory(of: classification, decision: decision)
         let folder = try checkedFolder(
             for: decision, classification: classification, profile: profile, pdf: pdf, newCategory: newCategory)
@@ -75,8 +80,13 @@ public struct FilingPipeline: Sendable {
         guard case .textReady(_, let sample) = prepared else {
             return nil
         }
-        return try await classifier.classify(
-            sampleText: sample.compactMap(\.text).joined(separator: "\n\n"),
+        return try await classify(text: sample.compactMap(\.text).joined(separator: "\n\n"), profile: profile)
+    }
+
+    /// Classifies `text` with the categories of the profile.
+    func classify(text: String, profile: PipelineProfile) async throws -> ClassificationOutcome? {
+        try await classifier.classify(
+            sampleText: text,
             categories: profile.categories,
             entityNames: [],
             documentTypes: [],
