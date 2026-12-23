@@ -92,7 +92,108 @@ public enum ResultValidation {
 
     /// Returns `"date_evidence"` or `"document_date"` when that field breaks its limit, or nil.
     private static func checkDate(_ result: ClassificationResult, filingDate: Date, timeZone: TimeZone) -> String? {
-        nil
+        let date = result.documentDate?.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // When precision is none, check if date is nil or not
+        if result.datePrecision == .none {
+            return date != nil ? "document_date" : nil
+        }
+
+        // When dateEvidence is nil, return "date_evidence"
+        if result.dateEvidence == nil {
+            return "date_evidence"
+        }
+
+        // When date is nil, return "document_date"
+        guard let date else {
+            return "document_date"
+        }
+
+        // Check that date is not empty
+        if date.isEmpty {
+            return "document_date"
+        }
+
+        // Split date at "-" into parts
+        let parts = date.split(separator: "-").map(String.init)
+
+        // Check part counts and lengths based on precision
+        switch result.datePrecision {
+        case .year:
+            if parts.count != 1 || parts[0].count != 4 {
+                return "document_date"
+            }
+        case .month:
+            if parts.count != 2 || parts[0].count != 4 || parts[1].count != 2 {
+                return "document_date"
+            }
+        case .day:
+            if parts.count != 3 || parts[0].count != 4 || parts[1].count != 2 || parts[2].count != 2 {
+                return "document_date"
+            }
+        case .none:
+            // Already handled above
+            break
+        }
+
+        // Check that all parts are ASCII digits
+        for part in parts {
+            if !part.allSatisfy({ $0.isASCII && $0.isNumber }) {
+                return "document_date"
+            }
+        }
+
+        // Convert parts to integers
+        var year: Int?
+        var month: Int?
+        var day: Int?
+
+        switch result.datePrecision {
+        case .year:
+            year = Int(parts[0])
+        case .month:
+            year = Int(parts[0])
+            month = Int(parts[1])
+        case .day:
+            year = Int(parts[0])
+            month = Int(parts[1])
+            day = Int(parts[2])
+        case .none:
+            break
+        }
+
+        // Check month validity
+        if let monthValue = month, monthValue < 1 || monthValue > 12 {
+            return "document_date"
+        }
+
+        // For day precision, check if the date is valid using calendar
+        if result.datePrecision == .day, let year, let month, let day {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+            let components = DateComponents(year: year, month: month, day: day)
+            if !components.isValidDate(in: calendar) {
+                return "document_date"
+            }
+        }
+
+        // Check that date is not later than filing date
+        if let yearValue = year {
+            let formatter = DateFormatter()
+            formatter.calendar = Calendar(identifier: .gregorian)
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.timeZone = timeZone
+            formatter.dateFormat = "yyyy-MM-dd"
+
+            let today = formatter.string(from: filingDate)
+            let datePrefix = String(today.prefix(date.count))
+
+            if date > datePrefix {
+                return "document_date"
+            }
+        }
+
+        return nil
     }
 
     /// Cleans whitespace and newlines from text

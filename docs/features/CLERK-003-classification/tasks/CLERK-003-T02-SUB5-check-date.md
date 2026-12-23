@@ -1,6 +1,6 @@
 # CLERK-003-T02-SUB5: Check the date
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-003-T02](CLERK-003-T02-request-and-result-validation.md)
 **Files:** `ClerkKit/Sources/ClerkClassify/ResultValidation.swift`
 **Tests:** `datesFollowTheirPrecision`
