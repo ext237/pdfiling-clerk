@@ -27,7 +27,9 @@ public struct LogReadResult: Equatable, Sendable {
 }
 
 /// The filing log `pdf-sort-log.jsonl` of one ingest folder. One open instance holds the writer lock.
-public final class FilingLog {
+/// `@unchecked Sendable`: the run of `ProcessingController` uses each log from one task at a time,
+/// one PDF after the other, so no two calls overlap.
+public final class FilingLog: @unchecked Sendable {
     /// The name of the log file in the ingest folder (CLERK-004-R30).
     public static let fileName = "pdf-sort-log.jsonl"
 

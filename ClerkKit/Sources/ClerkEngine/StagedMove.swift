@@ -1,0 +1,210 @@
+import ClerkModel
+import Foundation
+
+/// Why a staged move stopped.
+public enum StagedMoveError: Error, Equatable, Sendable {
+    /// The log cannot be written. Each file change stops, and processing turns off. CLERK-004-R25.
+    case logUnwritable
+    /// The disk is full. The source is kept, and processing turns off. CLERK-004-R35.
+    case diskFull
+    /// A file step failed. The source is kept, the staged copy is removed, and `error` is logged. CLERK-004-R34.
+    case fileStep(reason: String)
+    /// The file at the source path has another fingerprint. It is kept, with the published copy. CLERK-004-R27.
+    case sourceChanged
+}
+
+/// What to move, and what to log.
+public struct MovePlan: Sendable {
+    /// One ID for the intent, the staged and the result record.
+    public let operationID: UUID
+    /// The PDF in the ingest folder.
+    public let source: URL
+    /// The SHA-256 of the source, taken before the move.
+    public let sourceFingerprint: String
+    /// The destination folder. The move creates it when it is missing.
+    public let folder: URL
+    /// The outcome of the result record when the move succeeds.
+    public let outcome: FilingOutcome
+    /// The reason of the result record when the move succeeds.
+    public let reason: String
+    /// The provider and the model, for a filing by a model.
+    public let providerAndModel: String?
+
+    /// Makes a plan.
+    public init(
+        operationID: UUID,
+        source: URL,
+        sourceFingerprint: String,
+        folder: URL,
+        outcome: FilingOutcome,
+        reason: String,
+        providerAndModel: String?
+    ) {
+        self.operationID = operationID
+        self.source = source
+        self.sourceFingerprint = sourceFingerprint
+        self.folder = folder
+        self.outcome = outcome
+        self.reason = reason
+        self.providerAndModel = providerAndModel
+    }
+}
+
+/// Moves one PDF with an intent record, a verified staged copy, a publish with no overwrite,
+/// and a result record. CLERK-004-R18, R21, R22, R23, R24, R25, R27, R34, R35.
+public struct StagedMove: Sendable {
+    /// The log of the top ingest folder.
+    public let log: FilingLog
+
+    /// Makes a move that writes to `log`.
+    public init(log: FilingLog) {
+        self.log = log
+    }
+
+    /// The name of the staged copy of `operationID` in the destination folder.
+    public static func stagedName(_ operationID: UUID) -> String {
+        ".clerk-staging-\(operationID.uuidString).pdf"
+    }
+
+    /// Moves the PDF of `plan`. `name(1)` is the planned filename, `name(2)` the next free one, and on.
+    /// Returns the published URL.
+    public func move(_ plan: MovePlan, name: (Int) -> String?) throws -> URL {
+        guard let first = name(1) else {
+            throw StagedMoveError.fileStep(reason: "The PDF has no valid filename.")
+        }
+        try write(record(plan, type: .intent, plannedDestination: plan.folder.appendingPathComponent(first).path))
+        let staged = plan.folder.appendingPathComponent(Self.stagedName(plan.operationID))
+        var folderCreated = false
+        do {
+            let published = try publishVerified(plan, staged: staged, name: name, folderCreated: &folderCreated)
+            try finish(plan, published: published, folderCreated: folderCreated)
+            return published
+        } catch let error as StagedMoveError {
+            // The log failed, or the source changed: the steps already did what they must.
+            throw error
+        } catch {
+            // CLERK-004-R34, R35: remove the staged copy, keep the source, log `error`.
+            try? FileManager.default.removeItem(at: staged)
+            let diskFull = Self.isDiskFull(error)
+            let reason = diskFull ? "The disk is full." : (error as? StepFailure)?.reason ?? "A file step failed."
+            var failed = record(plan, type: .result)
+            failed.outcome = .error
+            failed.reason = reason
+            try write(failed)
+            throw diskFull ? StagedMoveError.diskFull : StagedMoveError.fileStep(reason: reason)
+        }
+    }
+
+    /// A failed check, with the reason for the log.
+    private struct StepFailure: Error {
+        let reason: String
+    }
+
+    /// A record of `plan` with the fields that each record has.
+    private func record(_ plan: MovePlan, type: LogRecordType, plannedDestination: String? = nil) -> LogRecord {
+        LogRecord(
+            operationID: plan.operationID, timestamp: Date(), recordType: type, sourcePath: plan.source.path,
+            sourceFingerprint: plan.sourceFingerprint, plannedDestination: plannedDestination)
+    }
+
+    /// Writes and flushes `record`. Any failure is `logUnwritable`. CLERK-004-R25.
+    private func write(_ record: LogRecord) throws {
+        do {
+            try log.append(record)
+        } catch {
+            throw StagedMoveError.logUnwritable
+        }
+    }
+
+    /// True when `error` says that the disk is full.
+    private static func isDiskFull(_ error: Error) -> Bool {
+        if let step = error as? FileStepError {
+            return step.code == ENOSPC
+        }
+        let nsError = error as NSError
+        if nsError.domain == NSPOSIXErrorDomain, nsError.code == Int(ENOSPC) {
+            return true
+        }
+        if nsError.domain == NSCocoaErrorDomain, nsError.code == NSFileWriteOutOfSpaceError {
+            return true
+        }
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError {
+            return underlying.domain == NSPOSIXErrorDomain && underlying.code == Int(ENOSPC)
+        }
+        return false
+    }
+
+    /// Steps 3 to 8: the folder, the staged copy and its check, the `staged` record, the publish, and its check.
+    /// Throws `StepFailure` for a failed check, and the error of a failed file call as it is.
+    private func publishVerified(
+        _ plan: MovePlan,
+        staged: URL,
+        name: (Int) -> String?,
+        folderCreated: inout Bool
+    ) throws -> URL {
+        // Step 1: Create folder if needed
+        if !FileManager.default.fileExists(atPath: plan.folder.path) {
+            try FileManager.default.createDirectory(at: plan.folder, withIntermediateDirectories: false)
+            folderCreated = true
+        }
+
+        // Step 2: Copy source to staged location
+        try FileManager.default.copyItem(at: plan.source, to: staged)
+
+        // Step 3: Verify the staged copy
+        // A damaged or locked PDF (bound for a reserved folder) does not open: then the
+        // fingerprint alone verifies the copy. A PDF that opens must keep its page count.
+        let sourcePageCount = FileSteps.pageCount(of: plan.source)
+        guard FileSteps.sha256(of: staged) == plan.sourceFingerprint,
+              sourcePageCount == nil || FileSteps.pageCount(of: staged) == sourcePageCount
+        else {
+            throw StepFailure(reason: "The staged copy did not verify.")
+        }
+
+        // Step 4: Write the staged record
+        var stagedRecord = record(plan, type: .staged)
+        stagedRecord.stagedFingerprint = plan.sourceFingerprint
+        try write(stagedRecord)
+
+        // Step 5: Publish the file
+        let published = try FileSteps.publish(staged, in: plan.folder, name: name)
+
+        // Step 6: Verify the published copy
+        guard let publishedFingerprint = FileSteps.sha256(of: published),
+              publishedFingerprint == plan.sourceFingerprint
+        else {
+            throw StepFailure(reason: "The published copy did not verify.")
+        }
+
+        // Step 7: Sync to disk
+        try FileSteps.syncToDisk(published)
+        try FileSteps.syncToDisk(plan.folder)
+
+        return published
+    }
+
+    /// Steps 9 to 11: the source check, the removal of the source, and the `result` record.
+    private func finish(_ plan: MovePlan, published: URL, folderCreated: Bool) throws {
+        // Step 1: Check if source changed
+        if FileSteps.sha256(of: plan.source) != plan.sourceFingerprint {
+            var changed = record(plan, type: .result)
+            changed.finalDestination = published.path
+            changed.outcome = .error
+            changed.reason = "The source changed during the move. Both files were kept."
+            try write(changed)
+            throw StagedMoveError.sourceChanged
+        }
+
+        // Step 2: Remove the source file
+        try FileManager.default.removeItem(at: plan.source)
+
+        // Step 3: Write the result record
+        var done = record(plan, type: .result)
+        done.finalDestination = published.path
+        done.outcome = plan.outcome
+        done.reason = plan.reason
+        done.folderCreated = folderCreated
+        done.providerAndModel = plan.providerAndModel
+        try write(done)
+    }
+}
