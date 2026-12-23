@@ -1,6 +1,6 @@
 # CLERK-003-T02-SUB4: Clean and check the text fields
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-003-T02](CLERK-003-T02-request-and-result-validation.md)
 **Files:** `ClerkKit/Sources/ClerkClassify/ResultValidation.swift`
 **Tests:** `validResultIsCleanedAndUsesStoredCategory`, `fieldLimitsAndPathsAreRefused`

@@ -99,6 +99,10 @@ Some failures are not the coder's fault: a test contradicts the task file, the t
 - A test that contradicts the task file: the supervisor fixes the test to match the task file, and says so in the report.
 - A product decision: the supervisor asks the owner one short question about what the product should do. The owner is never asked how to build something.
 
+## Code review at the end of a feature
+
+When the last milestone task of a feature is Done, Claude reviews the code of that feature in one pass: the files the feature added or changed, against its requirements. It looks for bugs and broken requirements, not style. Each finding is fixed by the supervisor (minor) or becomes a new task (broken), before the next feature starts. No review runs after a single task.
+
 ## Owner reviews, QA, and security
 
 These wait until there is something worth testing: a **testable feature** or a milestone. A testable feature is something the owner can use by hand, in the app or with the `clerk` command, and see it work. Automated tests alone do not make a feature testable. Then the supervisor tells the owner what to try, and the owner decides when to review. The supervisor does not start code reviews, QA, or security reviews on its own.
