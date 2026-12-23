@@ -19,3 +19,4 @@
 - A PDF that is already in the archive of its profile goes to `Possible Duplicates`, before any text reading or model request. The log names the archived match.
 - Write the model's tags into the keywords of each filed PDF, with the app's filing data. Signed and locked PDFs, and PDFs that do not take the change, are filed unchanged.
 - When no PDF waits, read the text of archived PDFs that have none, one at a time, for search.
+- Add Rename files to each profile (Settings > Profile), on by default. With it off, filed PDFs keep their names. A duplicate gets the name of the archived PDF it matches.
