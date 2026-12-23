@@ -51,6 +51,8 @@ public enum RunEvent: Equatable, Sendable {
     case keptInPlace(fileName: String, reason: String)
     /// The profile has a new category, checked. The caller saves it. CLERK-007-R11.
     case newCategory(String, profileName: String)
+    /// No PDF waits. A watching run looks again every `watchInterval`. CLERK-006 states: Start stays on.
+    case idle
 }
 
 /// Runs the engine over the enabled profiles, one PDF at a time.
@@ -89,7 +91,11 @@ public actor ProcessingController {
     }
 
     /// Processes the PDFs of `profiles` until the queue is empty, a pause, or an error. Returns why it stopped.
-    public func run(profiles: [RunProfile], onEvent: @Sendable (RunEvent) -> Void) async -> StopCause {
+    /// How long a watching run waits before it looks for new PDFs again.
+    public static let watchInterval: Duration = .seconds(1)
+
+    /// Runs the profiles until the queue is empty, or, when `watch` is true, until a pause or an error.
+    public func run(profiles: [RunProfile], watch: Bool = false, onEvent: @Sendable (RunEvent) -> Void) async -> StopCause {
         pauseRequested = false
         guard !profiles.isEmpty else {
             return .noProfileEnabled
@@ -118,16 +124,26 @@ public actor ProcessingController {
 
         var current = profiles
         var skipped: Set<String> = []
+        var idle = false
         while true {
-            if pauseRequested {
+            if pauseRequested || Task.isCancelled {
                 return .paused
             }
             let queue = IntakeScan.scan(current.map(\.scan), skipPaths: skipped, now: Date())
             guard let next = queue.first,
                   let index = current.firstIndex(where: { $0.scan.profileID == next.profileID }),
                   let log = logs[next.profileID] else {
-                return .finished
+                guard watch else {
+                    return .finished
+                }
+                if !idle {
+                    idle = true
+                    onEvent(.idle)
+                }
+                try? await Task.sleep(for: Self.watchInterval)
+                continue
             }
+            idle = false
             if let cause = await processOne(
                 next.url, profileAt: index, in: &current, log: log, skipped: &skipped, onEvent: onEvent) {
                 return cause

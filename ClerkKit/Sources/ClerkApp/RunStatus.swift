@@ -73,6 +73,11 @@ public struct RunStatus: Equatable, Sendable {
         case .newCategory:
             // The new folder is saved to the profile's folder list; the main window does not show it.
             break
+
+        case .idle:
+            currentFile = nil
+            currentProfile = nil
+            waiting = 0
         }
     }
 

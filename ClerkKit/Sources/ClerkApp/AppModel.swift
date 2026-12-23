@@ -92,7 +92,7 @@ public final class AppModel {
         for await event in stream {
             status.apply(event)
             switch event {
-            case .moved, .keptInPlace:
+            case .processing, .moved, .keptInPlace:
                 if let count = await engine.waitingCount() {
                     status.waiting = count
                 }
