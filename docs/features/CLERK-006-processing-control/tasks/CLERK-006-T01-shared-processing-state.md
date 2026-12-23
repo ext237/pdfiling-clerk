@@ -1,6 +1,6 @@
 # CLERK-006-T01: Shared processing state
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-006](../CLERK-006-FEATURE.md)
 **Covers:** CLERK-006-R01, CLERK-006-R09
 **Files:** `ClerkKit/Sources/ClerkStorage/SharedState.swift`

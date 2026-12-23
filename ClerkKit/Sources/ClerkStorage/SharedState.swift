@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#endif
 
 /// The processing state of all enabled profiles.
 public enum ProcessingState: String, Codable, Equatable, Sendable {
@@ -56,23 +59,51 @@ public struct SharedState: Sendable {
 
     /// Returns the saved values. A missing or damaged file gives `SharedStateValues.initial`.
     public func read() -> SharedStateValues {
-        .initial
+        guard let data = try? Data(contentsOf: fileURL),
+              let values = try? JSONDecoder().decode(SharedStateValues.self, from: data)
+        else {
+            return .initial
+        }
+        return values
     }
 
     /// Saves `values` atomically: a temporary file in the same folder, then a rename over the old file.
     public func write(_ values: SharedStateValues) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let data = try encoder.encode(values)
+        try data.write(to: fileURL, options: .atomic)
     }
 
     /// Sets `state` to `off`, `app_running` to true, and `app_process_id` to `processID`. Keeps `last_summary`.
     public func appOpened(processID: Int32) throws {
+        var values = read()
+        values.state = .off
+        values.appRunning = true
+        values.appProcessID = processID
+        try write(values)
     }
 
     /// Sets `state` to `off`, `app_running` to false, and `app_process_id` to nil. Keeps `last_summary`.
     public func appClosed() throws {
+        var values = read()
+        values.state = .off
+        values.appRunning = false
+        values.appProcessID = nil
+        try write(values)
     }
 
     /// True when the saved values say the app runs, and the process `app_process_id` still runs.
     public func isAppRunning() -> Bool {
-        false
+        let values = read()
+        guard values.appRunning, let processID = values.appProcessID else {
+            return false
+        }
+        
+#if canImport(Darwin)
+        return kill(processID, 0) == 0 || errno == EPERM
+#else
+        return false
+#endif
     }
 }
