@@ -97,7 +97,7 @@ import Testing
         #expect(RunStatus.bannerText(for: .lockHeld(nil))
             == "A command-line run or a scheduled check is filing. Start continues when it ends.")
         #expect(RunStatus.bannerText(for: .logUnwritable(profileName: "Home"))
-            == "The log cannot be written in the ingest folder of Home. Check the folder permissions, then turn Start on.")
+            == "The log of Home cannot be written. Check that the disk has space, then turn Start on.")
         #expect(RunStatus.bannerText(for: .modelNotAvailable(modelName: "qwen3:8b"))
             == "qwen3:8b is not available. Check that it runs, then turn Start on.")
         #expect(RunStatus.bannerText(for: .diskFull) == "The disk is full. Free some space, then turn Start on.")

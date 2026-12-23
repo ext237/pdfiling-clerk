@@ -57,9 +57,12 @@ extension SettingsModel {
             return false
         }
         defer { lock.release() }
-        return await perform {
+        let restored = await perform {
             try await store.replaceAll(with: backup.restoredProfiles())
         }
+        // CLERK-012-R12: a restore turns watching off, so the background job is removed.
+        syncBackgroundJob()
+        return restored
     }
 
     /// Asks where to save a backup, and saves it there.
