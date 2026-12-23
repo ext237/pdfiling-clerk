@@ -20,6 +20,33 @@ public enum ResultValidation {
         filingDate: Date,
         timeZone: TimeZone
     ) -> ResultCheck {
-        .invalid(reason: "not built")
+        var cleaned = result
+        if let field = cleanTexts(&cleaned) {
+            return .invalid(reason: field)
+        }
+        if let field = checkDate(cleaned, filingDate: filingDate, timeZone: timeZone) {
+            return .invalid(reason: field)
+        }
+        switch CategoryName.check(cleaned.category, in: categories) {
+        case .existing(let found):
+            cleaned.category = found.name
+            return .valid(cleaned, newCategory: false)
+        case .new(let name):
+            cleaned.category = name
+            return .valid(cleaned, newCategory: true)
+        case .notAllowed, .refused:
+            return .invalid(reason: "category")
+        }
+    }
+
+    /// Cleans each text field of `result` in place.
+    /// Returns the name of the first field that breaks its limit, or nil.
+    private static func cleanTexts(_ result: inout ClassificationResult) -> String? {
+        nil
+    }
+
+    /// Returns `"date_evidence"` or `"document_date"` when that field breaks its limit, or nil.
+    private static func checkDate(_ result: ClassificationResult, filingDate: Date, timeZone: TimeZone) -> String? {
+        nil
     }
 }

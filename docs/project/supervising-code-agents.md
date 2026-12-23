@@ -66,17 +66,18 @@ The task is **Done** when each of its subtasks is Done and all of its tests pass
 
 ## The loop
 
+The loop has no reviewer step. The owner dropped it on 2026-12-22: the local reviewer gave unreadable or wrong verdicts, and the checks decide. `agent_runner.py review` still exists for a review on request.
+
+The supervisor writes the specs, tests and stubs of several tasks in one batch, then runs them in one chain (`agent_runner.py code` for each, in order, stopping at the first failure). While a chain runs, the supervisor writes the next batch.
+
 1. **Code.** Start the coder with the coder instructions and the task file. The coder writes the files and ends with the list of files it changed.
 2. **Check.** The runner runs the checks and writes its record.
-3. **Review.** Start a new reviewer with the reviewer instructions, the trimmed task, the list of changed files, and the check results. The reviewer compares the code with the task. It answers in this fixed form, and nothing else:
-    - Line 1: the verdict, `pass`, `minor`, or `broken`.
-    - Then at most 10 issues, one line each: file, line, the requirement it breaks, and what is wrong.
-4. **Decide.** The supervisor reads the runner's record and the review:
+3. **Decide.** The supervisor reads the runner's record:
     - **Pass:** accept the task.
-    - **Minor:** the supervisor reads only the code of the issues, fixes it, and has the runner run the checks again.
-    - **Broken:** the supervisor reads the review and the code involved. Then it divides the work into subtasks (see Subtasks) and hands each one to a new coder.
+    - **Minor:** the supervisor reads only the code of the failed check, fixes it, and has the runner run the checks again.
+    - **Broken:** the supervisor reads the failures and the code involved. Then it divides the work into subtasks (see Subtasks) and hands each one to a new coder.
 
-**Broken** means a check fails, the coder was stopped, or the code does not meet a requirement of the task. Everything else is **minor**: a name, a message text, a doc comment, a lint warning, or a fix of a few lines. The supervisor decides from the runner's record and the issues, whatever verdict the reviewer gave.
+**Broken** means a check fails, the coder was stopped, or the code does not meet a requirement of the task. Everything else is **minor**: a name, a message text, a doc comment, a lint warning, or a fix of a few lines. The supervisor decides from the runner's record.
 
 **The coder gets one try per task or subtask.** A failed one is never sent back unchanged. The supervisor divides it into subtasks. Coders and reviewers are never told about subtasks, retries, or limits.
 

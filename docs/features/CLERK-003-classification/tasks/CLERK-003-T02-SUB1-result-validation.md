@@ -1,6 +1,6 @@
 # CLERK-003-T02-SUB1: Result validation
 
-**Status:** Ready
+**Status:** Replaced by SUB4, SUB5. The coder wrote one 148-line function; two tests failed.
 **Parent:** [CLERK-003-T02](CLERK-003-T02-request-and-result-validation.md)
 **Files:** `ClerkKit/Sources/ClerkClassify/ResultValidation.swift`
 **Tests:** `validResultIsCleanedAndUsesStoredCategory`, `datesFollowTheirPrecision`, `fieldLimitsAndPathsAreRefused`
