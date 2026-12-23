@@ -105,7 +105,7 @@ public struct OllamaClient: Sendable {
         let url = address.appendingPathComponent("api/chat")
         var urlRequest = URLRequest(url: url)
         urlRequest.httpMethod = "POST"
-        urlRequest.timeoutInterval = 300
+        urlRequest.timeoutInterval = 120
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
         let schemaObject: Any

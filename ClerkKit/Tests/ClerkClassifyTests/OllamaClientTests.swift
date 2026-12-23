@@ -2,7 +2,7 @@
 // run: swift test --package-path ClerkKit --filter OllamaClientTests
 //
 // Acceptance tests of CLERK-003-T01-SUB2. Protected: the developer does not change this file.
-// Covers CLERK-003-R02, CLERK-003-R04, CLERK-003-R05, CLERK-003-R25.
+// Covers CLERK-003-R02, CLERK-003-R04, CLERK-003-R05, CLERK-003-R20, CLERK-003-R25.
 // No test opens a network connection: StubURLProtocol answers each request.
 
 import ClerkClassify
@@ -70,6 +70,23 @@ import Testing
     }
 
     // CLERK-003-T02-SUB3. The chat request holds the instructions, the input, and the schema.
+    // CLERK-003-T05. CLERK-003-R20: a model that does not answer within 120 seconds is not available.
+    @Test func chatWaitsAtMost120SecondsThenTheModelIsNotAvailable() async throws {
+        StubURLProtocol.answer(status: 200, body: #"{"message":{"role":"assistant","content":"{}"}}"#)
+        let request = ModelRequest(instructions: "Sort it.", input: "Document text", schema: Data(#"{"type":"object"}"#.utf8))
+        let client = OllamaModelClient(
+            client: OllamaClient(address: address, session: StubURLProtocol.session), model: "qwen3:8b")
+
+        _ = try await client.answer(request)
+        let sent = try #require(StubURLProtocol.lastRequest)
+        #expect(sent.timeoutInterval == 120)
+
+        StubURLProtocol.fail(URLError(.timedOut))
+        await #expect(throws: OllamaError.notRunning(address: "http://localhost:11434")) {
+            try await client.answer(request)
+        }
+    }
+
     @Test func chatSendsTheRequestAndReturnsTheAnswer() async throws {
         let answer = #"{"model":"qwen3:8b","message":{"role":"assistant","content":"{\"category\":\"Banks\"}"},"done":true}"#
         StubURLProtocol.answer(status: 200, body: answer)
