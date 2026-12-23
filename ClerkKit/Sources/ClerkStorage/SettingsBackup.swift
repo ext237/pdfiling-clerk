@@ -92,7 +92,7 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
         let backupProfiles = profiles.map { profile in
             var settings = profile.ownSettings
             settings.watchInBackground = false
-            
+
             return BackupProfile(
                 profileID: profile.profileID,
                 name: profile.name,
@@ -103,7 +103,7 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
                 settings: settings
             )
         }
-        
+
         return SettingsBackup(formatVersion: currentFormat, exportedAt: now, profiles: backupProfiles)
     }
 
@@ -112,13 +112,30 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .iso8601
-        
+
         return try encoder.encode(self)
     }
 
     /// Reads and checks a backup. Throws the first problem found.
     public static func decode(_ data: Data) throws(BackupError) -> SettingsBackup {
-        fatalError("Not built yet.")
+        if data.count > maxBytes { throw .tooLarge }
+        let format: Int
+        do {
+            format = try JSONDecoder().decode(FormatOnly.self, from: data).formatVersion
+        } catch {
+            throw .unreadable
+        }
+        if format > currentFormat { throw .newerFormat(format) }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let backup: SettingsBackup
+        do {
+            backup = try decoder.decode(SettingsBackup.self, from: data)
+        } catch {
+            throw .unreadable
+        }
+        try check(backup)
+        return backup
     }
 
     /// The profiles to save after a restore: no bookmarks, each folder `needsFolderAccess`, watching off.
@@ -126,7 +143,7 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
         return self.profiles.map { backupProfile in
             var settings = backupProfile.settings
             settings.watchInBackground = false
-            
+
             return Profile(
                 profileID: backupProfile.profileID,
                 name: backupProfile.name,
@@ -140,6 +157,65 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
                 linkedProfileID: backupProfile.linkedProfileID,
                 ownSettings: settings
             )
+        }
+    }
+
+    /// Private helper to check backup rules.
+    private static func check(_ backup: SettingsBackup) throws(BackupError) {
+        // First, check for duplicate profile IDs
+        let profileIDs = backup.profiles.map { $0.profileID }
+        if Set(profileIDs).count != profileIDs.count {
+            throw .invalid("two profiles have the same ID.")
+        }
+
+        // Then check each profile individually
+        var names: [String] = []
+        for profile in backup.profiles {
+            // Check profile name
+            do {
+                _ = try ProfileName.validate(profile.name, existingNames: names)
+            } catch {
+                if let nameError = error as? ProfileNameError {
+                    switch nameError {
+                    case .empty:
+                        throw .invalid("a profile has no name.")
+                    case .tooLong:
+                        throw .invalid("the profile name \"\(profile.name)\" is too long.")
+                    case .duplicate:
+                        throw .invalid("two profiles are named \"\(profile.name)\".")
+                    }
+                } else {
+                    // Re-throw any other error as unreadable
+                    throw .unreadable
+                }
+            }
+
+            // Check linked profile ID
+            if let linkedProfileID = profile.linkedProfileID {
+                let hasLinkedProfile = backup.profiles.contains { $0.profileID == linkedProfileID }
+                if !hasLinkedProfile {
+                    throw .invalid("the profile \"\(profile.name)\" is linked to a profile that is not in the backup.")
+                }
+            }
+
+            // Check each category name
+            for category in profile.settings.categories {
+                if !category.removed, let problem = CategoryName.problem(category.name) {
+                    throw .invalid("the profile \"\(profile.name)\" has a folder named \"\(category.name)\" that is not allowed.")
+                }
+            }
+
+            // Add the name to the list for next iteration
+            names.append(profile.name)
+        }
+    }
+
+    /// Private struct to decode just the format version.
+    private struct FormatOnly: Decodable {
+        let formatVersion: Int
+
+        private enum CodingKeys: String, CodingKey {
+            case formatVersion = "format_version"
         }
     }
 }

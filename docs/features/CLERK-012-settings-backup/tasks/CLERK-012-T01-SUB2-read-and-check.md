@@ -1,6 +1,6 @@
 # CLERK-012-T01-SUB2: Read and check a backup
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-012-T01](CLERK-012-T01-backup-file.md)
 **Files:** `ClerkKit/Sources/ClerkStorage/SettingsBackup.swift`
 **Tests:** `aBackupReadsBackAndRestoresWithEachFolderToChooseAgain`, `aBackupThatBreaksARuleIsRefusedWithTheFirstProblem`
