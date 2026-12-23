@@ -1,6 +1,6 @@
 # CLERK-001-T09-SUB1: Enable and remove
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-001-T09](CLERK-001-T09-profile-settings.md)
 **Files:** `ClerkKit/Sources/ClerkStorage/SettingsStoreProfiles.swift`
 **Tests:** `disableAndEnableAreSaved`, `removeKeepsTheFilesAndTheOtherProfiles`, `removingALinkedToProfileCopiesItsSettings`
@@ -23,7 +23,7 @@
 2. `removeProfile`:
     1. `try loadIfNeeded()`. The same `guard let index`, with `throw .profileNotFound(id)`.
     2. `var updated = profiles`, `let removed = updated.remove(at: index)`.
-    3. For each index `i` of `updated` where `updated[i].linkedProfileID == id`: `updated[i].ownSettings = removed.ownSettings` and `updated[i].linkedProfileID = nil`.
+    3. For each index `i` of `updated` where `updated[i].linkedProfileID == id`: `updated[linkedIndex].ownSettings = removed.ownSettings` and `updated[linkedIndex].linkedProfileID = nil`.
     4. `try write(updated)`, then `profiles = updated`. Do not touch any file or folder of the profile.
 
 ## Done when
