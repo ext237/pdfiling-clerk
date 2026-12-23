@@ -1,6 +1,6 @@
 # CLERK-004-T08-SUB1: File steps
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-004-T08](CLERK-004-T08-staged-move.md)
 **Files:** `ClerkKit/Sources/ClerkEngine/FileSteps.swift`
 **Tests:** `fingerprintAndPageCount`, `publishNeverOverwrites`, `syncToDiskWorksForFilesAndFolders`

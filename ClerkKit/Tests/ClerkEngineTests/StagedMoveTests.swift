@@ -74,6 +74,7 @@ import Testing
         #expect(!setup.stagingLeft(in: setup.banks))
 
         let records = try setup.records()
+        try #require(records.count == 3)
         #expect(records.map(\.recordType) == [.intent, .staged, .result])
         #expect(Set(records.map(\.operationID)) == [plan.operationID])
         #expect(records.allSatisfy { $0.sourcePath == setup.source.path && $0.sourceFingerprint == setup.fingerprint })
@@ -120,6 +121,7 @@ import Testing
         #expect(FileManager.default.fileExists(atPath: setup.source.path))
 
         let records = try setup.records()
+        try #require(records.count == 4)
         #expect(records.map(\.recordType) == [.intent, .result, .intent, .result])
         #expect(records[1].outcome == .error)
         #expect(records[3].outcome == .error)
