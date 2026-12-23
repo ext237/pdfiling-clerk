@@ -136,6 +136,17 @@ public struct PageTriage: Sendable {
         }
     }
 
+    /// The pages of the second read: the first 2 and the last 2, in order, with no repeat. PROJECT.md, milestone 3 to-do.
+    public static func secondReadPages(pageCount: Int) -> [Int] {
+        []
+    }
+
+    /// Reads each page of `pageNumbers` that the PDF has with OCR, also a page with embedded text.
+    /// Returns the pages that gave text, in the order of `pageNumbers`. A PDF that does not open gives none.
+    public func recognize(fileAt url: URL, pageNumbers: [Int]) async -> [PageText] {
+        []
+    }
+
     private static func render(_ page: PDFPage) -> CGImage? {
         let box = page.bounds(for: .mediaBox)
         // A damaged PDF can have an empty or invalid page box: there is nothing to render.
