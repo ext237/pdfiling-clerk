@@ -131,7 +131,7 @@ public enum IntakeScan {
             let entry: QueuedPDF
             let depth: Int
         }
-        
+
         var best: [[String]: EntryWithDepth] = [:]
         for profile in profiles {
             let ingestKey = key(profile.ingestFolder)

@@ -19,15 +19,15 @@ public enum DestinationCheck {
     private static func resolved(_ url: URL) -> URL {
         let standardized = url.standardizedFileURL
         var current = standardized
-        
+
         // Walk up the parents until we find an existing path
         while !FileManager.default.fileExists(atPath: current.path) && current.path != "/" {
             current = current.deletingLastPathComponent()
         }
-        
+
         // Resolve symlinks for the existing path
         let resolvedPath = current.resolvingSymlinksInPath()
-        
+
         // Append the remaining components
         let currentComponents = current.pathComponents
         let standardizedComponents = standardized.pathComponents
@@ -39,10 +39,10 @@ public enum DestinationCheck {
             }
             return result
         }
-        
+
         return resolvedPath
     }
-    
+
     private static func components(_ url: URL) -> [String] {
         return url.pathComponents.map { $0.lowercased() }
     }
@@ -62,21 +62,21 @@ public enum DestinationCheck {
         otherProfileFolders: [URL]
     ) -> DestinationProblem? {
         let name = destination.lastPathComponent
-        
+
         // Check if filename starts with "." or doesn't have .pdf extension
         if name.hasPrefix(".") || destination.pathExtension.lowercased() != "pdf" {
             return .outsideAllowedFolders
         }
-        
+
         // Check if the file already exists
         var info = stat()
         if lstat(destination.path, &info) == 0 {
             return .exists
         }
-        
+
         // Resolve the folder path
         let folder = resolved(destination.deletingLastPathComponent())
-        
+
         // Check if folder is in another profile
         for other in otherProfileFolders {
             let resolvedOther = resolved(other)
@@ -84,23 +84,23 @@ public enum DestinationCheck {
                 return .otherProfile
             }
         }
-        
+
         // Get parent and folder name
         let parent = folder.deletingLastPathComponent()
         let folderName = folder.lastPathComponent.lowercased()
-        
+
         // Check if it's a valid category folder
         let resolvedArchiveRoot = resolved(archiveRoot)
         if parent == resolvedArchiveRoot && categoryNames.map { $0.lowercased() }.contains(folderName) {
             return nil
         }
-        
+
         // Check if it's a valid reserved folder
         let resolvedIngestFolder = resolved(ingestFolder)
         if parent == resolvedIngestFolder && reservedFolderNames.map { $0.lowercased() }.contains(folderName) {
             return nil
         }
-        
+
         // If we reach here, the destination is not allowed
         return .outsideAllowedFolders
     }

@@ -145,11 +145,46 @@ public actor ProcessingController {
         skipped: inout Set<String>,
         onEvent: @Sendable (RunEvent) -> Void
     ) async -> StopCause? {
-        .finished
+        let profile = profiles[index]
+        onEvent(.processing(fileName: pdf.lastPathComponent, profileName: profile.name))
+
+        do {
+            let result = try await pipelineFor(profile, log).process(pdf, profile: profile.pipeline)
+            onEvent(.moved(result, profileName: profile.name))
+            if let newName = result.newCategory {
+                onEvent(.newCategory(newName, profileName: profile.name))
+                profiles[index] = Self.adding(newName, to: profile)
+            }
+            return nil
+        } catch StagedMoveError.logUnwritable {
+            return .logUnwritable(profileName: profile.name)
+        } catch StagedMoveError.diskFull {
+            return .diskFull
+        } catch StagedMoveError.fileStep(let reason) {
+            onEvent(.keptInPlace(fileName: pdf.lastPathComponent, reason: reason))
+            skipped.insert(pdf.path)
+            return nil
+        } catch StagedMoveError.sourceChanged {
+            onEvent(.keptInPlace(fileName: pdf.lastPathComponent, reason: "The PDF changed during the move."))
+            skipped.insert(pdf.path)
+            return nil
+        } catch is OllamaError {
+            return .modelNotAvailable(modelName: profile.modelName)
+        } catch {
+            onEvent(.keptInPlace(fileName: pdf.lastPathComponent, reason: "The PDF could not be processed."))
+            skipped.insert(pdf.path)
+            return nil
+        }
     }
 
     /// Returns `profile` with `name` added to its categories, checked, as a category from the model.
     private static func adding(_ name: String, to profile: RunProfile) -> RunProfile {
-        profile
+        let category = FilingCategory(
+            id: UUID(), profileID: profile.scan.profileID, name: name, checked: true, removed: false, source: .model)
+        let old = profile.pipeline
+        let pipeline = PipelineProfile(
+            ingestFolder: old.ingestFolder, archiveRoot: old.archiveRoot, categories: old.categories + [category],
+            otherProfileFolders: old.otherProfileFolders, ocrPageLimit: old.ocrPageLimit, firstPages: old.firstPages)
+        return RunProfile(name: profile.name, modelName: profile.modelName, scan: profile.scan, pipeline: pipeline)
     }
 }

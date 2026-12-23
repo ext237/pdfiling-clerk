@@ -99,7 +99,7 @@ public struct SharedState: Sendable {
         guard values.appRunning, let processID = values.appProcessID else {
             return false
         }
-        
+
 #if canImport(Darwin)
         return kill(processID, 0) == 0 || errno == EPERM
 #else

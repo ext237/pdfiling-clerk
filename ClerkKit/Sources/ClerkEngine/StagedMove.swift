@@ -52,7 +52,7 @@ public struct MovePlan: Sendable {
 
 /// Moves one PDF with an intent record, a verified staged copy, a publish with no overwrite,
 /// and a result record. CLERK-004-R18, R21, R22, R23, R24, R25, R27, R34, R35.
-public struct StagedMove {
+public struct StagedMove: Sendable {
     /// The log of the top ingest folder.
     public let log: FilingLog
 

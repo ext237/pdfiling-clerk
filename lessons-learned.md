@@ -38,6 +38,12 @@ What worked, and what did not, when the developer framework was replaced by a su
 17. **Give each role only its tools, with limits.** A time limit and a tool-call limit stop a coder that loops.
 18. **Do not edit the working tree while a chain runs.** The runner records file hashes at the start, and counts any other change as the coder's work outside its files. Stage your own edits elsewhere until the chain stops.
 
+19. **A hang looks like every test broke.** A shortening loop that never saved its result made the whole test run hang, and the record listed every suite as newly broken. When all tests fail at once, look for a crash or a hang in the new code first, not for many bugs.
+20. **Watch what the coder does with "optional".** The coder made required answer fields optional with defaults, so a missing `date_precision` became "none" in place of an invalid result. The tests passed. Read the shape of decoding code even when the checks pass.
+
 ## The supervisor's own mistakes
 
-19. **Specs have defects too.** One spec asked for a 3-member tuple that the lint rules forbid. One test had a wrong timestamp, caught before the run. One spec used the names `y`, `m` and `d`; the coder copied them, and lint refused them. The coder copies the spec literally, so the spec must already follow the lint rules. Lint and compile your own stubs and tests before the coder starts.
+21. **Specs have defects too.** One spec asked for a 3-member tuple that the lint rules forbid. One test had a wrong timestamp, caught before the run. One spec used the names `y`, `m` and `d`; the coder copied them, and lint refused them. The coder copies the spec literally, so the spec must already follow the lint rules. Lint and compile your own stubs and tests before the coder starts.
+22. **A test that crashes hides every other result.** A test read `records[0]` of an empty log; against the stub it crashed the test process, so a correct fingerprint function looked broken. In tests, check the count with `#require` before indexing, so a stub fails cleanly.
+23. **Check "Current state" against the code before writing a follow-up subtask.** A spec said a helper `key` existed; the earlier coder had nested it inside another function. The next coder searched for it until it ran out of tool calls, and wrote nothing. A wrong fact in the spec costs a whole run.
+24. **For a tiny piece, give the code.** After a failed try, a subtask of 10 lines is cheaper to give as code than as steps. The coder's job is then to place it, build it, and run the tests.

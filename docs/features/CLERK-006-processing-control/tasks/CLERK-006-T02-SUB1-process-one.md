@@ -1,6 +1,6 @@
 # CLERK-006-T02-SUB1: Process one PDF of a run
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-006-T02](CLERK-006-T02-processing-controller.md)
 **Files:** `ClerkKit/Sources/ClerkEngine/ProcessingController.swift`
 **Tests:** `runFilesEachPdfOldestFirstThenReleasesTheLock`, `noProfileOrAHeldLockDoesNotStart`, `modelFailureTurnsProcessingOffAndKeepsThePdf`, `pauseStopsAfterTheCurrentPdf`

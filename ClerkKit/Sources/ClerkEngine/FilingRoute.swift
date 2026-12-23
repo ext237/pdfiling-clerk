@@ -48,21 +48,21 @@ public enum FilingRoute {
                 outcome: .passwordProtected,
                 reason: "The PDF needs a password to open."
             )
-            
+
         case .unreadable:
             return FilingDecision(
                 place: .reserved(reviewFolder),
                 outcome: .needsReview,
                 reason: "The PDF has no readable text."
             )
-            
+
         case .tooManyOcrPages:
             return FilingDecision(
                 place: .reserved(reviewFolder),
                 outcome: .needsReview,
                 reason: "More pages need OCR than the OCR page limit."
             )
-            
+
         case .textReady:
             // If there's no classification, it needs review
             guard let classification else {
@@ -72,7 +72,7 @@ public enum FilingRoute {
                     reason: "The PDF was not classified."
                 )
             }
-            
+
             switch classification {
             case .invalidResult(let field):
                 return FilingDecision(
@@ -80,7 +80,7 @@ public enum FilingRoute {
                     outcome: .needsReview,
                     reason: "The model result is not valid: \(field)."
                 )
-                
+
             case .classified(let result, _):
                 // Check if we have all required information for filing
                 let checkResult = checkClassificationResult(result)
@@ -100,29 +100,29 @@ public enum FilingRoute {
             }
         }
     }
-    
+
     /// Helper function to check if a classification result has all required information for filing.
     private static func checkClassificationResult(_ result: ClassificationResult) -> String? {
         // Check date
         if result.datePrecision == .none || result.documentDate == nil {
             return "The document has no date."
         }
-        
+
         // Check entity
         if result.entity == nil {
             return "The document has no issuer."
         }
-        
+
         // Check document type
         if result.documentType == nil {
             return "The document has no document type."
         }
-        
+
         // Check if the name is valid
         if FilingName.make(date: result.documentDate ?? "", entity: result.entity ?? "", documentType: result.documentType ?? "") == nil {
             return "The issuer or the document type is not a valid name."
         }
-        
+
         // All checks passed
         return nil
     }
