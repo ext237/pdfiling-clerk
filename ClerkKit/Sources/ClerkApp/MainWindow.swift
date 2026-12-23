@@ -57,16 +57,8 @@ public struct MainWindow: View {
                 }
             }
 
-            if !model.status.newFolders.isEmpty {
-                Section("New folders") {
-                    ForEach(model.status.newFolders, id: \.self) { folder in
-                        Text(folder)
-                    }
-                }
-            }
-
             if !model.status.attentionFiles.isEmpty {
-                Section("Need attention") {
+                Section("Needs attention") {
                     ForEach(Array(model.status.attentionFiles.enumerated()), id: \.offset) { _, file in
                         LabeledContent(file.fileName, value: file.reason)
                     }
@@ -82,7 +74,8 @@ public struct MainWindow: View {
         [
             CountRow(label: "Processed", value: status.processed),
             CountRow(label: "Filed", value: status.filed),
-            CountRow(label: "Need attention", value: status.needAttention),
+            CountRow(label: "Duplicates", value: status.duplicates),
+            CountRow(label: "Needs attention", value: status.needAttention),
             CountRow(label: "Waiting", value: status.waiting)
         ]
     }
@@ -94,7 +87,7 @@ public struct MainWindow: View {
         }
         
         let profile = status.currentProfile ?? ""
-        return "Filing \(file) for \(profile)"
+        return "Current file: \(file) (\(profile))"
     }
 }
 

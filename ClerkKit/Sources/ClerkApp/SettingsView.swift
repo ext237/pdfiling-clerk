@@ -23,6 +23,7 @@ public struct SettingsView: View {
         Form {
             Section("Select a profile") {
                 HStack {
+                    Text("Profile")
                     Picker("Profile", selection: $selection) {
                         if model.profiles.isEmpty {
                             Text("No profiles").tag(UUID?.none)
@@ -31,6 +32,8 @@ public struct SettingsView: View {
                             Text(profile.name).tag(UUID?.some(profile.profileID))
                         }
                     }
+                    .labelsHidden()
+                    .frame(maxWidth: .infinity)
                     .disabled(model.profiles.isEmpty)
 
                     ControlGroup {
@@ -160,7 +163,9 @@ public struct SettingsView: View {
         }
 
         Section("Model") {
-            Picker("Use the same settings as", selection: Binding(
+            HStack {
+                Text("Use the same settings as")
+                Picker("Use the same settings as", selection: Binding(
                 get: { profile.linkedProfileID },
                 set: { value in
                     Task {
@@ -172,9 +177,13 @@ public struct SettingsView: View {
                 ForEach(model.linkChoices(for: profile.profileID), id: \.profileID) { other in
                     Text(other.name).tag(UUID?.some(other.profileID))
                 }
+                }
+                .labelsHidden()
+                .frame(maxWidth: .infinity)
             }
 
             HStack {
+                Text("Model")
                 Picker("Model", selection: Binding(
                     get: { profile.ownSettings.ollamaModel },
                     set: { value in
@@ -188,6 +197,8 @@ public struct SettingsView: View {
                         Text(model).tag(String?.some(model))
                     }
                 }
+                .labelsHidden()
+                .frame(maxWidth: .infinity)
 
                 Button("Refresh") {
                     Task {
@@ -200,21 +211,21 @@ public struct SettingsView: View {
     }
 
     private func folderRow(_ profile: Profile, _ folder: ClerkStorage.ProfileFolder, title: String, path: String, access: FolderAccess) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+            HStack {
                 Text(Self.folderText(path: path, access: access))
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .foregroundStyle(access == .ready ? .secondary : Color.red)
-            }
 
-            Spacer()
+                Spacer()
 
-            Button("Choose…") {
-                picking = folder
+                Button("Choose…") {
+                    picking = folder
+                }
+                .accessibilityLabel("Choose \(title)")
             }
-            .accessibilityLabel("Choose \(title)")
         }
         .dropDestination(for: URL.self) { urls, _ in
             if let url = urls.first, url.hasDirectoryPath {
