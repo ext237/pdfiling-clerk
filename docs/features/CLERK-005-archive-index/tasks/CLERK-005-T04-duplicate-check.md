@@ -1,6 +1,6 @@
 # CLERK-005-T04: Duplicate check
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-005](../CLERK-005-FEATURE.md)
 **Covers:** CLERK-005-R17, CLERK-005-R18, CLERK-005-R19, CLERK-005-R20, CLERK-005-R21
 **Files:** `ClerkKit/Sources/ClerkIndex/DuplicateCheck.swift`

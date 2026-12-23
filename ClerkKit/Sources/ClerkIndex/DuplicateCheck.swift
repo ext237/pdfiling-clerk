@@ -13,6 +13,56 @@ public enum DuplicateCheck {
         archiveRoot: URL,
         in index: ArchiveIndex
     ) throws -> IndexEntry? {
-        nil
+        let entries = try index.entries(profileID: profileID, byteSize: byteSize)
+        
+        for entry in entries {
+            // Skip unless fingerprint matches current or original
+            guard entry.currentFingerprint == fingerprint || entry.originalFingerprint == fingerprint else {
+                continue
+            }
+            
+            let url = archiveRoot.appendingPathComponent(entry.archivePath)
+            let onDisk = PDFFacts.sha256(of: url)
+            
+            if onDisk == entry.currentFingerprint {
+                // File matches exactly, return this entry
+                return entry
+            } else if onDisk == nil {
+                // File is gone, remove the entry
+                try index.remove(profileID: profileID, path: entry.archivePath)
+                continue
+            } else {
+                // File changed, update the entry
+                let fileAttributes = try FileManager.default.attributesOfItem(atPath: url.path)
+                let fileSize = fileAttributes[.size] as? Int64 ?? 0
+                let modificationDate = fileAttributes[.modificationDate] as? Date ?? Date()
+                
+                // Since we're in this branch, onDisk is not nil - use guard to safely unwrap
+                guard let currentFingerprint = onDisk else {
+                    continue // This shouldn't happen but just in case
+                }
+                
+                let updatedEntry = IndexEntry(
+                    profileID: entry.profileID,
+                    archivePath: entry.archivePath,
+                    byteSize: fileSize,
+                    modifiedAt: modificationDate.timeIntervalSince1970,
+                    currentFingerprint: currentFingerprint,
+                    originalFingerprint: entry.originalFingerprint,
+                    originalByteSize: entry.originalByteSize,
+                    pageCount: entry.pageCount,
+                    keywords: entry.keywords,
+                    tagsWritten: entry.tagsWritten,
+                    filingData: entry.filingData,
+                    textRead: entry.textRead
+                )
+                
+                try index.upsert(updatedEntry)
+                try index.setPageTexts(nil, profileID: profileID, path: entry.archivePath)
+                continue
+            }
+        }
+        
+        return nil
     }
 }
