@@ -1,6 +1,6 @@
 # CLERK-007-T02: Name checks
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-007](../CLERK-007-FEATURE.md)
 **Covers:** CLERK-007-R09, CLERK-007-R10, CLERK-007-R12, CLERK-007-R13, CLERK-007-R14, CLERK-007-R23, CLERK-007-R28, CLERK-007-R29, CLERK-007-S01, CLERK-007-S02, CLERK-007-S03
 **Subtasks:** [SUB1](CLERK-007-T02-SUB1-name-match.md) (match), [SUB2](CLERK-007-T02-SUB2-name-rules.md) (rules)
