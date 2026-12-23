@@ -41,6 +41,15 @@ public enum AppLaunch {
             reveal: { FilingLogReveal.reveal($0, containerURL: container) })
     }
 
+    /// Makes the model of the Search Archive window, with the archive index in the container. CLERK-010.
+    @MainActor
+    public static func makeSearchArchiveModel() -> SearchArchiveModel {
+        let container = containerURL()
+        let index = try? ArchiveIndex(url: container.appendingPathComponent(ArchiveIndex.fileName))
+        let access = SearchArchiveAccess(containerURL: container)
+        return SearchArchiveModel(index: index, loadSource: { access.load() })
+    }
+
     /// Records that the app is closed.
     public static func appWillClose() {
         try? SharedState(containerURL: containerURL()).appClosed()

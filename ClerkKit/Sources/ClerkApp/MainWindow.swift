@@ -101,6 +101,14 @@ public struct MainWindow: View {
         .toolbar {
             ToolbarItem {
                 Button {
+                    openWindow(id: "search-archive")
+                } label: {
+                    Label("Search Archive", systemImage: "magnifyingglass")
+                }
+                .help("Search Archive: find a PDF by its name, filing data or text")
+            }
+            ToolbarItem {
+                Button {
                     openWindow(id: "filing-log")
                 } label: {
                     Label("Filing Log", systemImage: "list.bullet.rectangle")
