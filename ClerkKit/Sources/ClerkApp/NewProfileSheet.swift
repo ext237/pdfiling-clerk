@@ -23,6 +23,7 @@ public struct NewProfileSheet: View {
     public var body: some View {
         Form {
             TextField("Name", text: $name)
+                .textFieldStyle(.roundedBorder)
                 .accessibilityLabel("Profile name")
             
             folderRow(title: "Ingest folder", url: ingest, target: .ingest)

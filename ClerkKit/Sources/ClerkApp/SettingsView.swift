@@ -155,6 +155,7 @@ public struct SettingsView: View {
     private func profileSection(_ profile: Profile) -> some View {
         Section("Profile") {
             TextField("Name", text: $draftName)
+                .textFieldStyle(.roundedBorder)
                 .onSubmit {
                     Task {
                         await model.rename(profile.profileID, to: draftName)
@@ -203,6 +204,7 @@ public struct SettingsView: View {
         Section("Model") {
             // CLERK-013-R01, R05: the Ollama address; a linked profile shows the address of its source.
             TextField("Ollama address", text: $draftAddress, prompt: Text("http://localhost:11434"))
+                .textFieldStyle(.roundedBorder)
                 .onSubmit {
                     Task {
                         await model.setOllamaAddress(profile.profileID, to: draftAddress)
