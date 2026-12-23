@@ -53,12 +53,6 @@ public struct FoldersView: View {
                 }
             }
 
-            if let errorMessage = model.errorMessage {
-                Section {
-                    Text(errorMessage)
-                        .foregroundStyle(.red)
-                }
-            }
         }
         .formStyle(.grouped)
         .frame(minWidth: 520, minHeight: 560)
@@ -84,7 +78,6 @@ public struct FoldersView: View {
                 try? await Task.sleep(for: .seconds(2))
             }
         }
-        .onAppear { model.errorMessage = nil }
         .alert(
             "Rename \(renaming?.name ?? "")",
             isPresented: Binding(get: { renaming != nil }, set: { if !$0 { DispatchQueue.main.async { renaming = nil } } })
@@ -112,7 +105,7 @@ public struct FoldersView: View {
     }
 
     private func folderList(_ profileID: UUID) -> some View {
-        Section("Folders") {
+        Section {
             let folders = model.folders(of: profileID)
             if folders.isEmpty {
                 Text("No folders yet.")
@@ -143,10 +136,16 @@ public struct FoldersView: View {
                         Image(systemName: "ellipsis.circle")
                     }
                     .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
                     .fixedSize()
                     .accessibilityLabel("Actions for \(folder.name)")
                 }
             }
+        } header: {
+            Text("Folders")
+        } footer: {
+            Text("New PDFs go only to checked folders. Folders you add, rename, or delete in Finder show up here.")
+                .foregroundStyle(.secondary)
         }
     }
 

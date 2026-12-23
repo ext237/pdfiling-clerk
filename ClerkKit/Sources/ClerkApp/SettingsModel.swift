@@ -15,6 +15,8 @@ public final class SettingsModel {
     public private(set) var installedModels: [String] = []
     /// The message of the last action that failed, or nil.
     public var errorMessage: String?
+    /// True while the New Profile sheet is open: it shows `errorMessage` itself.
+    public var showsErrorsInline = false
 
     let store: SettingsStore
     let containerURL: URL

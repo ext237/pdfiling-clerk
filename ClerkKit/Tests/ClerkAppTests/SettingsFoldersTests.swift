@@ -84,3 +84,21 @@ import Testing
         #expect(Self.exists("Water", in: setup.archive))
     }
 }
+
+/// A holder file left by a run that stopped early does not block a rename.
+@MainActor
+@Suite struct StaleRunLockTests {
+    @Test func aLeftoverHolderFileIsNotARun() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("StaleRunLockTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let lock = RunLock(containerURL: root)
+        _ = try lock.acquire(holder: "app")
+        #expect(RunLock.isHeld(containerURL: root))
+        lock.release()
+        try Data(#"{"holder":"app","process_id":1,"started_at":"2026-12-23T10:00:00Z"}"#.utf8)
+            .write(to: root.appendingPathComponent(RunLock.holderFileName))
+
+        #expect(!RunLock.isHeld(containerURL: root))
+    }
+}

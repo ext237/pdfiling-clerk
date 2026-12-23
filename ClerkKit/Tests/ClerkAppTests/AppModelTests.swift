@@ -162,3 +162,31 @@ final class FakeRunEngine: RunEngine, @unchecked Sendable {
         #expect(!model.isOn)
     }
 }
+
+/// Start loads the model before the first PDF, and releases it when Start turns off. Owner request, 2026-12-23.
+@MainActor
+@Suite struct AppModelModelMemoryTests {
+
+    final class CountingEngine: RunEngine, @unchecked Sendable {
+        private let lock = NSLock()
+        private var steps: [String] = []
+        var log: [String] { lock.withLock { steps } }
+        private func note(_ step: String) { lock.withLock { steps.append(step) } }
+
+        func prepare() async -> RunPlan { note("prepare"); return RunPlan(waiting: 0, banner: nil) }
+        func run(onEvent: @escaping @Sendable (RunEvent) -> Void) async -> StopCause { note("run"); return .finished }
+        func requestPause() async {}
+        func loadModels() async { note("load") }
+        func releaseModels() async { note("release") }
+    }
+
+    @Test func theModelIsLoadedBeforeTheRunAndReleasedAfterIt() async {
+        let engine = CountingEngine()
+        let model = AppModel(engine: engine)
+
+        await model.runOnce()
+
+        #expect(engine.log == ["prepare", "load", "run", "release"])
+        #expect(!model.isLoadingModel)
+    }
+}

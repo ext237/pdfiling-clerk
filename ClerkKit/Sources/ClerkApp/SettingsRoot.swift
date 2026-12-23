@@ -16,5 +16,14 @@ public struct SettingsRoot: View {
             FoldersView(model: model)
                 .tabItem { Label("Folders", systemImage: "folder") }
         }
+        .alert(
+            model.errorMessage ?? "",
+            isPresented: Binding(
+                get: { model.errorMessage != nil && !model.showsErrorsInline },
+                set: { if !$0 { model.errorMessage = nil } }
+            )
+        ) {
+            Button("OK") {}
+        }
     }
 }

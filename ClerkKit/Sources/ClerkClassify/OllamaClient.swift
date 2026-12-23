@@ -79,6 +79,25 @@ public struct OllamaClient: Sendable {
         _ = try await send(request, model: model)
     }
 
+    /// Loads `model` into memory without asking it anything, so the first PDF does not wait for the load.
+    public func loadModel(_ model: String) async throws {
+        try await generate(["model": model], model: model)
+    }
+
+    /// Asks Ollama to release `model` from memory now, instead of after its idle time.
+    public func unloadModel(_ model: String) async throws {
+        try await generate(["model": model, "keep_alive": 0], model: model)
+    }
+
+    private func generate(_ body: [String: Any], model: String) async throws {
+        var request = URLRequest(url: address.appendingPathComponent("api/generate"))
+        request.httpMethod = "POST"
+        request.timeoutInterval = 120
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        _ = try await send(request, model: model)
+    }
+
     private func send(_ request: URLRequest, model: String?) async throws -> Data {
         do {
             let (data, response) = try await session.data(for: request, delegate: NoRedirects())

@@ -25,6 +25,10 @@ public protocol RunEngine: Sendable {
     func requestPause() async
     /// Counts the PDFs that wait now, with the ones dropped in during the run.
     func waitingCount() async -> Int?
+    /// Loads the models of the last `prepare` into memory.
+    func loadModels() async
+    /// Releases the models that `loadModels` or a run loaded.
+    func releaseModels() async
 }
 
 extension RunEngine {
@@ -32,6 +36,10 @@ extension RunEngine {
     public func waitingCount() async -> Int? {
         nil
     }
+
+    public func loadModels() async {}
+
+    public func releaseModels() async {}
 }
 
 /// The state of the main window. CLERK-006-R02, R04, R23.
@@ -44,6 +52,8 @@ public final class AppModel {
     public private(set) var isOn = false
     /// True after Start was turned off, until the current PDF finishes.
     public private(set) var isPausing = false
+    /// True while Start waits for the model to load, before the first PDF.
+    public private(set) var isLoadingModel = false
     /// True when Settings changed during a run: the run stops after the current PDF and starts again.
     public private(set) var isRestarting = false
 
@@ -94,6 +104,19 @@ public final class AppModel {
         isRestarting = false
         isOn = false
         isPausing = false
+        // Give the memory of the model back to the system while Start is off.
+        await engine.releaseModels()
+    }
+
+    /// Releases the models before the app quits. Waits at most 2 seconds.
+    nonisolated public func releaseModelsBeforeQuit() {
+        let engine = self.engine
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            await engine.releaseModels()
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + 2)
     }
 
     /// Runs once. A fresh run clears the counts; a restart after a settings change keeps them.
@@ -108,7 +131,12 @@ public final class AppModel {
             status.waiting = plan.waiting
         }
         status.banner = plan.banner
-        
+        if fresh {
+            isLoadingModel = true
+            await engine.loadModels()
+            isLoadingModel = false
+        }
+
         let (stream, continuation) = AsyncStream.makeStream(of: RunEvent.self)
         
         let engine = self.engine
