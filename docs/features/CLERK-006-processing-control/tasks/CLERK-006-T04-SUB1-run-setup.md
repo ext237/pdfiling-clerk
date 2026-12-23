@@ -1,6 +1,6 @@
 # CLERK-006-T04-SUB1: Run setup
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-006-T04](CLERK-006-T04-main-window.md)
 **Files:** `ClerkKit/Sources/ClerkEngine/RunSetup.swift`
 **Tests:** `enabledProfilesBecomeRunProfiles`, `aLinkedProfileUsesTheSettingsOfItsSource`, `aFolderThatDoesNotOpenKeepsTheProfileOut`, `aMissingModelOrABadAddressGivesAnEmptyModelOrNoAddress`

@@ -3,7 +3,7 @@
 **Status:** In progress
 **Feature:** [CLERK-006](../CLERK-006-FEATURE.md)
 **Covers:** CLERK-006-R06, CLERK-006-R07, CLERK-006-R08, CLERK-006-R20, CLERK-006-R21, CLERK-006-R23
-**Subtasks:** [SUB1](CLERK-006-T04-SUB1-run-setup.md) (run setup), [SUB2](CLERK-006-T04-SUB2-run-status.md) (run status), SUB3 (app model and window, written after SUB1 and SUB2)
+**Subtasks:** [SUB1](CLERK-006-T04-SUB1-run-setup.md) (run setup), [SUB2](CLERK-006-T04-SUB2-run-status.md) (run status), [SUB3](CLERK-006-T04-SUB3-app-model.md) (app model), [SUB4](CLERK-006-T04-SUB4-live-engine.md) (live engine), [SUB5](CLERK-006-T04-SUB5-window-view.md) (window view)
 
 ## Goal
 
@@ -24,4 +24,4 @@
 
 ## Done when
 
-The three subtasks are Done, and `xcodebuild` builds the app.
+The five subtasks are Done, and `xcodebuild` builds the app.

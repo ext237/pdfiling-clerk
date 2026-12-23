@@ -1,0 +1,53 @@
+import ClerkEngine
+import Foundation
+import Observation
+
+/// What the app model needs before a run.
+public struct RunPlan: Equatable, Sendable {
+    /// The PDFs that wait in the queue.
+    public let waiting: Int
+    /// A banner to show before the run, such as the profiles whose folders do not open, or nil.
+    public let banner: String?
+
+    public init(waiting: Int, banner: String?) {
+        self.waiting = waiting
+        self.banner = banner
+    }
+}
+
+/// The engine that the app model drives. `LiveRunEngine` is the real one; tests use a fake.
+public protocol RunEngine: Sendable {
+    /// Reads the saved profiles and counts the queue.
+    func prepare() async -> RunPlan
+    /// Runs until the queue is empty, a pause, or an error, and sends each event to `onEvent` in order.
+    func run(onEvent: @escaping @Sendable (RunEvent) -> Void) async -> StopCause
+    /// Asks the run to stop after the current PDF.
+    func requestPause() async
+}
+
+/// The state of the main window. CLERK-006-R02, R04, R23.
+@MainActor
+@Observable
+public final class AppModel {
+    /// What the window shows about the current or last run.
+    public private(set) var status = RunStatus()
+    /// True while a run is on. The Start switch shows it.
+    public private(set) var isOn = false
+    /// True after Start was turned off, until the current PDF finishes.
+    public private(set) var isPausing = false
+
+    private let engine: any RunEngine
+
+    /// Makes the model with `engine`.
+    public init(engine: any RunEngine) {
+        self.engine = engine
+    }
+
+    /// Turns Start on or off. Returns at once; the run goes on in a task.
+    public func setStart(_ on: Bool) {
+    }
+
+    /// Runs one whole run: prepare, run, stop. `setStart(true)` calls it in a task; tests await it.
+    public func runOnce() async {
+    }
+}
