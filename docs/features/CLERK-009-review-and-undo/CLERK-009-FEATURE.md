@@ -2,7 +2,7 @@
 
 The Filing Log lists each PDF that the app moved: its old name, and its new folder and name. It stays fast with many thousands of entries.
 
-**Status:** Approved
+**Status:** Done
 **Approved by:** ext237, 2026-12-23
 **Sources:** [PDFiling_Clerk_Spec.md](../../intake/PDFiling_Clerk_Spec.md), section 15. Owner, 2026-12-23: "let's simplify the move log... remove the undo, but keep the before/after name. the after name will include the sorted folder name... I don't think we need a visible pdf-sort-log.jsonl file anymore... it needs to be performant when it displays, even with thousands of entries."
 **Goals:** CLERK-G01

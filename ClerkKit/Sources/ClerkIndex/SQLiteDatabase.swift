@@ -8,6 +8,13 @@ public struct SQLiteError: Error, Equatable, Sendable {
     /// The SQLite error message.
     public let message: String
 
+    /// Whether the file is damaged or is not a database, so that making it new loses nothing that reads.
+    /// A busy or locked file is not damaged.
+    public var meansDamaged: Bool {
+        let primary = code & 0xff
+        return primary == SQLITE_CORRUPT || primary == SQLITE_NOTADB
+    }
+
     /// Makes an error.
     public init(code: Int32, message: String) {
         self.code = code
@@ -44,7 +51,10 @@ public final class SQLiteDatabase: @unchecked Sendable {
         }
         
         self.handle = handle
+        // Another connection may be writing: wait for it, and let readers read while it writes.
+        sqlite3_busy_timeout(handle, 5000)
         try execute("PRAGMA foreign_keys = ON")
+        try execute("PRAGMA journal_mode = WAL")
     }
 
     deinit {

@@ -2,7 +2,7 @@ import ClerkModel
 import Foundation
 
 /// One PDF that a run moved. CLERK-009-R31.
-public struct HistoryEntry: Equatable, Sendable {
+public struct HistoryEntry: Equatable, Identifiable, Sendable {
     /// The row ID: 0 before the entry is stored. A newer entry has a larger ID.
     public var entryID: Int64
     /// When the PDF was moved, in seconds since 1970.
@@ -21,6 +21,9 @@ public struct HistoryEntry: Equatable, Sendable {
     public var outcome: FilingOutcome
     /// The reason of the log.
     public var reason: String
+
+    /// The row ID, for lists.
+    public var id: Int64 { entryID }
 
     /// Makes an entry.
     public init(
@@ -85,8 +88,8 @@ public final class FilingHistory: @unchecked Sendable {
         
         do {
             database = try open(url)
-        } catch {
-            // Remove any partial files and try again
+        } catch let error as SQLiteError where error.meansDamaged {
+            // Only a damaged file is made new: a busy file is kept, and the error goes to the caller.
             try? FileManager.default.removeItem(atPath: url.path)
             try? FileManager.default.removeItem(atPath: url.path + "-wal")
             try? FileManager.default.removeItem(atPath: url.path + "-shm")

@@ -148,7 +148,7 @@ The run lock task CLERK-011-T02 builds in milestone 1, because Start (CLERK-006-
 
 Milestone 2 makes filing trustworthy for daily use: the Folders page and better sorting (CLERK-007). Owner, 2026-12-23.
 
-Milestone 3 holds the archive index with the duplicate check (CLERK-005), the Filing Log with review and undo (CLERK-009), learned rules (CLERK-008), archive search (CLERK-010), the command-line tool and background watching (CLERK-011), and settings backup (CLERK-012).
+Milestone 3 holds the archive index with tags (CLERK-005, done), the Filing Log (CLERK-009, done), learned rules (CLERK-008), archive search (CLERK-010), the command-line tool and background watching (CLERK-011), and settings backup (CLERK-012).
 
 **Milestone 3 to-do:**
 
