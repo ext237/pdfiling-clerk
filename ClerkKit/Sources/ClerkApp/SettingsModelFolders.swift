@@ -110,6 +110,9 @@ extension SettingsModel {
         of id: UUID,
         _ change: (Profile, [URL]) throws -> [FilingCategory]
     ) async -> Bool {
+        // Read the saved settings first, so a folder found since the last read is not lost.
+        try? await store.load()
+        profiles = await store.profiles
         guard let owner = folderOwner(of: id) else {
             errorMessage = Self.message(for: .profileNotFound(id))
             return false

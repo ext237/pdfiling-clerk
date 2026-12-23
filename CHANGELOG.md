@@ -13,3 +13,5 @@
 - Refuse HTTP redirects from Ollama, so no request leaves the computer.
 - Add the Folders page in Settings: check, add, rename and remove folder names. The list mirrors the folders of the archive root, also changes made in Finder, and a running Start sees them before each PDF.
 - Start stays on and watches the ingest folders until it is turned off. Opening Settings turns Start off.
+- Start loads the model before the first PDF and shows it; Start off and quitting release the model.
+- The model writes the document type and the reason before it picks the folder, and unchecked folders are named as unavailable.

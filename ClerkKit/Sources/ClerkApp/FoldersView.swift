@@ -144,6 +144,7 @@ public struct FoldersView: View {
                     .menuIndicator(.hidden)
                     .fixedSize()
                     .accessibilityLabel("Actions for \(folder.name)")
+                    .help("Rename or remove \(folder.name)")
                 }
             }
         } header: {

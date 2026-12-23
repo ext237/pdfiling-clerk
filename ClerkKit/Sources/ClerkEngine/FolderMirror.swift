@@ -7,8 +7,17 @@ public enum FolderMirror {
     /// The names of the top-level folders of `archiveRoot` that a category may use, sorted with `sorted()`.
     /// Skips hidden entries, files, symbolic links, and names that break CLERK-007-R12 or R14.
     public static func folderNames(in archiveRoot: URL) -> [String] {
-        let entries = (try? FileManager.default.contentsOfDirectory(at: archiveRoot, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey], options: [.skipsHiddenFiles])) ?? []
-        
+        readableFolderNames(in: archiveRoot) ?? []
+    }
+
+    /// The names of `folderNames(in:)`, or nil when the archive root cannot be read. A list must not be
+    /// emptied because of a read error: the unchecked state of each folder would be lost. CLERK-007-R20.
+    public static func readableFolderNames(in archiveRoot: URL) -> [String]? {
+        guard let entries = try? FileManager.default.contentsOfDirectory(
+            at: archiveRoot, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey], options: [.skipsHiddenFiles]) else {
+            return nil
+        }
+
         return entries
             .compactMap { entry in
                 let resourceValues = try? entry.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])

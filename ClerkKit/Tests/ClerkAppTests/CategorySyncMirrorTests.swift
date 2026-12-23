@@ -72,4 +72,19 @@ import Testing
 
         #expect(try Self.settings(setup.container) == before)
     }
+
+    @Test func anUnreadableArchiveRootKeepsTheListAndItsCheckmarks() async throws {
+        let setup = try await Self.setUp()
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: setup.archive.path)
+            try? FileManager.default.removeItem(at: setup.root)
+        }
+        await CategorySync.saveFoundFolders(containerURL: setup.container)
+        let before = try Self.settings(setup.container)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: setup.archive.path)
+        await CategorySync.saveFoundFolders(containerURL: setup.container)
+
+        #expect(try Self.settings(setup.container) == before)
+    }
 }
