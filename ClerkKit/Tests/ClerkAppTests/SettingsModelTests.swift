@@ -78,7 +78,7 @@ import Testing
         let added = await model.addProfile(name: "  ", ingest: inbox, archive: try folders.folder("Archive"))
 
         #expect(!added)
-        #expect(model.errorMessage == SettingsModel.message(for: .invalidName(.empty)))
+        #expect(model.errorMessage == SettingsModel.message(for: .missingFields([.name])))
         #expect(model.profiles.isEmpty)
 
         _ = await model.addProfile(name: "Home", ingest: inbox, archive: try folders.folder("Archive"))

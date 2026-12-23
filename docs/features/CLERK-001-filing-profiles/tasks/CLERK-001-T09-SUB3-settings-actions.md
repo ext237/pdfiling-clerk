@@ -1,6 +1,6 @@
 # CLERK-001-T09-SUB3: Settings actions
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-001-T09](CLERK-001-T09-profile-settings.md)
 **Files:** `ClerkKit/Sources/ClerkApp/SettingsModel.swift`
 **Tests:** `addRenameDisableAndRemove`, `aRefusedActionSetsTheMessage`, `linksAndModels`
