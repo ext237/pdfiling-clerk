@@ -2,6 +2,8 @@
 
 Each profile has one flat list of filing categories. The checked categories are the folders that the model can use.
 
+**Wording:** the app shows categories as **folders** or **folder names**. "Category" is a word of the specs and the code only (owner, 2026-12-23).
+
 **Status:** Approved
 **Approved by:** ext237, 2026-12-19
 **Clarity check:** Review agent, 2026-12-19.
@@ -15,7 +17,8 @@ The user controls which top-level folders the archive uses. The model reuses the
 ## Digest and open items
 
 **Digest:**
-- **Settings > Filing Categories** shows one list with no headings. Each category has a checkmark.
+- **Settings > Folders** shows one list with no headings. Each folder has a checkmark.
+- The list mirrors the top-level folders of the archive root. A folder added, renamed, or deleted in Finder changes the list (owner, 2026-12-23).
 - A new profile starts with 15 checked starter categories.
 - The app creates the folder of a category when the first PDF uses it.
 - The user can add, rename, remove, check, and uncheck categories.
@@ -75,7 +78,7 @@ None.
 
 ## Requirements
 
-**CLERK-007-R01** The **Settings > Filing Categories** page must show the categories of the profile in one list with no headings, each with a checkmark.
+**CLERK-007-R01** The **Settings > Folders** page must show the categories of the profile in one list with no headings, each with a checkmark.
 
 **CLERK-007-R02** When the user creates a profile, the app must add the 15 starter categories, all checked.
 **Why:** Spec section 10, item 2. The owner accepted the list.
@@ -139,7 +142,7 @@ None.
 
 **CLERK-007-R17** [security] If a different folder with the new name exists, then the app must refuse the rename and move no file.
 
-**CLERK-007-R18** When the user removes a category, the app must suspend its learned rules, and hide the category from the list.
+**CLERK-007-R18** [retired, see R33] When the user removes a category, the app must suspend its learned rules, and hide the category from the list.
 
 - The user assigns a new category in Sorting Rules (CLERK-008-R22).
 
@@ -150,6 +153,22 @@ None.
 **CLERK-007-R20** When the app scans the archive root again, the app must keep the unchecked and removed state of each category.
 
 **CLERK-007-R21** While an undo, or a run of a profile that uses the list, is in progress, the app must block a rename or removal.
+
+**CLERK-007-R30** The category list of a profile must hold one category for each top-level folder of its archive root that passes R12 and R14, and no other category.
+**Why:** Owner, 2026-12-23: "new folders added to the archive location are automatically added to the list, someone may choose to do this using finder rather than the app, so we need to keep them in sync." The owner chose "mirror Finder exactly".
+
+- A category whose folder is gone leaves the list. A folder renamed in Finder is a new category, checked.
+- A category keeps its checkmark while its folder exists, matched by name, ignoring case.
+
+**CLERK-007-R31** The first time the app looks at an archive root, if the archive root has no folder that passes R12 and R14, then the app must make a folder for each category of the list. Otherwise the categories with no folder leave the list.
+**Why:** With R30, the starter categories (R02) need folders, but an archive that already has folders keeps only its own.
+
+**CLERK-007-R32** When the user adds a folder name, the app must make the folder in the archive root at once.
+
+**CLERK-007-R33** When the user removes a folder name, the app must move the folder to the Trash only if it holds no file, and otherwise refuse with "<name> has files. Move them in Finder first, or uncheck it so that no new PDF goes there."
+**Why:** R08: the app never moves PDFs for a removal. With R30, a folder that stays would come back to the list.
+
+**CLERK-007-R34** While the Folders page is open, the app must look at the folders again at least every 2 seconds. A run must look at them again before each PDF.
 
 **CLERK-007-R22** The app must let the user reach each category and each action with the keyboard only, with a VoiceOver label.
 **Why:** Quality target CLERK-N04.
@@ -164,6 +183,7 @@ None.
 | 2026-12-19 | The feature keeps 22 requirements. | The name checks are separate requirements so that each has a test. |
 | 2026-12-19 | Clarity check fixes. Changed the Digest, the Data section, R02, R12, R15 to R19, and R21. Added R23 to R27. The feature keeps 27 requirements. | Clarity check. |
 | 2026-12-20 | Necessity review. Retired CLERK-007-R24 and R27. Removed the Removed-to-Checked row from the States table. The feature keeps 25 active requirements. | Adopted framework rules. No owner sentence asks to restore a removed category when the user adds its name again, so the developer decides. The category choices of Keep and File and of the rules belong to CLERK-009 and CLERK-008. Owner approval: pending. |
+| 2026-12-23 | Added CLERK-007-R30 to R34: the list mirrors the folders of the archive root. The page is **Settings > Folders**. R18 and R24 no longer apply: a removed folder name leaves the list (R33). The rules of a removed category stay a CLERK-008 item. | Owner hand test, 2026-12-23. Owner approval: 2026-12-23. |
 | 2026-12-20 | Added CLERK-007-R28 and R29: the name compare also ignores spaces, hyphens, underscores, a final "s", and filler words. The feature keeps 27 active requirements. | Owner request, 2026-12-20. The model alone must not create `Banks` next to `Bank`. Owner approval: 2026-12-20. |
 
 ## Related
