@@ -13,6 +13,7 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
     private var session = FolderAccessSession()
     private var setup = RunSetup(profiles: [], ollamaAddresses: [:], needFolderAccess: [])
     private var controller: ProcessingController?
+    private var keptInPlace = 0
 
     /// Makes the engine for the container at `containerURL`.
     public init(containerURL: URL) {
@@ -21,6 +22,7 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
 
     /// Reads the saved profiles, opens their folders, adds the found folders, and counts the queue.
     public func prepare() async -> RunPlan {
+        await CategorySync.saveFoundFolders(containerURL: containerURL)
         let saved = (try? SettingsReader(containerURL: containerURL).profiles()) ?? []
         let newSession = FolderAccessSession()
         
@@ -64,7 +66,20 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
             controller = made
         }
         
-        let cause = await made.run(profiles: current.profiles, onEvent: onEvent)
+        let container = containerURL
+        lock.withLock { keptInPlace = 0 }
+        let cause = await made.run(profiles: current.profiles, onEvent: { [weak self] event in
+            switch event {
+            case .newCategory(let name, let profileName):
+                // CLERK-007-R11: the new category is saved at once, so Settings and the next run see it.
+                Task { await CategorySync.saveNewCategory(name, profileName: profileName, containerURL: container) }
+            case .keptInPlace:
+                self?.lock.withLock { self?.keptInPlace += 1 }
+            default:
+                break
+            }
+            onEvent(event)
+        })
         
         lock.withLock {
             controller = nil
@@ -72,6 +87,14 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
         }
         
         return cause
+    }
+
+    /// Counts the PDFs that wait in the ingest folders now, without the ones this run kept in place.
+    /// PDFs dropped in during a run are counted.
+    public func waitingCount() async -> Int? {
+        let (profiles, kept) = lock.withLock { (setup.profiles, keptInPlace) }
+        let queued = IntakeScan.scan(profiles.map(\.scan), skipPaths: [], now: Date()).count
+        return max(0, queued - kept)
     }
 
     /// Asks the current controller to stop after the current PDF.

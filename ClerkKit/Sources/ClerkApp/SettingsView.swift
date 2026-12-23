@@ -61,7 +61,7 @@ public struct SettingsView: View {
         }
         .confirmationDialog(
             Self.removeQuestion(removing?.name ?? ""),
-            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { DispatchQueue.main.async { removing = nil } } })
         ) {
             Button("Remove", role: .destructive) {
                 if let profile = removing {
@@ -73,7 +73,8 @@ public struct SettingsView: View {
             }
         }
         .fileImporter(
-            isPresented: Binding(get: { picking != nil }, set: { if !$0 { picking = nil } }),
+            // The picker closes before it calls the completion, so `picking` is cleared one turn later.
+            isPresented: Binding(get: { picking != nil }, set: { if !$0 { DispatchQueue.main.async { picking = nil } } }),
             allowedContentTypes: [.folder]
         ) { result in
             if case .success(let url) = result, let folder = picking, let profileID = selected?.profileID {

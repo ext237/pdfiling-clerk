@@ -87,6 +87,19 @@ import Testing
         }
     }
 
+    // Milestone 1 review. CLERK-003-R03: a redirect is not followed, so no request leaves the loopback address.
+    @Test func aRedirectToAnotherHostIsNotFollowed() async throws {
+        StubURLProtocol.redirect(to: URL(string: "https://example.com/api/chat") ?? address)
+        let request = ModelRequest(instructions: "Sort it.", input: "Document text", schema: Data(#"{"type":"object"}"#.utf8))
+        let client = OllamaModelClient(
+            client: OllamaClient(address: address, session: StubURLProtocol.session), model: "qwen3:8b")
+
+        await #expect(throws: (any Error).self) {
+            _ = try await client.answer(request)
+        }
+        #expect(StubURLProtocol.lastRequest?.url?.host == "localhost")
+    }
+
     @Test func chatSendsTheRequestAndReturnsTheAnswer() async throws {
         let answer = #"{"model":"qwen3:8b","message":{"role":"assistant","content":"{\"category\":\"Banks\"}"},"done":true}"#
         StubURLProtocol.answer(status: 200, body: answer)
@@ -122,6 +135,7 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     private enum Answer {
         case response(status: Int, body: Data)
         case failure(URLError)
+        case redirect(URL)
     }
 
     private static let lock = NSLock()
@@ -143,6 +157,14 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
             answer = .response(status: status, body: Data(body.utf8))
             request = nil
             self.body = nil
+        }
+    }
+
+    static func redirect(to target: URL) {
+        lock.withLock {
+            answer = .redirect(target)
+            request = nil
+            body = nil
         }
     }
 
@@ -168,6 +190,14 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         switch current {
         case .failure(let error):
             client?.urlProtocol(self, didFailWithError: error)
+        case .redirect(let target):
+            guard let url = request.url,
+                  let response = HTTPURLResponse(
+                    url: url, statusCode: 307, httpVersion: nil, headerFields: ["Location": target.absoluteString])
+            else { return }
+            client?.urlProtocol(self, wasRedirectedTo: URLRequest(url: target), redirectResponse: response)
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocolDidFinishLoading(self)
         case .response(let status, let data):
             guard let url = request.url,
                   let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)

@@ -266,15 +266,14 @@ public actor SettingsStore {
 
     // MARK: - Private
 
-    /// Loads the file one time, before the first write.
+    /// Reads the file again before each change, so a change saved by another store or process
+    /// (the Settings window, the run, or `clerk`) is not overwritten.
     /// After a failed `load()`, it throws the same error until a `load()` succeeds.
     func loadIfNeeded() throws(SettingsStoreError) {
         if let readFailure {
             throw readFailure
         }
-        if !hasLoaded {
-            try load()
-        }
+        try load()
     }
 
     private func validatedName(

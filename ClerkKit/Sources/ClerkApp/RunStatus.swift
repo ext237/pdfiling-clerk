@@ -98,6 +98,9 @@ public struct RunStatus: Equatable, Sendable {
             return "The log cannot be written in the ingest folder of \(name). Check the folder permissions, then turn Start on."
             
         case .modelNotAvailable(let model):
+            if model.isEmpty {
+                return "No model is chosen for this profile. Choose a model in Settings, then turn Start on."
+            }
             return "\(model) is not available. Check that it runs, then turn Start on."
             
         case .diskFull:

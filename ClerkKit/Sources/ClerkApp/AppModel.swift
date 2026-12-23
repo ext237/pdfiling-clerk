@@ -23,6 +23,15 @@ public protocol RunEngine: Sendable {
     func run(onEvent: @escaping @Sendable (RunEvent) -> Void) async -> StopCause
     /// Asks the run to stop after the current PDF.
     func requestPause() async
+    /// Counts the PDFs that wait now, with the ones dropped in during the run.
+    func waitingCount() async -> Int?
+}
+
+extension RunEngine {
+    /// Counts the PDFs that wait now, or nil when the engine cannot count them during a run.
+    public func waitingCount() async -> Int? {
+        nil
+    }
 }
 
 /// The state of the main window. CLERK-006-R02, R04, R23.
@@ -82,6 +91,14 @@ public final class AppModel {
         
         for await event in stream {
             status.apply(event)
+            switch event {
+            case .moved, .keptInPlace:
+                if let count = await engine.waitingCount() {
+                    status.waiting = count
+                }
+            default:
+                break
+            }
         }
         
         let cause = await runTask.value

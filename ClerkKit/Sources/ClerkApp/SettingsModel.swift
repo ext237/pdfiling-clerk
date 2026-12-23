@@ -16,6 +16,7 @@ public final class SettingsModel {
     public var errorMessage: String?
 
     private let store: SettingsStore
+    private let containerURL: URL
     private let bookmarks = FolderBookmarks()
     private let listModels: @Sendable (URL) async -> [String]
 
@@ -27,6 +28,7 @@ public final class SettingsModel {
         }
     ) {
         store = SettingsStore(containerURL: containerURL)
+        self.containerURL = containerURL
         self.listModels = listModels
     }
 
@@ -51,6 +53,8 @@ public final class SettingsModel {
 
     /// Reads the saved profiles.
     public func load() async {
+        // CLERK-007-R19: folders added in an archive root since the last look become categories.
+        await CategorySync.saveFoundFolders(containerURL: containerURL)
         await perform { try await store.load() }
     }
 

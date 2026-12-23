@@ -7,3 +7,7 @@
 - Add the filing log: one writer at a time, one flushed JSON line per record, and account numbers and amounts removed from reasons.
 - Add found folders: a new top-level folder of the archive root becomes a checked category, and a scan keeps the unchecked and removed states. A folder with an unsafe or reserved name is skipped.
 - Wait at most 120 seconds for the model.
+- Add the Mac app: a main window with Start, the current file, the counts, the new folders, the files that need attention, and a banner for each stop cause.
+- Add Settings: create, rename, enable, disable, link and remove profiles; choose folders with the folder picker or by drag and drop; choose the Ollama model.
+- Save folders found in an archive root, and new categories, in the settings.
+- Refuse HTTP redirects from Ollama, so no request leaves the computer.

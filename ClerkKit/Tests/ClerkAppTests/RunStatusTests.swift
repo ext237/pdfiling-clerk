@@ -100,5 +100,8 @@ import Testing
         #expect(RunStatus.bannerText(for: .modelNotAvailable(modelName: "qwen3:8b"))
             == "qwen3:8b is not available. Check that it runs, then turn Start on.")
         #expect(RunStatus.bannerText(for: .diskFull) == "The disk is full. Free some space, then turn Start on.")
+        // Milestone 1 review: a profile with no model gets a banner that says what to do.
+        #expect(RunStatus.bannerText(for: .modelNotAvailable(modelName: ""))
+            == "No model is chosen for this profile. Choose a model in Settings, then turn Start on.")
     }
 }
