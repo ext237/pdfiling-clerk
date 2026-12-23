@@ -94,7 +94,7 @@ import Testing
         _ = await model.addProfile(name: "Work", ingest: try folders.folder("W/In"), archive: try folders.folder("W/Ar"))
         _ = await model.addProfile(name: "Shop", ingest: try folders.folder("S/In"), archive: try folders.folder("S/Ar"))
         let ids = model.profiles.map(\.profileID)
-        #expect(ids.count == 3)
+        try #require(ids.count == 3)
 
         await model.setLink(ids[1], to: ids[0])
         #expect(model.profiles[1].linkedProfileID == ids[0])

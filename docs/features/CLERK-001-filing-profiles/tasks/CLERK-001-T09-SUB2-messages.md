@@ -1,6 +1,6 @@
 # CLERK-001-T09-SUB2: Settings messages and link choices
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-001-T09](CLERK-001-T09-profile-settings.md)
 **Files:** `ClerkKit/Sources/ClerkApp/SettingsModel.swift`
 **Tests:** `eachErrorHasAMessage`

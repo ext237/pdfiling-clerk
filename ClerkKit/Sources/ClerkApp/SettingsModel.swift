@@ -69,11 +69,38 @@ public final class SettingsModel {
 
     /// The profiles that `id` may link to: the other profiles that have no link. CLERK-001-R12.
     public func linkChoices(for id: UUID) -> [Profile] {
-        []
+        profiles.filter { $0.profileID != id && $0.linkedProfileID == nil }
     }
 
     /// The text that the app shows for `error`.
     public static func message(for error: SettingsStoreError) -> String {
-        ""
+        switch error {
+        case .missingFields(let fields):
+            let fieldNames = fields.map { field in
+                switch field {
+                case .name:
+                    return "a name"
+                case .ingestFolder:
+                    return "an ingest folder"
+                case .archiveRoot:
+                    return "an archive root"
+                }
+            }
+            return "Choose " + fieldNames.joined(separator: ", ") + "."
+        case .invalidName(let nameError):
+            return nameError.message
+        case .profileNotFound:
+            return "The profile no longer exists."
+        case .writeFailed(let path):
+            return "The settings cannot be saved in \(path)."
+        case .readFailed(let path):
+            return "The settings cannot be read from \(path)."
+        case .folderBookmarkFailed:
+            return "PDFiling Clerk cannot use that folder. Choose it again."
+        case .linkRefused:
+            return "That link is not allowed."
+        case .folderLayoutBlocked(let blocks):
+            return blocks.map(\.message).joined(separator: " ")
+        }
     }
 }
