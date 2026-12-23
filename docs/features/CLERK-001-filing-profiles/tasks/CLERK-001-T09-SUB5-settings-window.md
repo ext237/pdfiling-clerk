@@ -1,6 +1,6 @@
 # CLERK-001-T09-SUB5: Settings window
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-001-T09](CLERK-001-T09-profile-settings.md)
 **Files:** `ClerkKit/Sources/ClerkApp/SettingsView.swift`
 **Tests:** `removeAsksAndSaysTheFilesStay`, `aFolderThatNeedsAccessSaysSo`, `theSettingsWindowBuildsItsBody`
