@@ -193,6 +193,7 @@ None.
 | Date | Change | Reason |
 | --- | --- | --- |
 | 2026-12-19 | First version. | New feature. |
+| 2026-12-23 | The text of CLERK-003-R25 is replaced by CLERK-013-R03. | New feature CLERK-013. |
 | 2026-12-19 | The feature keeps 24 requirements. | The three modes share one result format, one validation, and one failure path. |
 | 2026-12-19 | Clarity check fixes. Changed the Digest, the Data section, R03, R08, R14, R20, and R21. Added R25 to R32. The feature keeps 32 requirements. | Clarity check. |
 | 2026-12-20 | Necessity review. Retired CLERK-003-R15, R16, R22, R29, R30, and R32. Added CLERK-003-R33. The feature keeps 27 active requirements. | Adopted framework rules. The retry count, the rate-limit wait, and the name-list overflow were author defaults, so the developer chooses them. A rate limit that does not end is a model that is not available (CLERK-003-R20). The Data section already makes names unique, ignoring case (R29). R33 keeps the owner rule for an invalid result. Owner approval: pending. |
