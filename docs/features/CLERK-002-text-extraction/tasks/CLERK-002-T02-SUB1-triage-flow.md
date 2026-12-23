@@ -1,6 +1,6 @@
 # CLERK-002-T02-SUB1: Triage flow, OCR limit, and page rendering
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-002-T02](CLERK-002-T02-page-triage-and-ocr.md)
 **Files:** `ClerkKit/Sources/ClerkText/PageTriage.swift`
 **Tests:** `ocrLimitIsCheckedBeforeAnyOcr`, `noTextAfterOcrIsUnreadable`
