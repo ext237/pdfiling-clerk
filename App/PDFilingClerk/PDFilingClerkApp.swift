@@ -9,7 +9,7 @@ struct PDFilingClerkApp: App {
 
     var body: some Scene {
         Window("PDFiling Clerk", id: "main") {
-            MainWindow(model: model)
+            MainWindow(model: model, settings: settingsModel)
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
                     AppLaunch.appWillClose()
                 }
@@ -17,5 +17,6 @@ struct PDFilingClerkApp: App {
         Settings {
             SettingsView(model: settingsModel)
         }
+        .windowResizability(.contentSize)
     }
 }

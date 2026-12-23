@@ -17,9 +17,16 @@ public struct CountRow: Equatable, Sendable {
 public struct MainWindow: View {
     /// The model of the window.
     public let model: AppModel
+    /// The saved profiles. Start needs at least one.
+    public let settings: SettingsModel
 
-    public init(model: AppModel) {
+    public init(model: AppModel, settings: SettingsModel) {
         self.model = model
+        self.settings = settings
+    }
+
+    private var noProfiles: Bool {
+        settings.profiles.isEmpty
     }
 
     public var body: some View {
@@ -33,7 +40,8 @@ public struct MainWindow: View {
             Section {
                 Toggle("Start", isOn: Binding(get: { model.isOn }, set: { model.setStart($0) }))
                     .toggleStyle(.switch)
-                    .disabled(model.isPausing)
+                    .disabled(model.isPausing || (noProfiles && !model.isOn))
+                    .help(noProfiles ? "Please create a profile in Settings first." : "")
 
                 if model.isPausing {
                     Text("Pausing after the current file.")
@@ -42,6 +50,12 @@ public struct MainWindow: View {
 
                 if let currentLine = Self.currentLine(model.status) {
                     Text(currentLine)
+                } else if model.isOn {
+                    Text("Watching the ingest folders for new PDFs.")
+                        .foregroundStyle(.secondary)
+                } else if noProfiles {
+                    Text("Please create a profile in Settings first.")
+                        .foregroundStyle(.secondary)
                 } else {
                     Text("Not filing.")
                         .foregroundStyle(.secondary)
@@ -66,6 +80,17 @@ public struct MainWindow: View {
             }
         }
         .formStyle(.grouped)
+        .toolbar {
+            ToolbarItem {
+                SettingsLink {
+                    Label("Settings", systemImage: "gearshape")
+                }
+                .help("Settings")
+            }
+        }
+        .task {
+            await settings.load()
+        }
         .frame(minWidth: 480, minHeight: 420)
     }
 
@@ -94,11 +119,21 @@ public struct MainWindow: View {
 #if DEBUG
 #Preview("Main window, filing") {
     let model = AppModel(engine: PreviewRunEngine())
-    return MainWindow(model: model)
-        .task { model.setStart(true) }
+    return SampleSettings(profiles: ["Home"]) { settings in
+        MainWindow(model: model, settings: settings)
+            .task { model.setStart(true) }
+    }
 }
 
 #Preview("Main window, off") {
-    MainWindow(model: AppModel(engine: PreviewRunEngine()))
+    SampleSettings(profiles: ["Home"]) { settings in
+        MainWindow(model: AppModel(engine: PreviewRunEngine()), settings: settings)
+    }
+}
+
+#Preview("Main window, no profiles") {
+    SampleSettings(profiles: []) { settings in
+        MainWindow(model: AppModel(engine: PreviewRunEngine()), settings: settings)
+    }
 }
 #endif

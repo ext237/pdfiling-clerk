@@ -9,6 +9,8 @@ import Foundation
 public final class LiveRunEngine: RunEngine, @unchecked Sendable {
     /// The App Group container.
     public let containerURL: URL
+    /// True when a run keeps watching the ingest folders after the queue is empty, as the Start switch does.
+    public let watch: Bool
     private let lock = NSLock()
     private var session = FolderAccessSession()
     private var setup = RunSetup(profiles: [], ollamaAddresses: [:], needFolderAccess: [])
@@ -16,8 +18,9 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
     private var keptInPlace = 0
 
     /// Makes the engine for the container at `containerURL`.
-    public init(containerURL: URL) {
+    public init(containerURL: URL, watch: Bool = true) {
         self.containerURL = containerURL
+        self.watch = watch
     }
 
     /// Reads the saved profiles, opens their folders, adds the found folders, and counts the queue.
@@ -68,7 +71,7 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
         
         let container = containerURL
         lock.withLock { keptInPlace = 0 }
-        let cause = await made.run(profiles: current.profiles, onEvent: { [weak self] event in
+        let cause = await made.run(profiles: current.profiles, watch: watch, onEvent: { [weak self] event in
             switch event {
             case .newCategory(let name, let profileName):
                 // CLERK-007-R11: the new category is saved at once, so Settings and the next run see it.

@@ -40,7 +40,8 @@ import Testing
 
     @Test func theWindowBuildsItsBody() {
         let engine = FakeRunEngine(plan: RunPlan(waiting: 0, banner: nil), events: [], cause: .finished)
-        let window = MainWindow(model: AppModel(engine: engine))
+        let settings = SettingsModel(containerURL: FileManager.default.temporaryDirectory) { _ in [] }
+        let window = MainWindow(model: AppModel(engine: engine), settings: settings)
 
         _ = window.body
     }

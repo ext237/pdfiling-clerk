@@ -51,7 +51,7 @@ import Testing
     @Test func noSavedProfileGivesAnEmptyPlanAndNoProfileEnabled() async throws {
         let folders = try Folders()
         defer { folders.remove() }
-        let engine = LiveRunEngine(containerURL: folders.container)
+        let engine = LiveRunEngine(containerURL: folders.container, watch: false)
 
         let plan = await engine.prepare()
         let cause = await engine.run(onEvent: { _ in })
@@ -76,7 +76,7 @@ import Testing
         let folders = try Folders()
         defer { folders.remove() }
         try await folders.saveProfile()
-        let engine = LiveRunEngine(containerURL: folders.container)
+        let engine = LiveRunEngine(containerURL: folders.container, watch: false)
 
         _ = await engine.prepare()
         let cause = await engine.run(onEvent: { _ in })

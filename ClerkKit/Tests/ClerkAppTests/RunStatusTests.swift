@@ -60,6 +60,18 @@ import Testing
         #expect(status.attentionFiles.isEmpty)
     }
 
+    @Test func idleClearsTheCurrentFileAndTheWaitingCount() {
+        var status = RunStatus()
+        status.start(waiting: 1)
+        status.apply(.processing(fileName: "a.pdf", profileName: "Home"))
+
+        status.apply(.idle)
+
+        #expect(status.currentFile == nil)
+        #expect(status.currentProfile == nil)
+        #expect(status.waiting == 0)
+    }
+
     @Test func startClearsTheLastRunAndItsBanner() {
         var status = RunStatus()
         status.start(waiting: 1)

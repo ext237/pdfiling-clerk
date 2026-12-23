@@ -1,4 +1,5 @@
 import ClerkModel
+import AppKit
 import ClerkStorage
 import SwiftUI
 import UniformTypeIdentifiers
@@ -72,7 +73,20 @@ public struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(minWidth: 520, minHeight: 440)
+        // The window takes the height of its content (see the Settings scene's window resizability).
+        .scrollDisabled(true)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(minWidth: 520)
+        .safeAreaInset(edge: .bottom) {
+            HStack {
+                Spacer()
+                Button("Done") {
+                    NSApplication.shared.keyWindow?.close()
+                }
+                .keyboardShortcut(.cancelAction)
+            }
+            .padding([.horizontal, .bottom])
+        }
         .onChange(of: model.profiles.map(\.profileID), initial: true) { _, ids in
             // Keep a profile selected: the first one, when the selected one is gone.
             if selection == nil || !ids.contains(where: { $0 == selection }) {
@@ -164,27 +178,8 @@ public struct SettingsView: View {
 
         Section("Model") {
             HStack {
-                Text("Use the same settings as")
-                Picker("Use the same settings as", selection: Binding(
-                get: { profile.linkedProfileID },
-                set: { value in
-                    Task {
-                        await model.setLink(profile.profileID, to: value)
-                    }
-                }
-            )) {
-                Text("None").tag(UUID?.none)
-                ForEach(model.linkChoices(for: profile.profileID), id: \.profileID) { other in
-                    Text(other.name).tag(UUID?.some(other.profileID))
-                }
-                }
-                .labelsHidden()
-                .frame(maxWidth: .infinity)
-            }
-
-            HStack {
-                Text("Model")
-                Picker("Model", selection: Binding(
+                Text("Available Models")
+                Picker("Available Models", selection: Binding(
                     get: { profile.ownSettings.ollamaModel },
                     set: { value in
                         Task {
@@ -207,6 +202,25 @@ public struct SettingsView: View {
                 }
             }
             .disabled(profile.linkedProfileID != nil)
+
+            HStack {
+                Text("Use the same settings as")
+                Picker("Use the same settings as", selection: Binding(
+                    get: { profile.linkedProfileID },
+                    set: { value in
+                        Task {
+                            await model.setLink(profile.profileID, to: value)
+                        }
+                    }
+                )) {
+                    Text("None").tag(UUID?.none)
+                    ForEach(model.linkChoices(for: profile.profileID), id: \.profileID) { other in
+                        Text(other.name).tag(UUID?.some(other.profileID))
+                    }
+                }
+                .labelsHidden()
+                .frame(maxWidth: .infinity)
+            }
         }
     }
 
