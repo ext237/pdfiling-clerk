@@ -113,14 +113,19 @@ public struct FoldersView: View {
             }
             ForEach(folders, id: \.id) { folder in
                 HStack {
-                    Toggle(folder.name, isOn: Binding(
+                    Toggle(isOn: Binding(
                         get: { folder.checked },
                         set: { value in
                             Task { await model.setFolderChecked(profileID, folder.id, value) }
                         }
-                    ))
+                    )) {
+                        Text(folder.name)
+                            .strikethrough(!folder.checked)
+                            .foregroundStyle(folder.checked ? .primary : .secondary)
+                    }
                     .toggleStyle(.checkbox)
-                    .help("Only checked folders are used for new PDFs.")
+                    .help(folder.checked ? "New PDFs can go here. Uncheck to stop using this folder." : "Not used for new PDFs. Check to use it again.")
+                    .accessibilityValue(folder.checked ? "In use" : "Not used for new PDFs")
 
                     Spacer()
 
@@ -144,7 +149,7 @@ public struct FoldersView: View {
         } header: {
             Text("Folders")
         } footer: {
-            Text("New PDFs go only to checked folders. Folders you add, rename, or delete in Finder show up here.")
+            Text("Unchecked folders stay in your archive, but new PDFs are not filed in them. Folders you add, rename, or delete in Finder show up here.")
                 .foregroundStyle(.secondary)
         }
     }
@@ -152,7 +157,9 @@ public struct FoldersView: View {
     private func addRow(_ profileID: UUID) -> some View {
         Section {
             HStack {
-                TextField("New folder name", text: $newName)
+                TextField("New folder name", text: $newName, prompt: Text("New folder name"))
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
                     .onSubmit { add(profileID) }
                 Button("Add") { add(profileID) }
                     .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
