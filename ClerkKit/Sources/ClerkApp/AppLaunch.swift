@@ -23,6 +23,12 @@ public enum AppLaunch {
         return AppModel(engine: LiveRunEngine(containerURL: container))
     }
 
+    /// Makes the model of the Settings window.
+    @MainActor
+    public static func makeSettingsModel() -> SettingsModel {
+        SettingsModel(containerURL: containerURL())
+    }
+
     /// Records that the app is closed.
     public static func appWillClose() {
         try? SharedState(containerURL: containerURL()).appClosed()
