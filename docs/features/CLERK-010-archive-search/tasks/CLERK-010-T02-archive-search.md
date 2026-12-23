@@ -1,6 +1,6 @@
 # CLERK-010-T02: Archive search
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-010](../CLERK-010-FEATURE.md)
 **Covers:** CLERK-010-R02, CLERK-010-R03, CLERK-010-R09, CLERK-010-R10
 **Files:** `ClerkKit/Sources/ClerkIndex/ArchiveSearch.swift`
