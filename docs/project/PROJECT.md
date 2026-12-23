@@ -152,6 +152,7 @@ Milestone 3 holds the archive index with the duplicate check (CLERK-005), the Fi
 **Milestone 3 to-do:**
 
 - **Second read before needs-review.** When a PDF is headed for needs-review (for example, "The document has no date"), read the first 2 and last 2 pages again with text recognition, also pages that already have embedded text, so handwriting such as a handwritten date is found. Add that text to the sample and ask the model once more. Only when the second answer still fails does the PDF go to needs-review. Every other PDF gets one model call, as now. Owner, 2026-12-23.
+- **Sorting cases to retest with learned rules.** These are test cases, not text for the model instructions, which stay generic. A pet's vet bill goes to "Medical and Dental". A credit union account statement goes to "Credit Cards"; the owner expects the bank or credit union folder. Owner, 2026-12-23.
 
 ## Assumptions
 

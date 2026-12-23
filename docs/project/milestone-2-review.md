@@ -40,3 +40,4 @@
 - The run lock probe takes the lock for an instant. A run that starts in that instant reports "another run is filing" once.
 - A linked profile's archive root is not mirrored; it uses the list of its source.
 - A pet's vet bill still goes to "Medical and Dental". Sorting will be revisited with learned rules (milestone 3).
+- A credit union account statement goes to "Credit Cards" instead of the bank folder. The statement never says "bank". The owner expects a bank or credit union folder. Revisit with learned rules (milestone 3), without naming document types in the model instructions.
