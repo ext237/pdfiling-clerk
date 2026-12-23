@@ -53,26 +53,44 @@ public final class FilingLogModel {
 
     /// Loads the profiles and the first page.
     public func reload() {
-        fatalError("Not built yet.")
+        profiles = loadProfiles()
+        loadFirstPage()
     }
 
     /// Sets the search and loads the first page.
     public func setSearch(_ text: String) {
-        fatalError("Not built yet.")
+        search = text
+        loadFirstPage()
     }
 
     /// Sets the profile filter and loads the first page.
     public func setProfile(_ id: UUID?) {
-        fatalError("Not built yet.")
+        profileID = id
+        loadFirstPage()
     }
 
     /// Loads the next page when `entry` is the last loaded entry and an older page may follow.
     public func entryAppeared(_ entry: HistoryEntry) {
-        fatalError("Not built yet.")
+        guard hasMore, let lastEntry = entries.last, entry.entryID == lastEntry.entryID else {
+            return
+        }
+        
+        let page = fetch(before: entry.entryID)
+        entries.append(contentsOf: page)
+        hasMore = page.count == Self.pageSize
     }
 
     /// Shows the PDF of `entry` in Finder, or sets `message` to `missingMessage`.
     public func showInFinder(_ entry: HistoryEntry) {
-        fatalError("Not built yet.")
+        message = reveal(entry) ? nil : Self.missingMessage
+    }
+    
+    private func loadFirstPage() {
+        entries = fetch(before: nil)
+        hasMore = entries.count == Self.pageSize
+    }
+    
+    private func fetch(before: Int64?) -> [HistoryEntry] {
+        (try? history?.page(profileID: profileID, search: search, before: before, limit: Self.pageSize)) ?? []
     }
 }

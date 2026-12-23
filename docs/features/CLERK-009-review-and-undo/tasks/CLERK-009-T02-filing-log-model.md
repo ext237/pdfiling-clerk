@@ -1,6 +1,6 @@
 # CLERK-009-T02: Filing Log model
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-009](../CLERK-009-FEATURE.md)
 **Covers:** CLERK-009-R32, CLERK-009-R33, CLERK-009-R34, CLERK-009-R35
 **Files:** `ClerkKit/Sources/ClerkApp/FilingLogModel.swift`
