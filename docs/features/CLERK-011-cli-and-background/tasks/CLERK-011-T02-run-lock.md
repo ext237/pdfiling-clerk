@@ -1,6 +1,6 @@
 # CLERK-011-T02: Run lock
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-011](../CLERK-011-FEATURE.md)
 **Covers:** CLERK-011-R16, CLERK-011-R17, CLERK-011-R30
 **Files:** `ClerkKit/Sources/ClerkStorage/RunLock.swift`
