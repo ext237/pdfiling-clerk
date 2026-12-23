@@ -58,6 +58,7 @@ import Testing
             #"{"category":"Banks"}"#,
             Self.goodAnswer.replacingOccurrences(of: "bank documents", with: "../outside"),
             Self.goodAnswer.replacingOccurrences(of: "bank documents", with: "Water"),
+            Self.goodAnswer.replacingOccurrences(of: "bank documents", with: "Gas"),
             Self.goodAnswer.replacingOccurrences(of: "\"day\"", with: "\"week\""),
         ]
         for answer in answers {
