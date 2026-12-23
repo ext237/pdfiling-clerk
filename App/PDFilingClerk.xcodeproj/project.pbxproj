@@ -231,6 +231,7 @@
 /* Begin XCSwiftPackageProductDependency section */
 		A10000000000000000000011 /* ClerkApp */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000012 /* XCLocalSwiftPackageReference "../ClerkKit" */;
 			productName = ClerkApp;
 		};
 /* End XCSwiftPackageProductDependency section */
