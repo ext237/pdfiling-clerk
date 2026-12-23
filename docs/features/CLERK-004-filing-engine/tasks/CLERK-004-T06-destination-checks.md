@@ -1,6 +1,6 @@
 # CLERK-004-T06: Destination checks
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-004](../CLERK-004-FEATURE.md)
 **Covers:** CLERK-004-R17, CLERK-004-R18, CLERK-004-R33, CLERK-004-S01, CLERK-004-S03 (destination part)
 **Files:** `ClerkKit/Sources/ClerkEngine/DestinationCheck.swift`
