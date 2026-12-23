@@ -108,3 +108,11 @@ public struct NewProfileSheet: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("New profile") {
+    SampleSettings(profiles: []) { model in
+        NewProfileSheet(model: model) {}
+    }
+}
+#endif

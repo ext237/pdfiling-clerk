@@ -203,3 +203,11 @@ public struct SettingsView: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("Settings") {
+    SampleSettings(profiles: ["Home", "Work"]) { model in
+        SettingsView(model: model)
+    }
+}
+#endif

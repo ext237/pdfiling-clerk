@@ -114,3 +114,15 @@ public struct MainWindow: View {
         return "Filing \(file) for \(profile)"
     }
 }
+
+#if DEBUG
+#Preview("Main window, filing") {
+    let model = AppModel(engine: PreviewRunEngine())
+    return MainWindow(model: model)
+        .task { model.setStart(true) }
+}
+
+#Preview("Main window, off") {
+    MainWindow(model: AppModel(engine: PreviewRunEngine()))
+}
+#endif
