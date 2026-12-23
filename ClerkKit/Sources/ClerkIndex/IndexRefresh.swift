@@ -20,6 +20,36 @@ public struct RefreshSummary: Equatable, Sendable {
     }
 }
 
+/// One PDF in a category folder, as a refresh finds it.
+public struct DiskFile: Equatable, Sendable {
+    /// The path below the archive root, such as `Banks/a.pdf`.
+    public let path: String
+    /// The file.
+    public let url: URL
+    /// The size in bytes.
+    public let size: Int64
+    /// The modification date, in seconds since 1970.
+    public let modified: Double
+
+    /// Makes a disk file.
+    public init(path: String, url: URL, size: Int64, modified: Double) {
+        self.path = path
+        self.url = url
+        self.size = size
+        self.modified = modified
+    }
+
+    /// Reads the size and the modification date of `url`, or nil when they cannot be read.
+    public static func read(path: String, url: URL) -> DiskFile? {
+        guard let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
+              let size = values.fileSize,
+              let modified = values.contentModificationDate?.timeIntervalSince1970 else {
+            return nil
+        }
+        return DiskFile(path: path, url: url, size: Int64(size), modified: modified)
+    }
+}
+
 /// Brings the entries of one archive up to date with the PDFs on disk. CLERK-005-R02, R03, R04, R05, R22, R23, R24.
 public enum IndexRefresh {
     /// The folder names that are never category folders.

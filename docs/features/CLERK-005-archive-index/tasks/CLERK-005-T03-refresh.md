@@ -1,6 +1,6 @@
 # CLERK-005-T03: Refresh
 
-**Status:** Ready
+**Status:** Split
 **Feature:** [CLERK-005](../CLERK-005-FEATURE.md)
 **Covers:** CLERK-005-R02, CLERK-005-R04, CLERK-005-R05, CLERK-005-R22, CLERK-005-R23, CLERK-005-R24
 **Files:** `ClerkKit/Sources/ClerkIndex/IndexRefresh.swift`

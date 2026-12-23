@@ -26,7 +26,7 @@ A PDF whose SHA-256 matches a verified entry of its own profile is a duplicate o
    - Else the file changed: upsert the entry with `currentFingerprint = onDisk`, `byteSize` from `.fileSizeKey`, and `modifiedAt` from `.contentModificationDateKey` (`timeIntervalSince1970`); call `try index.setPageTexts(nil, profileID: profileID, path: entry.archivePath)`; go on.
 2. Return nil.
 
-The lint fails on a force unwrap (`!`) and on a name shorter than 3 characters, such as `i`.
+The lint fails on a force unwrap (`!`), on a name shorter than 3 characters, on a tuple with more than 2 members, and on a function longer than 100 lines. Run the tests often: `run_tests` also prints the lint errors.
 
 ## Done when
 
