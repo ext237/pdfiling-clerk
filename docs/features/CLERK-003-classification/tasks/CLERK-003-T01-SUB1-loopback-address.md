@@ -1,6 +1,6 @@
 # CLERK-003-T01-SUB1: Loopback address check
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-003-T01](CLERK-003-T01-offline-mode-and-model-settings.md)
 **Files:** `ClerkKit/Sources/ClerkClassify/OllamaAddress.swift`
 **Tests:** `acceptsLoopbackAddresses`, `refusesOtherAddresses`
