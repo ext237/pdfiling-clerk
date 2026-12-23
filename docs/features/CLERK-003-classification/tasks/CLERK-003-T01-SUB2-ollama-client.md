@@ -1,6 +1,6 @@
 # CLERK-003-T01-SUB2: Ollama client
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-003-T01](CLERK-003-T01-offline-mode-and-model-settings.md)
 **Files:** `ClerkKit/Sources/ClerkClassify/OllamaClient.swift`
 **Tests:** `installedModelsAreListedByName`, `checkConnectionTestsTheSelectedModel`, `missingModelAndStoppedOllamaGiveReasons`
