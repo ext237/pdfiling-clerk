@@ -39,12 +39,11 @@ public enum ClassificationRequest {
         null when the text gives no issuer.
         - document_type: the kind of document, such as Statement or Invoice. Use a known document type when one fits. \
         null when the text gives no type.
-        - category: the folder for the document. First name the subject of the document in two or three words, \
-        such as bank statement, school event, pet care, or car insurance. \
-        Use a listed category only when its name is about that same subject, for the same kind of thing: \
-        care for an animal is not care for a person, and a word such as Other or Misc in a name \
-        does not make it fit other subjects. When no listed category is about the subject, give a new short, \
-        generic category name for the subject, such as School or Pets, with no numbers, amounts, or personal names.
+        - category: the folder for the document. First decide what the document is about. \
+        Use a listed category only when its name clearly describes that subject. A broad word in a name, \
+        such as Other or Misc, does not make it fit a different subject. When no listed category clearly \
+        describes the subject, give a new short, generic category name for that subject, \
+        with no numbers, amounts, or personal names.
         - filing_reason: one sentence that says why the document goes to the category.
         - tags: up to 10 short tags.
         """
