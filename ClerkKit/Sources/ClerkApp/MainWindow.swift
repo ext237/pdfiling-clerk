@@ -50,6 +50,7 @@ public struct MainWindow: View {
                         Text("Loading the model into memory. The first file takes a few extra seconds.")
                             .foregroundStyle(.secondary)
                     }
+                    .accessibilityElement(children: .combine)
                 }
 
                 if model.isRestarting {
@@ -106,6 +107,12 @@ public struct MainWindow: View {
         }
         .task {
             await settings.load()
+        }
+        .onChange(of: model.status.banner) { _, banner in
+            // A banner means Start turned off. VoiceOver users hear it, as sighted users see it.
+            if let banner {
+                AccessibilityNotification.Announcement(banner).post()
+            }
         }
         .onChange(of: settings.profiles) {
             // A run reads the settings when it starts, so a change restarts a run that is on.

@@ -44,6 +44,7 @@ public struct SettingsView: View {
                             Image(systemName: "plus")
                         }
                         .accessibilityLabel("Add profile")
+                        .help("Add a profile")
 
                         Button {
                             removing = selected
@@ -51,6 +52,7 @@ public struct SettingsView: View {
                             Image(systemName: "minus")
                         }
                         .accessibilityLabel("Remove profile")
+                        .help("Remove the selected profile")
                         .disabled(selected == nil)
                     }
                     .fixedSize()

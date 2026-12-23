@@ -89,7 +89,13 @@ public enum FolderActions {
                     let tempName = ".clerk-rename-" + UUID().uuidString
                     let tempPath = root.appendingPathComponent(tempName)
                     try FileManager.default.moveItem(at: oldPath, to: tempPath)
-                    try FileManager.default.moveItem(at: tempPath, to: newPath)
+                    do {
+                        try FileManager.default.moveItem(at: tempPath, to: newPath)
+                    } catch {
+                        // Do not leave the folder under its hidden temporary name.
+                        try? FileManager.default.moveItem(at: tempPath, to: oldPath)
+                        throw error
+                    }
                 } else {
                     try FileManager.default.moveItem(at: oldPath, to: newPath)
                 }
