@@ -3,7 +3,7 @@
 **Status:** Ready
 **Feature:** [CLERK-004](../CLERK-004-FEATURE.md)
 **Covers:** CLERK-004-R01, CLERK-004-R02, CLERK-004-R05, CLERK-004-R06, CLERK-004-R08, CLERK-004-R10, CLERK-004-R11, CLERK-004-R37, CLERK-004-S02
-**Subtasks:** [SUB1](CLERK-004-T02-SUB1-walk-one-profile.md) (walk one profile), [SUB2](CLERK-004-T02-SUB2-queue.md) (queue)
+**Subtasks:** [SUB1](CLERK-004-T02-SUB1-walk-one-profile.md) (walk one profile), [SUB2](CLERK-004-T02-SUB2-queue.md) (replaced by [SUB3](CLERK-004-T02-SUB3-deepest-entries.md) and [SUB4](CLERK-004-T02-SUB4-ready-pdfs.md))
 
 ## Goal
 

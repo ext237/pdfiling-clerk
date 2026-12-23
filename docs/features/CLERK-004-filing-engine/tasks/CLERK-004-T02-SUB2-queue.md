@@ -1,6 +1,6 @@
 # CLERK-004-T02-SUB2: Queue
 
-**Status:** Ready
+**Status:** Replaced by SUB3, SUB4. The spec named a helper `key` that SUB1 had nested in `files`; the coder searched for it until its call limit.
 **Parent:** [CLERK-004-T02](CLERK-004-T02-intake-scan-and-queue.md)
 **Files:** `ClerkKit/Sources/ClerkEngine/IntakeScan.swift`
 **Tests:** `queueIsOldestFirstAndSkipsArchivesAndWaitingFiles`, `pdfInTwoProfilesGoesToTheDeepestIngestFolder`
