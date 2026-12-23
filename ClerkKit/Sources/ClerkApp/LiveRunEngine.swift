@@ -1,5 +1,6 @@
 import ClerkClassify
 import ClerkEngine
+import ClerkIndex
 import ClerkModel
 import ClerkStorage
 import ClerkText
@@ -56,7 +57,10 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
         
         let addresses = current.ollamaAddresses
         guard let fallback = OllamaAddress.check("http://localhost:11434") else { return .noProfileEnabled }
-        
+        // CLERK-005-R01: the archive index in the container. Without it, PDFs are filed with no duplicate check.
+        let index = try? ArchiveIndex(url: containerURL.appendingPathComponent(ArchiveIndex.fileName))
+        let textFill = index.map { IndexTextFill(index: $0) }
+
         let made = ProcessingController(containerURL: containerURL, holder: "app", pipelineFor: { profile, log in
             let client = OllamaClient(address: addresses[profile.scan.profileID] ?? fallback)
             let modelClient = OllamaModelClient(client: client, model: profile.modelName)
@@ -65,7 +69,9 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
             return FilingPipeline(
                 preparation: TextPreparation(),
                 classifier: classifier,
-                log: log
+                log: log,
+                index: index,
+                profileID: profile.scan.profileID
             )
         })
         
@@ -91,7 +97,13 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
                 archiveRoot: profile.scan.archiveRoot, categories: owner.ownSettings.categories,
                 profileID: profile.scan.profileID).categories
         }
-        let cause = await made.run(profiles: current.profiles, watch: watch, refreshCategories: refresh, onEvent: { [weak self] event in
+        // CLERK-005-R25: when no PDF waits, read the text of archived PDFs that have none, one at a time.
+        let idleWork: @Sendable ([RunProfile]) async -> Bool = { profiles in
+            await textFill?.fillOne(profiles: profiles) ?? false
+        }
+        let cause = await made.run(
+            profiles: current.profiles, watch: watch, refreshCategories: refresh, idleWork: idleWork,
+            onEvent: { [weak self] event in
             switch event {
             case .newCategory(let name, let profileName):
                 // CLERK-007-R11: the new category is saved at once, so Settings and the next run see it.

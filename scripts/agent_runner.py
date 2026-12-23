@@ -224,6 +224,9 @@ def call_tool(name, args, allowed_writes):
             results, failures = test_results(args.get("filter", ""))
             failed = [n for n, ok in results.items() if not ok]
             summary = f"{len(results) - len(failed)} passed, {len(failed)} failed."
+            _, lint_errors, _ = lint(sorted(allowed_writes))
+            if lint_errors:
+                summary += "\nLint errors (the task fails until they are fixed):\n" + "\n".join(lint_errors[:20])
             return summary + ("\n" + "\n".join(failures[:40]) if failures else "")
         if name == "git_diff":
             _, diff = run(["git", "diff", "HEAD"], cwd=ROOT)

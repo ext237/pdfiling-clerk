@@ -1,3 +1,4 @@
+import ClerkIndex
 import ClerkModel
 import Foundation
 
@@ -29,6 +30,12 @@ public struct MovePlan: Sendable {
     public let reason: String
     /// The provider and the model, for a filing by a model.
     public let providerAndModel: String?
+    /// The path of the archived PDF that this PDF duplicates, for the result record.
+    public let duplicateOf: String?
+    /// The search tags to merge into the keywords of the staged copy.
+    public let tags: [String]
+    /// The app data for the staged copy. Nil writes no tags, as for a PDF bound for a reserved folder. CLERK-005-R13.
+    public let appData: ClerkAppData?
 
     /// Makes a plan.
     public init(
@@ -38,7 +45,10 @@ public struct MovePlan: Sendable {
         folder: URL,
         outcome: FilingOutcome,
         reason: String,
-        providerAndModel: String?
+        providerAndModel: String?,
+        duplicateOf: String? = nil,
+        tags: [String] = [],
+        appData: ClerkAppData? = nil
     ) {
         self.operationID = operationID
         self.source = source
@@ -47,6 +57,9 @@ public struct MovePlan: Sendable {
         self.outcome = outcome
         self.reason = reason
         self.providerAndModel = providerAndModel
+        self.duplicateOf = duplicateOf
+        self.tags = tags
+        self.appData = appData
     }
 }
 
@@ -75,9 +88,11 @@ public struct StagedMove: Sendable {
         try write(record(plan, type: .intent, plannedDestination: plan.folder.appendingPathComponent(first).path))
         let staged = plan.folder.appendingPathComponent(Self.stagedName(plan.operationID))
         var folderCreated = false
+        var tagsWritten: Bool?
         do {
-            let published = try publishVerified(plan, staged: staged, name: name, folderCreated: &folderCreated)
-            try finish(plan, published: published, folderCreated: folderCreated)
+            let published = try publishVerified(
+                plan, staged: staged, name: name, folderCreated: &folderCreated, tagsWritten: &tagsWritten)
+            try finish(plan, published: published, folderCreated: folderCreated, tagsWritten: tagsWritten)
             return published
         } catch let error as StagedMoveError {
             // The log failed, or the source changed: the steps already did what they must.
@@ -140,7 +155,8 @@ public struct StagedMove: Sendable {
         _ plan: MovePlan,
         staged: URL,
         name: (Int) -> String?,
-        folderCreated: inout Bool
+        folderCreated: inout Bool,
+        tagsWritten: inout Bool?
     ) throws -> URL {
         // Step 1: Create folder if needed
         if !FileManager.default.fileExists(atPath: plan.folder.path) {
@@ -161,9 +177,23 @@ public struct StagedMove: Sendable {
             throw StepFailure(reason: "The staged copy did not verify.")
         }
 
+        // CLERK-005-R11 to R16: the tags and the app data go into the staged copy. A PDF that cannot take
+        // them keeps its original bytes, and `tags_written` is false.
+        var stagedFingerprint = plan.sourceFingerprint
+        if let appData = plan.appData {
+            let written = PDFTagWriter.write(tags: plan.tags, appData: appData, to: staged)
+            tagsWritten = written
+            if written {
+                guard let tagged = FileSteps.sha256(of: staged) else {
+                    throw StepFailure(reason: "The staged copy did not verify.")
+                }
+                stagedFingerprint = tagged
+            }
+        }
+
         // Step 4: Write the staged record
         var stagedRecord = record(plan, type: .staged)
-        stagedRecord.stagedFingerprint = plan.sourceFingerprint
+        stagedRecord.stagedFingerprint = stagedFingerprint
         try write(stagedRecord)
 
         // Step 5: Publish the file
@@ -171,7 +201,7 @@ public struct StagedMove: Sendable {
 
         // Step 6: Verify the published copy
         guard let publishedFingerprint = FileSteps.sha256(of: published),
-              publishedFingerprint == plan.sourceFingerprint
+              publishedFingerprint == stagedFingerprint
         else {
             throw StepFailure(reason: "The published copy did not verify.")
         }
@@ -184,7 +214,7 @@ public struct StagedMove: Sendable {
     }
 
     /// Steps 9 to 11: the source check, the removal of the source, and the `result` record.
-    private func finish(_ plan: MovePlan, published: URL, folderCreated: Bool) throws {
+    private func finish(_ plan: MovePlan, published: URL, folderCreated: Bool, tagsWritten: Bool?) throws {
         // Step 1: Check if source changed
         if FileSteps.sha256(of: plan.source) != plan.sourceFingerprint {
             var changed = record(plan, type: .result)
@@ -205,6 +235,8 @@ public struct StagedMove: Sendable {
         done.reason = plan.reason
         done.folderCreated = folderCreated
         done.providerAndModel = plan.providerAndModel
+        done.duplicateOf = plan.duplicateOf
+        done.tagsWritten = tagsWritten
         try write(done)
     }
 }
