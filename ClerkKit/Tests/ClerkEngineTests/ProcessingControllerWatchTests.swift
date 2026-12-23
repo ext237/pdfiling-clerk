@@ -79,4 +79,31 @@ import Testing
         let filed = try FileManager.default.contentsOfDirectory(atPath: archive.appendingPathComponent("Banks").path)
         #expect(filed == ["2021-03-31 - Citizens Bank - Statement.pdf"])
     }
+
+    @Test func aPauseAskedBeforeTheRunStartsStopsIt() async throws {
+        let folder = try EngineTestFolder()
+        defer { folder.remove() }
+        let container = folder.url.appendingPathComponent("Container")
+        let ingest = folder.url.appendingPathComponent("In")
+        for url in [container, ingest] {
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        }
+        let id = UUID()
+        let profile = RunProfile(
+            name: "Home", modelName: "qwen3:8b",
+            scan: ScanProfile(profileID: id, ingestFolder: ingest, archiveRoot: ingest),
+            pipeline: PipelineProfile(
+                ingestFolder: ingest, archiveRoot: ingest, categories: [], otherProfileFolders: [],
+                ocrPageLimit: 25, firstPages: 3))
+        let controller = ProcessingController(containerURL: container, holder: "app") { _, log in
+            FilingPipeline(
+                preparation: TextPreparation(triage: PageTriage(recognizer: FixedRecognizer())),
+                classifier: Classifier(client: FixedModel(text: Self.answer, error: nil)), log: log)
+        }
+
+        await controller.requestPause()
+        let cause = await controller.run(profiles: [profile], watch: true) { _ in }
+
+        #expect(cause == .paused)
+    }
 }

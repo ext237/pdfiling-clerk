@@ -43,6 +43,11 @@ public struct MainWindow: View {
                     .disabled(model.isPausing || (noProfiles && !model.isOn))
                     .help(noProfiles ? "Please create a profile in Settings first." : "")
 
+                if model.isRestarting {
+                    Text("Applying the new settings after the current file.")
+                        .foregroundStyle(.secondary)
+                }
+
                 if model.isPausing {
                     Text("Pausing after the current file.")
                         .foregroundStyle(.secondary)
@@ -90,6 +95,10 @@ public struct MainWindow: View {
         }
         .task {
             await settings.load()
+        }
+        .onChange(of: settings.profiles) {
+            // A run reads the settings when it starts, so a change restarts a run that is on.
+            model.settingsChanged()
         }
         .frame(minWidth: 480, minHeight: 420)
     }
