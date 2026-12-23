@@ -1,6 +1,6 @@
 # CLERK-005-T03-SUB1: PDFs on disk
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-005](../CLERK-005-FEATURE.md)
 **Parent:** [CLERK-005-T03](CLERK-005-T03-refresh.md)
 **Covers:** CLERK-005-R02

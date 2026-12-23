@@ -70,6 +70,84 @@ public enum IndexRefresh {
     /// The PDFs in the category folders of `archiveRoot`: the path below the root, such as `Banks/a.pdf`, and its URL.
     /// Returns nil when the archive root is not a readable folder.
     public static func pdfsOnDisk(archiveRoot: URL, skipping: [URL] = []) -> [String: URL]? {
-        nil
+        // Helper function to normalize URLs
+        func normalized(_ url: URL) -> String {
+            url.standardizedFileURL.resolvingSymlinksInPath().path
+        }
+        
+        // Helper function to check if a URL is skipped
+        func isSkipped(_ url: URL, _ skipped: [String]) -> Bool {
+            let path = normalized(url)
+            for value in skipped {
+                if path == value || path.hasPrefix(value + "/") {
+                    return true
+                }
+            }
+            return false
+        }
+        
+        // Helper function to find PDFs in a folder
+        func pdfs(in folder: URL, skipped: [String]) -> [String: URL] {
+            var result = [String: URL]()
+            
+            guard let enumerator = FileManager.default.enumerator(atPath: folder.path) else {
+                return result
+            }
+            
+            while let relative = enumerator.nextObject() as? String {
+                let url = folder.appendingPathComponent(relative)
+                
+                // Check if it's a folder
+                var isFolder: ObjCBool = false
+                FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder)
+                let isFolderValue = isFolder.boolValue
+                
+                // Skip hidden files/directories
+                let components = relative.split(separator: "/")
+                if components.contains(where: { $0.hasPrefix(".") }) {
+                    if isFolderValue {
+                        enumerator.skipDescendants()
+                    }
+                    continue
+                }
+                
+                // Check if skipped
+                if isSkipped(url, skipped) {
+                    if isFolderValue {
+                        enumerator.skipDescendants()
+                    }
+                    continue
+                }
+                
+                // Process PDF files
+                if !isFolderValue && (relative as NSString).pathExtension.lowercased() == "pdf" {
+                    let key = folder.lastPathComponent + "/" + relative
+                    result[key] = url
+                }
+            }
+            
+            return result
+        }
+        
+        let skipped = skipping.map(normalized)
+        
+        guard let items = try? FileManager.default.contentsOfDirectory(at: archiveRoot, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) else { return nil }
+        
+        var allPDFs = [String: URL]()
+        
+        for item in items {
+            // Check if it's a directory
+            guard let isDirectory = (try? item.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory,
+                  isDirectory,
+                  !reservedFolderNames.contains(item.lastPathComponent),
+                  !isSkipped(item, skipped) else {
+                continue
+            }
+            
+            let folderPDFs = pdfs(in: item, skipped: skipped)
+            allPDFs.merge(folderPDFs) { (_, new) in new }
+        }
+        
+        return allPDFs.isEmpty ? nil : allPDFs
     }
 }
