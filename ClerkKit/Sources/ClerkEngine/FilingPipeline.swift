@@ -1,4 +1,5 @@
 import ClerkClassify
+import ClerkIndex
 import ClerkModel
 import ClerkText
 import Foundation
@@ -64,13 +65,26 @@ public struct FilingPipeline: Sendable {
     public let log: FilingLog
     /// The time zone of dates.
     public let timeZone: TimeZone
+    /// The archive index, or nil to file with no index and no duplicate check.
+    public let index: ArchiveIndex?
+    /// The profile of the index entries.
+    public let profileID: UUID?
 
     /// Makes a pipeline.
-    public init(preparation: TextPreparation, classifier: Classifier, log: FilingLog, timeZone: TimeZone = .current) {
+    public init(
+        preparation: TextPreparation,
+        classifier: Classifier,
+        log: FilingLog,
+        timeZone: TimeZone = .current,
+        index: ArchiveIndex? = nil,
+        profileID: UUID? = nil
+    ) {
         self.preparation = preparation
         self.classifier = classifier
         self.log = log
         self.timeZone = timeZone
+        self.index = index
+        self.profileID = profileID
     }
 
     /// Processes the PDF at `pdf` for `profile`, and returns where it went.
@@ -79,6 +93,11 @@ public struct FilingPipeline: Sendable {
         // Step 1: Get fingerprint
         guard let fingerprint = FileSteps.sha256(of: pdf) else {
             throw StagedMoveError.fileStep(reason: "The PDF cannot be read.")
+        }
+
+        // CLERK-005-R03, CLERK-004-R12: refresh the index, then the duplicate check, before OCR or a model request.
+        if let match = findDuplicate(of: pdf, fingerprint: fingerprint, profile: profile) {
+            return try moveDuplicate(pdf, fingerprint: fingerprint, of: match, profile: profile)
         }
 
         // Step 2: Prepare text
@@ -144,6 +163,19 @@ public struct FilingPipeline: Sendable {
             }
         }
 
+        // CLERK-005-R11, R13: a PDF filed in a category folder gets its tags and the app data.
+        var tags: [String] = []
+        var appData: ClerkAppData?
+        if case .category(let category) = decision.place,
+           let size = (try? pdf.resourceValues(forKeys: [.fileSizeKey]))?.fileSize {
+            if case .classified(let result, _) = classification {
+                tags = result.tags
+            }
+            appData = ClerkAppData(
+                originalFingerprint: fingerprint, originalByteSize: Int64(size),
+                filingData: filingData(source: pdf, filedName: nil, category: category, classification: classification))
+        }
+
         let movePlan = MovePlan(
             operationID: UUID(),
             source: pdf,
@@ -151,15 +183,110 @@ public struct FilingPipeline: Sendable {
             folder: folder,
             outcome: decision.outcome,
             reason: decision.reason,
-            providerAndModel: providerAndModel
+            providerAndModel: providerAndModel,
+            tags: tags,
+            appData: appData
         )
 
         let destination = try StagedMove(log: log).move(movePlan, name: { suffix in
             return determineName(for: decision, classification: classification, pdf: pdf, suffix: suffix)
         })
 
+        // CLERK-005-R06: a filed PDF is in the index at once.
+        if case .category(let category) = decision.place {
+            addToIndex(destination, fingerprint: fingerprint, source: pdf, category: category,
+                       prepared: prepared, classification: classification, profile: profile)
+        }
+
         // Step 9: Return result
         return PipelineResult(destination: destination, decision: decision, newCategory: newCategory)
+    }
+
+    /// Refreshes the index of the archive, and returns the archived PDF that `pdf` duplicates, or nil.
+    /// With no index, or when the index fails, there is no duplicate. CLERK-005-R03, R17.
+    private func findDuplicate(of pdf: URL, fingerprint: String, profile: PipelineProfile) -> IndexEntry? {
+        guard let index, let profileID else {
+            return nil
+        }
+        _ = try? IndexRefresh.refresh(
+            index, profileID: profileID, archiveRoot: profile.archiveRoot, skipping: [profile.ingestFolder])
+        guard let size = (try? pdf.resourceValues(forKeys: [.fileSizeKey]))?.fileSize else {
+            return nil
+        }
+        return try? DuplicateCheck.match(
+            fingerprint: fingerprint, byteSize: Int64(size), profileID: profileID,
+            archiveRoot: profile.archiveRoot, in: index)
+    }
+
+    /// Moves `pdf` to `Possible Duplicates` with its own name, and names the match in the log. CLERK-004-R13.
+    private func moveDuplicate(_ pdf: URL, fingerprint: String, of match: IndexEntry, profile: PipelineProfile) throws -> PipelineResult {
+        let decision = FilingDecision(
+            place: .reserved(FilingRoute.duplicatesFolder), outcome: .possibleDuplicate,
+            reason: "The same PDF is already in the archive.")
+        let plan = MovePlan(
+            operationID: UUID(), source: pdf, sourceFingerprint: fingerprint,
+            folder: profile.ingestFolder.appendingPathComponent(FilingRoute.duplicatesFolder),
+            outcome: decision.outcome, reason: decision.reason, providerAndModel: nil,
+            duplicateOf: profile.archiveRoot.appendingPathComponent(match.archivePath).path)
+        let destination = try StagedMove(log: log).move(plan, name: { suffix in
+            determineName(for: decision, classification: nil, pdf: pdf, suffix: suffix)
+        })
+        return PipelineResult(destination: destination, decision: decision, newCategory: nil)
+    }
+
+    /// Adds the filed PDF at `destination` to the index, with its filing data and page text.
+    /// A failure leaves the index as it was; the next refresh adds the PDF. CLERK-005-R06.
+    private func addToIndex(
+        _ destination: URL,
+        fingerprint: String,
+        source: URL,
+        category: String,
+        prepared: TextPreparationResult,
+        classification: ClassificationOutcome?,
+        profile: PipelineProfile
+    ) {
+        guard let index, let profileID else {
+            return
+        }
+        let root = profile.archiveRoot.standardizedFileURL.path
+        let path = destination.standardizedFileURL.path
+        guard path.hasPrefix(root + "/") else {
+            return
+        }
+        let values = try? destination.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+        let facts = PDFFacts.read(destination)
+        let entry = IndexEntry(
+            profileID: profileID, archivePath: String(path.dropFirst(root.count + 1)),
+            byteSize: Int64(values?.fileSize ?? 0),
+            modifiedAt: values?.contentModificationDate?.timeIntervalSince1970 ?? 0,
+            currentFingerprint: PDFFacts.sha256(of: destination) ?? fingerprint,
+            originalFingerprint: facts.appData?.originalFingerprint, originalByteSize: facts.appData?.originalByteSize,
+            pageCount: facts.pageCount, keywords: facts.keywords, tagsWritten: facts.appData != nil,
+            filingData: filingData(
+                source: source, filedName: destination.lastPathComponent, category: category,
+                classification: classification))
+        try? index.upsert(entry)
+        if case .textReady(let pages, _) = prepared {
+            try? index.setPageTexts(pages.map { $0.text ?? "" }, profileID: profileID, path: entry.archivePath)
+        }
+    }
+
+    /// The filing data of a filed PDF.
+    private func filingData(source: URL, filedName: String?, category: String, classification: ClassificationOutcome?) -> FilingData {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "yyyy-MM-dd"
+        var data = FilingData(
+            originalFilename: source.lastPathComponent, filedFilename: filedName,
+            category: category, dateFiled: formatter.string(from: Date()))
+        if case .classified(let result, _) = classification {
+            data.entity = result.entity
+            data.documentType = result.documentType
+            data.documentDate = result.documentDate
+            data.datePrecision = result.datePrecision.rawValue
+        }
+        return data
     }
 
     /// Helper to determine folder and name based on the filing decision

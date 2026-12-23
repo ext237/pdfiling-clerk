@@ -96,10 +96,12 @@ public actor ProcessingController {
 
     /// Runs the profiles until the queue is empty, or, when `watch` is true, until a pause or an error.
     /// `refreshCategories` gives the current categories of a profile before each PDF, or nil to keep them. CLERK-007-R34.
+    /// `idleWork` runs when no PDF waits, one small job at a time, and returns false when it has nothing to do. CLERK-005-R25.
     public func run(
         profiles: [RunProfile],
         watch: Bool = false,
         refreshCategories: (@Sendable (RunProfile) async -> [FilingCategory]?)? = nil,
+        idleWork: (@Sendable ([RunProfile]) async -> Bool)? = nil,
         onEvent: @Sendable (RunEvent) -> Void
     ) async -> StopCause {
         // A pause asked before the run began is kept; the next run starts clear.
@@ -140,12 +142,15 @@ public actor ProcessingController {
             guard let next = queue.first,
                   let index = current.firstIndex(where: { $0.scan.profileID == next.profileID }),
                   let log = logs[next.profileID] else {
-                guard watch else {
-                    return .finished
-                }
-                if !idle {
+                if watch, !idle {
                     idle = true
                     onEvent(.idle)
+                }
+                if let idleWork, await idleWork(current) {
+                    continue
+                }
+                guard watch else {
+                    return .finished
                 }
                 try? await Task.sleep(for: Self.watchInterval)
                 continue

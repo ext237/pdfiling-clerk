@@ -15,3 +15,7 @@
 - Start stays on and watches the ingest folders until it is turned off. Opening Settings turns Start off.
 - Start loads the model before the first PDF and shows it; Start off and quitting release the model.
 - The model writes the document type and the reason before it picks the folder, and unchecked folders are named as unavailable.
+- Add the archive index: each PDF in the category folders of each archive, also PDFs put there in Finder, in a database in the app's container. It follows moved, changed and deleted PDFs, and rebuilds itself from the PDFs when the database is lost.
+- A PDF that is already in the archive of its profile goes to `Possible Duplicates`, before any text reading or model request. The log names the archived match.
+- Write the model's tags into the keywords of each filed PDF, with the app's filing data. Signed and locked PDFs, and PDFs that do not take the change, are filed unchanged.
+- When no PDF waits, read the text of archived PDFs that have none, one at a time, for search.
