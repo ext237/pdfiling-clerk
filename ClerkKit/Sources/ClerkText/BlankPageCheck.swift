@@ -8,6 +8,10 @@ enum BlankPageCheck {
     /// Returns true when the page has no visible content.
     static func isBlank(_ page: PDFPage) -> Bool {
         let box = page.bounds(for: .mediaBox)
+        // A damaged PDF can have an empty or invalid page box. Such a page is not blank: it goes to OCR.
+        guard box.width.isFinite, box.height.isFinite, box.width > 0, box.height > 0 else {
+            return false
+        }
         let scale = 500 / max(box.width, box.height)
         let width = max(1, Int((box.width * scale).rounded()))
         let height = max(1, Int((box.height * scale).rounded()))

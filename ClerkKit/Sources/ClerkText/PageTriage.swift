@@ -102,25 +102,18 @@ public struct PageTriage: Sendable {
                 // Only process pages that need OCR (have .none textSource)
                 if pageText.textSource == .none {
                     let pageNumber = pageText.pageNumber
-                    // Skip OCR when the page or its image is missing
-                    guard let page = document.page(at: pageNumber - 1), let image = render(page) else {
-                        continue
-                    }
-
-                    do {
-                        // Perform OCR
-                        let ocrText = try recognizer.recognizeText(in: image)
-
-                        // Check if the text has meaningful content (not just whitespace or newlines)
-                        if ocrText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            resultPages[index] = PageText(pageNumber: pageNumber, text: nil, textSource: .none)
-                        } else {
-                            resultPages[index] = PageText(pageNumber: pageNumber, text: ocrText, textSource: .ocr)
+                    // Render and OCR the page in its own pool, so each page image is freed before the next.
+                    // A missing page, a page with no image, or a failed OCR gives no text.
+                    let ocrText: String? = autoreleasepool {
+                        guard let page = document.page(at: pageNumber - 1), let image = render(page) else {
+                            return nil
                         }
-                    } catch {
-                        // If OCR fails, treat as no text
-                        resultPages[index] = PageText(pageNumber: pageNumber, text: nil, textSource: .none)
+                        return try? recognizer.recognizeText(in: image)
                     }
+                    let trimmed = ocrText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    resultPages[index] = trimmed.isEmpty
+                        ? PageText(pageNumber: pageNumber, text: nil, textSource: .none)
+                        : PageText(pageNumber: pageNumber, text: ocrText, textSource: .ocr)
                 }
             }
 
@@ -145,6 +138,10 @@ public struct PageTriage: Sendable {
 
     private static func render(_ page: PDFPage) -> CGImage? {
         let box = page.bounds(for: .mediaBox)
+        // A damaged PDF can have an empty or invalid page box: there is nothing to render.
+        guard box.width.isFinite, box.height.isFinite, box.width > 0, box.height > 0 else {
+            return nil
+        }
         let scale = 2000 / max(box.width, box.height)
         let width = Int((box.width * scale).rounded())
         let height = Int((box.height * scale).rounded())
