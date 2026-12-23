@@ -1,6 +1,7 @@
 # CLERK-012-T01: Settings backup file
 
-**Status:** Ready
+**Status:** Split
+**Subtasks:** [SUB1](CLERK-012-T01-SUB1-make-and-restore.md), [SUB2](CLERK-012-T01-SUB2-read-and-check.md)
 **Feature:** [CLERK-012](../CLERK-012-FEATURE.md)
 **Covers:** CLERK-012-R03, CLERK-012-R04, CLERK-012-R05, CLERK-012-R06, CLERK-012-R07, CLERK-012-R08, CLERK-012-R11, CLERK-012-R12
 **Files:** `ClerkKit/Sources/ClerkStorage/SettingsBackup.swift`
