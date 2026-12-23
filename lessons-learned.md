@@ -7,6 +7,7 @@ What worked, and what did not, when the developer framework was replaced by a su
 - Before: 4 tasks marked Done had only stubs. The process produced logs and handoffs, but little working code.
 - After: 9 tasks went from stub or nothing to working, tested and merged in one day (CLERK-001-T04, T05; CLERK-002-T02, T06; CLERK-003-T01; CLERK-004-T01; CLERK-007-T02; with CLERK-003-T02 and CLERK-004 in progress).
 - The local coder spent about 2 minutes on each subtask: 32 minutes for the first 14. The bottleneck is now writing specs, not coding.
+- By the end of the day: all engine tasks of milestone 1 Done and merged (PRs #4 to #11), 110 tests, 0 lint errors. Left for milestone 1: the two app screens.
 
 ## Process
 
@@ -50,3 +51,16 @@ What worked, and what did not, when the developer framework was replaced by a su
 25. **The feature review finds what passing tests miss.** In the CLERK-004 review, the coder had written the spec's `components` helper for case-free path comparison but never used it; it compared URLs directly, which can fail on letter case or a trailing slash. The pipeline also threw when the archive root was missing, where the spec said `try?`, and it made up a filename the spec never asked for. All tests passed. The supervisor's own spec put the "file exists" check before the folder rules, so an existing file could get past them. Each of these took a few lines to fix during the review.
 26. **Check most tasks against the code before writing a spec.** Of the next 4 milestone tasks, 3 were already built by earlier tasks, and one needed only a timeout of 120 in place of 300. A short "built by other tasks" file, with the tests that cover each requirement, took minutes. 4 coder runs would have taken an hour.
 27. **The runner reads the Tests line as test names.** A spec listed the test file path there. The coder's code passed all 4 tests, but the runner looked for a test named after the path and reported FAIL. Use the same task format each time, or have the runner refuse a Tests value it cannot find before the coder starts.
+
+## For the original framework
+
+What kept the framework from finishing the project, and what would fix it. Each point comes from this run.
+
+28. **Plan a hand-testable path early.** The task maps put every screen last, so after a day of working engine code the owner still had nothing to try. Plan a thin vertical slice first: one folder pair, one Start button, one PDF filed. Fill in the features behind it.
+29. **Re-check the plan against the code before each batch.** Task maps written days earlier listed 4 open tasks; 3 were already built by other tasks. A framework step that maps each requirement to the code and test that cover it, before any task is scheduled, saves whole runs.
+30. **Find facts on the machine before asking the owner.** The plan needed an Apple Team ID and waited on the owner for it. Xcode already had it in its settings (`defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier`). Ask the owner only what the machine cannot answer.
+31. **Check how-to steps against the installed tools.** Steps for the owner named Xcode's "Settings → Accounts"; Xcode 27 calls it "Apple Accounts". Check the installed version (`xcodebuild -version`) before writing steps for a person, and say when a step is not confirmed.
+32. **Put code the checks cannot reach where they can.** The runner builds and tests the Swift package only, so app screens in the Xcode project would get no checks. The fix: screens and their view models live in a package library (`ClerkApp`), and the Xcode project is a thin shell with the entitlements. One check loop then covers everything.
+33. **Requirements must fit the data the code has.** The banner table asks for "The disk of [folder] is full", but the engine's stop cause carries no folder. A framework review step should check each placeholder in a requirement against a field the design provides.
+34. **Keep one task-file format, checked by a script.** The runner reads the **Files:** and **Tests:** lines. A spec in a slightly different format made a correct result look like a failure. Validate the format when the spec is written, not after the coder runs.
+35. **Decide build mechanics without the owner, but record them.** The App Group ID, the bundle ID and the Xcode project layout were chosen by the supervisor and written down in the task file. The owner's time goes to product behavior and to trying the app.
