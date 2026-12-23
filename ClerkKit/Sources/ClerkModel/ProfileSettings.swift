@@ -124,6 +124,8 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
     public var watchInBackground: Bool
     /// The filing categories of the profile.
     public var categories: [FilingCategory]
+    /// True after the app made the starter folders of the archive root, or found that it had its own. CLERK-007-R31.
+    public var foldersMade: Bool?
 
     /// Makes profile settings.
     public init(
@@ -170,5 +172,6 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
         case ollamaModel = "ollama_model"
         case watchInBackground = "watch_in_background"
         case categories
+        case foldersMade = "folders_made"
     }
 }

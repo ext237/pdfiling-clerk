@@ -11,3 +11,5 @@
 - Add Settings: create, rename, enable, disable, link and remove profiles; choose folders with the folder picker or by drag and drop; choose the Ollama model.
 - Save folders found in an archive root, and new categories, in the settings.
 - Refuse HTTP redirects from Ollama, so no request leaves the computer.
+- Add the Folders page in Settings: check, add, rename and remove folder names. The list mirrors the folders of the archive root, also changes made in Finder, and a running Start sees them before each PDF.
+- Start stays on and watches the ingest folders until it is turned off. Opening Settings turns Start off.

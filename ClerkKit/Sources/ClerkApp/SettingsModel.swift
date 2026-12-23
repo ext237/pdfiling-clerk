@@ -1,4 +1,5 @@
 import ClerkClassify
+import ClerkEngine
 import ClerkModel
 import ClerkStorage
 import Foundation
@@ -9,14 +10,14 @@ import Observation
 @Observable
 public final class SettingsModel {
     /// The saved profiles, in the order of the file.
-    public private(set) var profiles: [Profile] = []
+    public internal(set) var profiles: [Profile] = []
     /// The models installed in Ollama for the selected profile, sorted.
     public private(set) var installedModels: [String] = []
     /// The message of the last action that failed, or nil.
     public var errorMessage: String?
 
-    private let store: SettingsStore
-    private let containerURL: URL
+    let store: SettingsStore
+    let containerURL: URL
     private let bookmarks = FolderBookmarks()
     private let listModels: @Sendable (URL) async -> [String]
 
@@ -35,13 +36,15 @@ public final class SettingsModel {
     /// Runs `action`, then reads the saved profiles. Sets `errorMessage`. Returns true when the action passed.
     /// A `FolderBookmarkError` is reported as `folderBookmarkFailed`.
     @discardableResult
-    private func perform(_ action: () async throws -> Void) async -> Bool {
+    func perform(_ action: () async throws -> Void) async -> Bool {
         do {
             try await action()
             profiles = await store.profiles
             errorMessage = nil
             return true
         } catch let error as SettingsStoreError {
+            errorMessage = Self.message(for: error)
+        } catch let error as FolderActionError {
             errorMessage = Self.message(for: error)
         } catch let error as FolderBookmarkError {
             errorMessage = Self.message(for: .folderBookmarkFailed(error))

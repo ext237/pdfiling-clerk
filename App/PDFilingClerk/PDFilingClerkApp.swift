@@ -15,7 +15,7 @@ struct PDFilingClerkApp: App {
                 }
         }
         Settings {
-            SettingsView(model: settingsModel)
+            SettingsRoot(model: settingsModel)
                 // Opening Settings turns Start off; the user turns it on again after the changes.
                 .onAppear { model.setStart(false) }
         }

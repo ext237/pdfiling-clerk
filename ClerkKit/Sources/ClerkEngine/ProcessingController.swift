@@ -95,7 +95,13 @@ public actor ProcessingController {
     public static let watchInterval: Duration = .seconds(1)
 
     /// Runs the profiles until the queue is empty, or, when `watch` is true, until a pause or an error.
-    public func run(profiles: [RunProfile], watch: Bool = false, onEvent: @Sendable (RunEvent) -> Void) async -> StopCause {
+    /// `refreshCategories` gives the current categories of a profile before each PDF, or nil to keep them. CLERK-007-R34.
+    public func run(
+        profiles: [RunProfile],
+        watch: Bool = false,
+        refreshCategories: (@Sendable (RunProfile) async -> [FilingCategory]?)? = nil,
+        onEvent: @Sendable (RunEvent) -> Void
+    ) async -> StopCause {
         // A pause asked before the run began is kept; the next run starts clear.
         defer { pauseRequested = false }
         guard !profiles.isEmpty else {
@@ -145,6 +151,9 @@ public actor ProcessingController {
                 continue
             }
             idle = false
+            if let refreshCategories, let categories = await refreshCategories(current[index]) {
+                current[index] = Self.replacing(categories: categories, in: current[index])
+            }
             if let cause = await processOne(
                 next.url, profileAt: index, in: &current, log: log, skipped: &skipped, onEvent: onEvent) {
                 return cause
@@ -195,6 +204,14 @@ public actor ProcessingController {
     }
 
     /// Returns `profile` with `name` added to its categories, checked, as a category from the model.
+    private static func replacing(categories: [FilingCategory], in profile: RunProfile) -> RunProfile {
+        let old = profile.pipeline
+        let pipeline = PipelineProfile(
+            ingestFolder: old.ingestFolder, archiveRoot: old.archiveRoot, categories: categories,
+            otherProfileFolders: old.otherProfileFolders, ocrPageLimit: old.ocrPageLimit, firstPages: old.firstPages)
+        return RunProfile(name: profile.name, modelName: profile.modelName, scan: profile.scan, pipeline: pipeline)
+    }
+
     private static func adding(_ name: String, to profile: RunProfile) -> RunProfile {
         let category = FilingCategory(
             id: UUID(), profileID: profile.scan.profileID, name: name, checked: true, removed: false, source: .model)

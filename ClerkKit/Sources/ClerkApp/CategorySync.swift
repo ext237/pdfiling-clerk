@@ -3,12 +3,14 @@ import ClerkModel
 import ClerkStorage
 import Foundation
 
-/// Saves the category folders of the archive roots in the settings, so Settings and the next run see them.
-/// CLERK-007-R11, R19, R20.
+/// Keeps the folder names in the settings equal to the folders of the archive roots, so Settings and the next run see them.
+/// CLERK-007-R11, R19, R30, R31.
 public enum CategorySync {
 
-    /// Adds each new top-level folder of each archive root as a checked category, and saves it.
-    /// A linked profile uses the categories of its source, so only profiles with no link are scanned.
+    /// Makes each profile's list match the top-level folders of its archive root, and saves it when it changed.
+    /// The first look at an archive root makes the starter folders when it has none. A linked profile uses
+    /// the list of its source, so only profiles with no link are looked at. An archive root that is not there
+    /// (an unplugged disk) changes nothing.
     public static func saveFoundFolders(containerURL: URL) async {
         let store = SettingsStore(containerURL: containerURL)
         guard (try? await store.load()) != nil else {
@@ -17,16 +19,19 @@ public enum CategorySync {
         let session = FolderAccessSession()
         defer { session.close() }
         for profile in await store.profiles where profile.linkedProfileID == nil {
-            guard let archive = session.open(profile.archiveRoot) else {
-                continue
-            }
-            let found = CategoryScan.scan(
-                archiveRoot: archive, categories: profile.ownSettings.categories, profileID: profile.profileID)
-            guard found.categories != profile.ownSettings.categories else {
+            guard let archive = session.open(profile.archiveRoot), isFolder(archive) else {
                 continue
             }
             var settings = profile.ownSettings
-            settings.categories = found.categories
+            if settings.foldersMade != true {
+                _ = try? FolderMirror.makeStarterFolders(for: settings.categories, in: archive)
+                settings.foldersMade = true
+            }
+            settings.categories = FolderMirror.merge(
+                folderNames: FolderMirror.folderNames(in: archive), stored: settings.categories, profileID: profile.profileID)
+            guard settings != profile.ownSettings else {
+                continue
+            }
             _ = try? await store.updateOwnSettings(profileID: profile.profileID, to: settings)
         }
     }
@@ -50,5 +55,10 @@ public enum CategorySync {
         settings.categories.append(FilingCategory(
             id: UUID(), profileID: owner.profileID, name: name, checked: true, removed: false, source: .model))
         _ = try? await store.updateOwnSettings(profileID: owner.profileID, to: settings)
+    }
+
+    private static func isFolder(_ url: URL) -> Bool {
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue
     }
 }
