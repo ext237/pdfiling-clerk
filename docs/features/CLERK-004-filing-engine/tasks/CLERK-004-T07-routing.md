@@ -1,6 +1,6 @@
 # CLERK-004-T07: Routing
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-004](../CLERK-004-FEATURE.md)
 **Covers:** CLERK-004-R13, CLERK-004-R14 (the place)
 **Subtasks:** this file (the decision, Done), then [SUB2](CLERK-004-T07-SUB2-process-one-pdf.md) (process one PDF)

@@ -1,6 +1,6 @@
 # CLERK-004-T07-SUB2: Process one PDF
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-004-T07](CLERK-004-T07-routing.md)
 **Files:** `ClerkKit/Sources/ClerkEngine/FilingPipeline.swift`
 **Tests:** `validPdfIsFiledInItsExistingCategoryFolder`, `newCategoryIsCreatedAndReported`, `problemsGoToReservedFoldersAndKeepTheirName`, `modelFailureLeavesThePdfInPlace`

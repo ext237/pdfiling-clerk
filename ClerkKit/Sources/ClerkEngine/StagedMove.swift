@@ -147,39 +147,39 @@ public struct StagedMove {
             try FileManager.default.createDirectory(at: plan.folder, withIntermediateDirectories: false)
             folderCreated = true
         }
-        
+
         // Step 2: Copy source to staged location
         try FileManager.default.copyItem(at: plan.source, to: staged)
-        
+
         // Step 3: Verify the staged copy
-        guard let stagedFingerprint = FileSteps.sha256(of: staged),
-              let stagedPageCount = FileSteps.pageCount(of: staged),
-              let sourcePageCount = FileSteps.pageCount(of: plan.source),
-              stagedFingerprint == plan.sourceFingerprint,
-              stagedPageCount == sourcePageCount
+        // A damaged or locked PDF (bound for a reserved folder) does not open: then the
+        // fingerprint alone verifies the copy. A PDF that opens must keep its page count.
+        let sourcePageCount = FileSteps.pageCount(of: plan.source)
+        guard FileSteps.sha256(of: staged) == plan.sourceFingerprint,
+              sourcePageCount == nil || FileSteps.pageCount(of: staged) == sourcePageCount
         else {
             throw StepFailure(reason: "The staged copy did not verify.")
         }
-        
+
         // Step 4: Write the staged record
         var stagedRecord = record(plan, type: .staged)
         stagedRecord.stagedFingerprint = plan.sourceFingerprint
         try write(stagedRecord)
-        
+
         // Step 5: Publish the file
         let published = try FileSteps.publish(staged, in: plan.folder, name: name)
-        
+
         // Step 6: Verify the published copy
         guard let publishedFingerprint = FileSteps.sha256(of: published),
               publishedFingerprint == plan.sourceFingerprint
         else {
             throw StepFailure(reason: "The published copy did not verify.")
         }
-        
+
         // Step 7: Sync to disk
         try FileSteps.syncToDisk(published)
         try FileSteps.syncToDisk(plan.folder)
-        
+
         return published
     }
 
@@ -194,10 +194,10 @@ public struct StagedMove {
             try write(changed)
             throw StagedMoveError.sourceChanged
         }
-        
+
         // Step 2: Remove the source file
         try FileManager.default.removeItem(at: plan.source)
-        
+
         // Step 3: Write the result record
         var done = record(plan, type: .result)
         done.finalDestination = published.path
