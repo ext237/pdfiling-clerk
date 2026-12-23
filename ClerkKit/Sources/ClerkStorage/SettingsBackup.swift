@@ -89,12 +89,31 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
 
     /// The backup of `profiles`, in their order, with `watchInBackground` off.
     public static func make(from profiles: [Profile], now: Date) -> SettingsBackup {
-        fatalError("Not built yet.")
+        let backupProfiles = profiles.map { profile in
+            var settings = profile.ownSettings
+            settings.watchInBackground = false
+            
+            return BackupProfile(
+                profileID: profile.profileID,
+                name: profile.name,
+                ingestFolderPath: profile.ingestFolderPath,
+                archiveRootPath: profile.archiveRootPath,
+                enabled: profile.enabled,
+                linkedProfileID: profile.linkedProfileID,
+                settings: settings
+            )
+        }
+        
+        return SettingsBackup(formatVersion: currentFormat, exportedAt: now, profiles: backupProfiles)
     }
 
     /// The JSON of the backup: sorted keys, pretty printed, dates in ISO 8601.
     public func encoded() throws -> Data {
-        fatalError("Not built yet.")
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        
+        return try encoder.encode(self)
     }
 
     /// Reads and checks a backup. Throws the first problem found.
@@ -104,6 +123,23 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
 
     /// The profiles to save after a restore: no bookmarks, each folder `needsFolderAccess`, watching off.
     public func restoredProfiles() -> [Profile] {
-        fatalError("Not built yet.")
+        return self.profiles.map { backupProfile in
+            var settings = backupProfile.settings
+            settings.watchInBackground = false
+            
+            return Profile(
+                profileID: backupProfile.profileID,
+                name: backupProfile.name,
+                ingestFolder: Data(),
+                ingestFolderPath: backupProfile.ingestFolderPath,
+                ingestAccess: .needsFolderAccess,
+                archiveRoot: Data(),
+                archiveRootPath: backupProfile.archiveRootPath,
+                archiveAccess: .needsFolderAccess,
+                enabled: backupProfile.enabled,
+                linkedProfileID: backupProfile.linkedProfileID,
+                ownSettings: settings
+            )
+        }
     }
 }

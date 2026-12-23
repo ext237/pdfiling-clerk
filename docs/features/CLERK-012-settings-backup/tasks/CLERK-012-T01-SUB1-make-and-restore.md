@@ -1,6 +1,6 @@
 # CLERK-012-T01-SUB1: Make, write and restore a backup
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-012-T01](CLERK-012-T01-backup-file.md)
 **Files:** `ClerkKit/Sources/ClerkStorage/SettingsBackup.swift`
 **Tests:** `aBackupHoldsTheProfilesWithNoBookmarkAndWatchingOff`
