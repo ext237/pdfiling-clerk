@@ -1,10 +1,10 @@
 # CLERK-007-T05: Found folders
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-007](../CLERK-007-FEATURE.md)
 **Covers:** CLERK-007-R19, CLERK-007-R20, CLERK-007-R26
 **Files:** `ClerkKit/Sources/ClerkEngine/CategoryScan.swift`
-**Tests:** `ClerkKit/Tests/ClerkEngineTests/CategoryScanTests.swift` (all 4 tests)
+**Tests:** `newFoldersBecomeCheckedFoundCategories`, `aScanKeepsTheStateOfEachCategory`, `unsafeReservedHiddenAndLinkedFoldersAreNotAdded`, `aMissingArchiveRootChangesNothing`
 
 ## Goal
 
