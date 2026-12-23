@@ -1,0 +1,43 @@
+# Lessons learned: getting tasks done
+
+What worked, and what did not, when the developer framework was replaced by a supervisor (Claude) and local coders (qwen3-coder:30b) on 2026-12-22. Use it to improve the framework. The rules that came out of it are in [docs/project/supervising-code-agents.md](docs/project/supervising-code-agents.md).
+
+## Results so far
+
+- Before: 4 tasks marked Done had only stubs. The process produced logs and handoffs, but little working code.
+- After: 9 tasks went from stub or nothing to working, tested and merged in one day (CLERK-001-T04, T05; CLERK-002-T02, T06; CLERK-003-T01; CLERK-004-T01; CLERK-007-T02; with CLERK-003-T02 and CLERK-004 in progress).
+- The local coder spent about 2 minutes on each subtask: 32 minutes for the first 14. The bottleneck is now writing specs, not coding.
+
+## Process
+
+1. **Process overhead stops work.** Handoffs, agent logs, stage gates and checkers cost more than they caught. A pre-push hook blocked every push. Remove any step that does not change the code or catch a real defect.
+2. **Let the supervisor divide a task without asking.** The coder gets one try. When it fails, the supervisor splits the work into subtasks with explicit steps and hands them to a new coder. Do not tell the coder that a split is possible. Example: a 148-line validation function failed two tests. Split into two helpers, it passed with a one-line fix.
+3. **Subtasks live next to their task.** `CLERK-003-T02-SUB4-clean-texts.md` sits in the same folder as its task. A failed subtask is marked "Replaced by SUB4, SUB5" and keeps its file. The parent task lists its subtasks.
+4. **The owner checks in at testable features, not at tasks.** A task that only passes automated tests gives the owner nothing to try. Owner review waits until there is something to use by hand.
+5. **The supervisor merges its own PRs when the checks pass.** Asking for each merge stalled the work.
+6. **Ask the owner only about product behavior.** Build order, file layout, thresholds that the spec leaves open: the supervisor decides, and records the choice in the task under "Developer choices".
+7. **Batch the specs.** Write the specs, tests and stubs of several tasks, then run them in one chain. While a chain runs, write the next batch.
+
+## Reviews
+
+8. **A local model is not a reliable reviewer.** It ignored the answer format, used up its tool calls trying to run tests, and once said "pass" on a build that failed. Dropped.
+9. **Checks decide, and a script runs them, not a model.** Build, all tests and lint run in the runner. A task passes when its named tests pass and no test that passed before fails.
+10. **Do the code review per feature, by Claude.** When the last milestone task of a feature is Done, one review of the whole feature. The first one (CLERK-002) found two real bugs that every test missed: a crash on a PDF page with an empty size, and OCR page images that stayed in memory.
+
+## Specs for a local coder
+
+11. **Keep a task small.** One thing, at most 2 files, about 60 lines of spec.
+12. **The supervisor writes the tests and a compiling stub first.** The coder may not change tests. The stub must compile: the runner takes a baseline build before the coder starts, and a test that does not compile blocks every run.
+13. **Give exact signatures, ordered steps, and one example.** "Validate the date" fails. "Split at `-`, each part all ASCII digits, month 1 to 12, then `isValidDate(in:)`" passes.
+14. **Name the traps.** The coder fell into the same well-known mistakes: `calendar.date(from:)` turns February 30 into March 2; UTF-16 offsets used as character indexes; freeing memory it did not own; one huge function. A spec line such as "Do not use X: it does Y" prevents each one.
+15. **Expect lint failures and fix them yourself.** Most failed runs were force unwraps, trailing whitespace, or a long function. A supervisor fix of a few lines is cheaper than a new run.
+
+## The runner
+
+16. **Make tool output readable for the model.** Color codes in the compiler output hid every error from the coder. Strip them.
+17. **Give each role only its tools, with limits.** A time limit and a tool-call limit stop a coder that loops.
+18. **Do not edit the working tree while a chain runs.** The runner records file hashes at the start, and counts any other change as the coder's work outside its files. Stage your own edits elsewhere until the chain stops.
+
+## The supervisor's own mistakes
+
+19. **Specs have defects too.** One spec asked for a 3-member tuple that the lint rules forbid. One test had a wrong timestamp, caught before the run. One spec used the names `y`, `m` and `d`; the coder copied them, and lint refused them. The coder copies the spec literally, so the spec must already follow the lint rules. Lint and compile your own stubs and tests before the coder starts.
