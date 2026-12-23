@@ -1,6 +1,6 @@
 # CLERK-004-T10: Rename files setting and duplicate names
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-004](../CLERK-004-FEATURE.md)
 **Covers:** CLERK-004-R38, CLERK-004-R39
 **Files:** `ClerkKit/Sources/ClerkEngine/FilingPipeline.swift`
