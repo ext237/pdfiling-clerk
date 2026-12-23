@@ -40,17 +40,17 @@ public struct OllamaClient: Sendable {
             url: address.appendingPathComponent("api/tags"),
             timeoutInterval: 5
         )
-        
+
         let data = try await send(request, model: nil)
-        
+
         struct Tags: Decodable {
             let models: [Model]
         }
-        
+
         struct Model: Decodable {
             let name: String
         }
-        
+
         do {
             let tags = try JSONDecoder().decode(Tags.self, from: data)
             return tags.models.map { $0.name }.sorted()
@@ -66,32 +66,32 @@ public struct OllamaClient: Sendable {
         request.httpMethod = "POST"
         request.timeoutInterval = 120
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        
+
         let body: [String: Any] = [
             "model": model,
             "prompt": "Reply with OK.",
             "stream": false,
             "options": ["num_predict": 1]
         ]
-        
+
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
-        
+
         _ = try await send(request, model: model)
     }
-    
+
     private func send(_ request: URLRequest, model: String?) async throws -> Data {
         do {
             let (data, response) = try await session.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            
+
             if status == 404, let model = model {
                 throw OllamaError.modelNotInstalled(model)
             }
-            
+
             if status != 200 {
                 throw OllamaError.badResponse(status: status)
             }
-            
+
             return data
         } catch is URLError {
             throw OllamaError.notRunning(address: address.absoluteString)

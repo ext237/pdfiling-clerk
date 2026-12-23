@@ -1,6 +1,6 @@
 # CLERK-003-T01: Offline mode and model settings
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-003](../CLERK-003-FEATURE.md)
 **Covers:** CLERK-003-R01, CLERK-003-R02, CLERK-003-R03, CLERK-003-R04, CLERK-003-R05, CLERK-003-R25, CLERK-003-S05 (Ollama part)
 **Subtasks:** [SUB1](CLERK-003-T01-SUB1-loopback-address.md) (address check), [SUB2](CLERK-003-T01-SUB2-ollama-client.md) (Ollama client)

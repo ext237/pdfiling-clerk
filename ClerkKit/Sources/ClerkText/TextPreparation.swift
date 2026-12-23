@@ -26,7 +26,7 @@ public struct TextPreparation: Sendable {
     /// It writes no file, it never changes the PDF, and the page text goes only to the caller. CLERK-002-R08, R09, R10, R25.
     public func prepare(fileAt url: URL, ocrPageLimit: Int, firstPages: Int) async -> TextPreparationResult {
         let result = await triage.triage(fileAt: url, ocrPageLimit: ocrPageLimit)
-        
+
         switch result {
         case .unreadable:
             return .unreadable
