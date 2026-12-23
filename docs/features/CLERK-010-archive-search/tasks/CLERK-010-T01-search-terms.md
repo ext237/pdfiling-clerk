@@ -1,6 +1,6 @@
 # CLERK-010-T01: Search terms
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-010](../CLERK-010-FEATURE.md)
 **Covers:** CLERK-010-R02
 **Files:** `ClerkKit/Sources/ClerkIndex/SearchTerms.swift`
