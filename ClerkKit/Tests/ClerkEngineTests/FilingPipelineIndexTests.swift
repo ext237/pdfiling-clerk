@@ -100,7 +100,7 @@ import Testing
 
         #expect(result.decision.outcome == .possibleDuplicate)
         #expect(result.destination.deletingLastPathComponent().lastPathComponent == "Possible Duplicates")
-        #expect(result.destination.lastPathComponent == "again.pdf")
+        #expect(result.destination.lastPathComponent == filed.destination.lastPathComponent)
         #expect(!FileManager.default.fileExists(atPath: again.path))
         let records = try FilingLog.read(ingestFolder: setup.ingest).records
         let last = try #require(records.last)

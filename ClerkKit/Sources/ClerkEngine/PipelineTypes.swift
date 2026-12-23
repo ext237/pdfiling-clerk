@@ -1,0 +1,56 @@
+import ClerkModel
+import Foundation
+
+/// The settings and folders of the profile that processes a PDF.
+public struct PipelineProfile: Sendable {
+    /// The top ingest folder.
+    public let ingestFolder: URL
+    /// The archive root.
+    public let archiveRoot: URL
+    /// The categories of the profile.
+    public let categories: [FilingCategory]
+    /// The ingest folders and archive roots of the other profiles.
+    public let otherProfileFolders: [URL]
+    /// The OCR page limit.
+    public let ocrPageLimit: Int
+    /// The number of first pages in the text sample.
+    public let firstPages: Int
+    /// False when filed PDFs keep their filenames. CLERK-004-R38.
+    public let renameFiles: Bool
+
+    /// Makes a pipeline profile.
+    public init(
+        ingestFolder: URL,
+        archiveRoot: URL,
+        categories: [FilingCategory],
+        otherProfileFolders: [URL],
+        ocrPageLimit: Int,
+        firstPages: Int,
+        renameFiles: Bool = true
+    ) {
+        self.ingestFolder = ingestFolder
+        self.archiveRoot = archiveRoot
+        self.categories = categories
+        self.otherProfileFolders = otherProfileFolders
+        self.ocrPageLimit = ocrPageLimit
+        self.firstPages = firstPages
+        self.renameFiles = renameFiles
+    }
+}
+
+/// What happened to one PDF.
+public struct PipelineResult: Equatable, Sendable {
+    /// Where the PDF is now.
+    public let destination: URL
+    /// The place, the outcome and the reason.
+    public let decision: FilingDecision
+    /// The name of a new category that the profile must add, checked (CLERK-007-R11), or nil.
+    public let newCategory: String?
+
+    /// Makes a result.
+    public init(destination: URL, decision: FilingDecision, newCategory: String?) {
+        self.destination = destination
+        self.decision = decision
+        self.newCategory = newCategory
+    }
+}
