@@ -118,6 +118,8 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
     public var mode: ClassificationMode
     /// The address of the Ollama server.
     public var ollamaAddress: String
+    /// The name of the selected Ollama model, or nil before the user selects one.
+    public var ollamaModel: String?
     /// Whether the background check watches the ingest folder.
     public var watchInBackground: Bool
     /// The filing categories of the profile.
@@ -129,11 +131,13 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
         mode: ClassificationMode,
         ollamaAddress: String,
         watchInBackground: Bool,
-        categories: [FilingCategory]
+        categories: [FilingCategory],
+        ollamaModel: String? = nil
     ) {
         self.text = text
         self.mode = mode
         self.ollamaAddress = ollamaAddress
+        self.ollamaModel = ollamaModel
         self.watchInBackground = watchInBackground
         self.categories = categories
     }
@@ -163,6 +167,7 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
         case text
         case mode
         case ollamaAddress = "ollama_address"
+        case ollamaModel = "ollama_model"
         case watchInBackground = "watch_in_background"
         case categories
     }
