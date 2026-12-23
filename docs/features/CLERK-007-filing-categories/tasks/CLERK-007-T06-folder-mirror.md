@@ -1,6 +1,6 @@
 # CLERK-007-T06: Folder mirror
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-007](../CLERK-007-FEATURE.md)
 **Covers:** CLERK-007-R30, CLERK-007-R31
 **Files:** `ClerkKit/Sources/ClerkEngine/FolderMirror.swift`
