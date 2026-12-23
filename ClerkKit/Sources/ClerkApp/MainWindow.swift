@@ -23,75 +23,58 @@ public struct MainWindow: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // Banner if present
+        Form {
             if let banner = model.status.banner {
-                Label(banner, systemImage: "exclamationmark.triangle.fill")
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.yellow.opacity(0.25), in: RoundedRectangle(cornerRadius: 8))
+                Section {
+                    Label(banner, systemImage: "exclamationmark.triangle.fill")
+                }
             }
-            
-            // Start toggle
-            Toggle("Start", isOn: Binding(get: { model.isOn }, set: { model.setStart($0) }))
-                .toggleStyle(.switch)
-                .disabled(model.isPausing)
-            
-            if model.isPausing {
-                Text("Pausing after the current file.")
-                    .foregroundColor(.secondary)
+
+            Section {
+                Toggle("Start", isOn: Binding(get: { model.isOn }, set: { model.setStart($0) }))
+                    .toggleStyle(.switch)
+                    .disabled(model.isPausing)
+
+                if model.isPausing {
+                    Text("Pausing after the current file.")
+                        .foregroundStyle(.secondary)
+                }
+
+                if let currentLine = Self.currentLine(model.status) {
+                    Text(currentLine)
+                } else {
+                    Text("Not filing.")
+                        .foregroundStyle(.secondary)
+                }
             }
-            
-            // Current line
-            if let currentLine = Self.currentLine(model.status) {
-                Text(currentLine)
-            } else {
-                Text("Not filing.")
-                    .foregroundColor(.secondary)
-            }
-            
-            // Counts grid
-            Grid {
+
+            Section("This run") {
                 ForEach(Self.countRows(model.status), id: \.label) { row in
-                    GridRow {
-                        Text(row.label)
+                    LabeledContent(row.label) {
                         Text("\(row.value)")
                             .monospacedDigit()
                     }
-                    .accessibilityElement(children: .combine)
                 }
             }
-            
-            // New folders section
+
             if !model.status.newFolders.isEmpty {
-                Text("New folders")
-                    .font(.headline)
-                
-                ForEach(model.status.newFolders, id: \.self) { folder in
-                    Text(folder)
-                }
-            }
-            
-            // Need attention section
-            if !model.status.attentionFiles.isEmpty {
-                Text("Need attention")
-                    .font(.headline)
-                
-                ForEach(Array(model.status.attentionFiles.enumerated()), id: \.offset) { _, file in
-                    VStack(alignment: .leading) {
-                        Text(file.fileName)
-                        Text(file.reason)
-                            .foregroundColor(.secondary)
-                            .font(.caption)
+                Section("New folders") {
+                    ForEach(model.status.newFolders, id: \.self) { folder in
+                        Text(folder)
                     }
-                    .accessibilityElement(children: .combine)
                 }
             }
-            
-            Spacer()
+
+            if !model.status.attentionFiles.isEmpty {
+                Section("Need attention") {
+                    ForEach(Array(model.status.attentionFiles.enumerated()), id: \.offset) { _, file in
+                        LabeledContent(file.fileName, value: file.reason)
+                    }
+                }
+            }
         }
-        .padding(20)
-        .frame(minWidth: 480, minHeight: 420, alignment: .topLeading)
+        .formStyle(.grouped)
+        .frame(minWidth: 480, minHeight: 420)
     }
 
     /// The four counts of `status`, in the order the window shows them.
