@@ -189,6 +189,8 @@ public struct SettingsView: View {
             .help(profile.linkedProfileID != nil
                 ? "This profile uses the settings of the profile it is linked to."
                 : "Give each filed PDF a name made of its date, issuer and document type.")
+
+            WatchToggle(model: model, profile: profile)
         }
         .onChange(of: profile.profileID, initial: true) {
             draftName = profile.name

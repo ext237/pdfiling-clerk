@@ -21,10 +21,13 @@ public final class SettingsModel {
     public var errorMessage: String?
     /// True while the New Profile sheet is open: it shows `errorMessage` itself.
     public var showsErrorsInline = false
+    /// The state of the background job after the last change of a watch setting. CLERK-011-R07.
+    public internal(set) var jobState: BackgroundJobState = .notInstalled
 
     let store: SettingsStore
     let containerURL: URL
-    private let bookmarks = FolderBookmarks()
+    let bookmarks = FolderBookmarks()
+    let jobControl: BackgroundJobControl
     private let listModels: @Sendable (URL) async -> [String]?
 
     /// Makes the model for the settings in `containerURL`. `listModels` lists the models at an Ollama address,
@@ -33,8 +36,10 @@ public final class SettingsModel {
         containerURL: URL,
         listModels: @escaping @Sendable (URL) async -> [String]? = { address in
             try? await OllamaClient(address: address).installedModels()
-        }
+        },
+        jobControl: BackgroundJobControl = .live
     ) {
+        self.jobControl = jobControl
         store = SettingsStore(containerURL: containerURL)
         self.containerURL = containerURL
         self.listModels = listModels
@@ -91,11 +96,13 @@ public final class SettingsModel {
     /// Enables or disables a profile.
     public func setEnabled(_ id: UUID, _ enabled: Bool) async {
         await perform { _ = try await store.setEnabled(id: id, to: enabled, using: bookmarks) }
+        syncBackgroundJob()
     }
 
     /// Removes a profile. The caller asked for confirmation first. CLERK-001-R16.
     public func remove(_ id: UUID) async {
         await perform { try await store.removeProfile(id: id) }
+        syncBackgroundJob()
     }
 
     /// Links a profile to `source`, or turns the link off when `source` is nil. CLERK-001-R12.
