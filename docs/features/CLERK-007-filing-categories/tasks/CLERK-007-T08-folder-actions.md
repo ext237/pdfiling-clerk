@@ -1,6 +1,6 @@
 # CLERK-007-T08: Folder actions
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-007](../CLERK-007-FEATURE.md)
 **Covers:** CLERK-007-R15, CLERK-007-R16, CLERK-007-R17, CLERK-007-R25, CLERK-007-R32, CLERK-007-R33
 **Files:** `ClerkKit/Sources/ClerkEngine/FolderActions.swift`
