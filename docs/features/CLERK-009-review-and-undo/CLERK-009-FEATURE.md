@@ -1,27 +1,25 @@
-# CLERK-009-FEATURE: Filing Log, review, and undo
+# CLERK-009-FEATURE: Filing Log
 
-The Filing Log shows each result and each issue. The user reviews an issue with a PDF preview, and can undo a filing.
+The Filing Log lists each PDF that the app moved: its old name, and its new folder and name. It stays fast with many thousands of entries.
 
-**Status:** Approved
-**Approved by:** ext237, 2026-12-19
-**Clarity check:** Review agent, 2026-12-19.
-**Sources:** [PDFiling_Clerk_Spec.md](../../intake/PDFiling_Clerk_Spec.md), sections 12 and 15
-**Goals:** CLERK-G01, CLERK-G03
+**Status:** Done
+**Approved by:** ext237, 2026-12-23
+**Sources:** [PDFiling_Clerk_Spec.md](../../intake/PDFiling_Clerk_Spec.md), section 15. Owner, 2026-12-23: "let's simplify the move log... remove the undo, but keep the before/after name. the after name will include the sorted folder name... I don't think we need a visible pdf-sort-log.jsonl file anymore... it needs to be performant when it displays, even with thousands of entries."
+**Goals:** CLERK-G01
 
 ## Goal
 
-The user fixes each PDF that the app did not file, and can reverse a wrong filing with no lost file.
+The user sees where each PDF went, and can find one PDF among thousands in seconds.
 
 ## Digest and open items
 
 **Digest:**
-- The Filing Log has filters for profile, date range, and outcome, and an **Issues** filter.
-- Selecting an issue shows the details and a PDF preview side by side. A possible duplicate shows both PDFs.
-- The actions are **Keep and File**, **Delete the PDF** (to the Trash), and **Do Nothing**.
-- The user can select several issues, and file them all with one Keep and File.
-- A PDF that waits for a decision stays out of automatic processing.
-- **Undo Filing** stops processing, takes the undo lock, and moves the PDF back to its ingest path.
-- The restored PDF has a hold. It stays out of each run until the user releases the hold. The **On hold** filter finds it.
+- A filing history in the app's container: one entry for each moved PDF.
+- The Filing Log window lists the entries newest first: the time, the profile, the old name, the new folder and name, and the outcome with its reason.
+- A search field and a profile filter. Entries load a page at a time.
+- **Show in Finder** reveals the PDF at its new place.
+- No log file in the ingest folder. The move records that protect each move are kept in the app's container.
+- No undo, holds, or review actions. They were removed by the owner on 2026-12-23.
 
 None.
 
@@ -29,139 +27,32 @@ None.
 
 **Included:**
 
-- The Filing Log window and its filters.
-- Review of issues, and the three actions.
-- Undo Filing, the undo lock, and holds.
+- The filing history, the Filing Log window, and the place of the move records.
 
 **Not included:**
 
-- The log file format and recovery of filings. Reason: CLERK-004.
-- Recent Activity. Reason: CLERK-006.
-- The run lock. Reason: CLERK-011.
-
-## Actors
-
-| Role | Can | Must not |
-| --- | --- | --- |
-| User | Filter the log, review issues, take an action, undo a filing, and release a hold. | Delete an archived duplicate match from a duplicate review. |
-| Engine and command-line tool | Read holds and the undo lock. | Process a PDF with a hold, or run during an undo. |
-
-## Data
-
-**Entity:** `hold` (new)
-
-| Field | Type | Required | Limits | Sensitivity |
-| --- | --- | --- | --- | --- |
-| `id` | UUID | Yes | Unique. | Internal |
-| `profile_id` | UUID | Yes | The profile. | Internal |
-| `path` | text | Yes | The ingest path of the PDF. | Personal |
-| `fingerprint` | text | Yes | SHA-256 of the PDF. | Internal |
-| `reason` | enumeration | Yes | `undone`, or `recovery` from CLERK-004-R26. | Internal |
-| `operation_id` | UUID | Yes | The log operation. | Internal |
-
-**Entity:** `undo_lock` (new, shared with the command-line tool)
-
-| Field | Type | Required | Limits | Sensitivity |
-| --- | --- | --- | --- | --- |
-| `held` | Boolean | Yes | True during an undo. | Internal |
-| `operation_id` | UUID | No | The undo operation. | Internal |
-
-**Entity:** `issue` (new, one for each log result that needs the user)
-
-| Field | Type | Required | Limits | Sensitivity |
-| --- | --- | --- | --- | --- |
-| `operation_id` | UUID | Yes | The log operation. | Internal |
-| `type` | enumeration | Yes | `possible_duplicate`, `needs_review`, `password_protected`, `error`, or `on_hold`. | Internal |
-| `status` | enumeration | Yes | `open` or `resolved`. | Internal |
-| `path` | text | Yes | The current path of the PDF. | Personal |
-
-**States:**
-
-| State | Event | Next state | Who |
-| --- | --- | --- | --- |
-| Open issue | The user selects Keep and File, and the filing succeeds. | Resolved | User |
-| Open issue | The user selects Delete the PDF, and confirms. | Resolved | User |
-| Open issue | The user selects Do Nothing. | Open issue | User |
-| Filed | The user selects Undo Filing, and the move succeeds. | On hold | User |
-| On hold | The user selects **Release Hold**. | Waiting | User |
+- Undo, holds, and the review actions (Keep and File, Delete the PDF, Do Nothing). Reason: removed by the owner, 2026-12-23.
+- Search of the PDF text. Reason: CLERK-010 owns it.
 
 ## Requirements
 
-**CLERK-009-R01** The Filing Log must have filters for profile, date range, and outcome.
+**CLERK-009-R31** The app must keep a filing history in its own container: one entry for each PDF that a run moved, with the time, the profile, the old filename, the new location, the outcome, and the reason.
 
-**CLERK-009-R02** The Filing Log must have an **Issues** filter, and filters for possible duplicates, needs review, password-protected files, errors, and **On hold**.
+- The new location is the folder and the filename, such as `Banks/2021-03-31 - Citizens Bank - Statement.pdf`, or a reserved folder, such as `needs-review/scan 3.pdf`.
 
-**CLERK-009-R03** The Filing Log must show the path, the reason, and the current status of each issue.
+**CLERK-009-R32** The Filing Log window must list the entries, newest first, with the time, the profile, the old filename, the new location, and the outcome with its reason.
 
-**CLERK-009-R04** When the user selects an issue, the app must show the details and a PDF preview side by side.
+**CLERK-009-R33** The Filing Log must stay responsive with 100,000 entries. It loads the entries a page at a time, and its search and filter run in the database.
 
-**CLERK-009-R05** The details must show the reason, the original location, and the proposed or actual destination.
+**CLERK-009-R34** The Filing Log must have a search field that matches the old filename or the new location, ignoring case, and a profile filter.
 
-**CLERK-009-R06** Where the issue is a possible duplicate, the app must show the new PDF and the archived match side by side.
+**CLERK-009-R35** When the user selects an entry and **Show in Finder**, the app must show the PDF in Finder. If the PDF is not at its new location, then the app must show "The PDF is no longer at this location."
 
-**CLERK-009-R07** If a preview is not available, then the app must show the reason in place of the preview.
+**CLERK-009-R36** The main window must have a **Filing Log** button that opens the Filing Log window.
 
-**CLERK-009-R08** The app must name the affected file in each action, and offer only the actions in the Actions table.
+**CLERK-009-R25** The app must let the user reach each filter, entry, and action with the keyboard only, with a VoiceOver label.
 
-| Issue type | Actions |
-| --- | --- |
-| `possible_duplicate`, `needs_review`, `password_protected` | Keep and File, Delete the PDF, Do Nothing |
-| `error` | Delete the PDF, Do Nothing. The next run tries the PDF again. |
-| `on_hold` | Release Hold, Delete the PDF, Do Nothing |
-
-**CLERK-009-R09** When the user selects **Keep and File**, the app must let the user confirm or correct the category, entity, document type, and date.
-
-- The category choice offers only checked categories (spec section 10, item 6). A new name must pass CLERK-007-R12 to R14.
-- For a PDF with no proposed details, such as a password-protected PDF, the user enters each field.
-
-**CLERK-009-R10** When the user confirms Keep and File, the engine must file the PDF with collision-safe naming, and keep the archived match.
-
-**CLERK-009-R27** When the user selects several issues and Keep and File, the app must file each PDF with its own proposed details.
-
-- A field that the user changes applies to each selected PDF.
-- The confirmation gives the number of PDFs.
-- Example: 10 bank statements in `needs-review`. The user selects all 10, sets `Banks`, and files them in one step.
-
-**CLERK-009-R28** If a PDF has a missing field, or its filing fails, then its issue must stay open with the reason.
-
-**CLERK-009-R11** [security] When the user selects **Delete the PDF**, the app must name the file, then move only that PDF to the Trash after confirmation.
-
-**CLERK-009-R12** [security] The app must never delete the archived match from a duplicate review.
-
-**CLERK-009-R13** When the app deletes a PDF, the app must log the result and update the index.
-
-**CLERK-009-R14** When the user selects **Do Nothing**, the app must keep the PDF in place and keep the issue open.
-
-**CLERK-009-R15** While an issue is open, the engine must not process its PDF.
-
-**CLERK-009-R29** The app must give each `filed` entry an **Undo Filing** action while its PDF is at the logged destination. An undone entry has no Undo Filing action.
-
-**CLERK-009-R16** When the user selects **Undo Filing**, the app must take the undo lock, turn processing off, and wait for the run lock.
-
-- A command-line run or a scheduled check stops after its current PDF (CLERK-011-R14).
-
-**CLERK-009-R17** While the undo lock is held, the app must disable Start, and the command-line tool must refuse each run.
-
-**CLERK-009-R18** [security] When the app has the undo lock, it must verify the fingerprint of the filed PDF, and that the ingest path is free.
-
-**CLERK-009-R19** [security] If a check fails, then the app must move no file, release the lock, and show the reason.
-
-**CLERK-009-R20** When the checks pass, the app must write an undo intent and a durable hold, then move the PDF to its `source_path`.
-
-**CLERK-009-R30** If the move fails, then the app must keep the PDF in the archive, remove the hold, release the lock, and show the reason.
-
-**CLERK-009-R21** When the move completes, the app must update the index, write the result to the log, and release the undo lock.
-
-**CLERK-009-R22** When recovery finds an interrupted undo, the app must complete or reverse it before processing can start.
-
-**CLERK-009-R23** The app must keep each hold after a restart, and each run must skip a PDF with a hold.
-
-**CLERK-009-R24** When the user selects **Release Hold**, the app must remove the hold, and leave processing off.
-
-**CLERK-009-R26** When another window asks for a log entry, the app must open the Filing Log with the entry, its details, and its preview.
-
-**CLERK-009-R25** The app must let the user reach each filter, issue, and action with the keyboard only, with a VoiceOver label.
-**Why:** Quality target CLERK-N04.
+**Retired on 2026-12-23 (owner: no undo, no review actions):** CLERK-009-R01 to R24, R26 to R30.
 
 ## Changes
 
@@ -171,6 +62,7 @@ None.
 | 2026-12-19 | Clarity check fixes. Changed the Digest, the Data section, R02, R08, R09, R10, R16, R20, and R24. Added R26 to R30. The feature keeps 30 requirements. | Clarity check. Owner decision: select several issues for one Keep and File. |
 | 2026-12-19 | The feature keeps 25 requirements. | Review and undo share the hold, the log, and the preview. Each undo step needs its own test. |
 | 2026-12-20 | The Keep and File category choice states its rule here, in place of a reference to CLERK-007-R27. | CLERK-007-R27 was retired in the necessity review of CLERK-007. The rule belongs to this feature. Owner approval: pending. |
+| 2026-12-23 | Rewritten as the Filing Log only. Added R31 to R36. Retired R01 to R24 and R26 to R30: undo, holds, and the review actions. The move records leave the ingest folder (CLERK-004-R30). | Owner: keep the log simple, with the old and new names, and fast with thousands of entries. |
 
 ## Related
 

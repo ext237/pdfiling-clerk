@@ -1,0 +1,116 @@
+import ClerkIndex
+import ClerkModel
+import SwiftUI
+
+/// The Filing Log window: each moved PDF, newest first. CLERK-009-R32, R33, R34, R35, R25.
+public struct FilingLogView: View {
+    /// The model of the window.
+    public let model: FilingLogModel
+    @State private var searchText = ""
+    @State private var selection: Set<Int64> = []
+
+    public init(model: FilingLogModel) {
+        self.model = model
+    }
+
+    public var body: some View {
+        table
+            .overlay { emptyState }
+            .searchable(text: $searchText, prompt: "Search old names and new locations")
+            .onChange(of: searchText) { model.setSearch(searchText) }
+            .toolbar { toolbarItems }
+            .alert(
+                "Show in Finder",
+                isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } }),
+                actions: { Button("OK") { model.message = nil } },
+                message: { Text(model.message ?? "") })
+            .onAppear { model.reload() }
+            .frame(minWidth: 720, minHeight: 360)
+    }
+
+    private var table: some View {
+        Table(model.entries, selection: $selection) {
+            TableColumn("Date") { entry in
+                Text(Date(timeIntervalSince1970: entry.time), format: .dateTime.year().month().day().hour().minute())
+                    .onAppear { model.entryAppeared(entry) }
+            }
+            .width(min: 120, ideal: 140)
+            TableColumn("Old name", value: \.oldName)
+            TableColumn("New location", value: \.newLocation)
+            TableColumn("Profile", value: \.profileName)
+                .width(min: 70, ideal: 90)
+            TableColumn("Outcome") { entry in
+                Text(Self.outcomeText(entry.outcome))
+            }
+            .width(min: 80, ideal: 110)
+        }
+        .contextMenu(forSelectionType: Int64.self) { ids in
+            Button("Show in Finder") { showInFinder(ids) }
+                .disabled(ids.count != 1)
+        } primaryAction: { ids in
+            showInFinder(ids)
+        }
+        .accessibilityLabel("Filed PDFs, newest first")
+    }
+
+    @ViewBuilder private var emptyState: some View {
+        if model.entries.isEmpty {
+            if searchText.isEmpty {
+                ContentUnavailableView(
+                    "No PDFs Filed Yet", systemImage: "tray",
+                    description: Text("Each PDF that is moved is listed here."))
+            } else {
+                ContentUnavailableView.search(text: searchText)
+            }
+        }
+    }
+
+    @ToolbarContentBuilder private var toolbarItems: some ToolbarContent {
+        ToolbarItem {
+            Picker("Profile", selection: Binding(get: { model.profileID }, set: { model.setProfile($0) })) {
+                Text("All Profiles").tag(UUID?.none)
+                ForEach(model.profiles) { profile in
+                    Text(profile.name).tag(UUID?.some(profile.id))
+                }
+            }
+            .help("Show the PDFs of one profile")
+        }
+        ToolbarItem {
+            Button {
+                showInFinder(selection)
+            } label: {
+                Label("Show in Finder", systemImage: "folder")
+            }
+            .disabled(selection.count != 1)
+            .help("Show the selected PDF in Finder")
+        }
+        ToolbarItem {
+            Button {
+                model.reload()
+            } label: {
+                Label("Refresh", systemImage: "arrow.clockwise")
+            }
+            .keyboardShortcut("r")
+            .help("Load the newest entries")
+        }
+    }
+
+    private func showInFinder(_ ids: Set<Int64>) {
+        guard ids.count == 1, let entry = model.entries.first(where: { ids.contains($0.entryID) }) else {
+            return
+        }
+        model.showInFinder(entry)
+    }
+
+    /// The words for `outcome` in the Outcome column.
+    public static func outcomeText(_ outcome: FilingOutcome) -> String {
+        switch outcome {
+        case .filed: "Filed"
+        case .needsReview: "Needs review"
+        case .passwordProtected: "Password protected"
+        case .possibleDuplicate: "Possible duplicate"
+        case .error: "Error"
+        case .undone: "Undone"
+        }
+    }
+}

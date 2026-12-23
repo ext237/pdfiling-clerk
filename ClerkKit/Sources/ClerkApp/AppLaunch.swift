@@ -1,3 +1,4 @@
+import ClerkIndex
 import ClerkStorage
 import Foundation
 
@@ -27,6 +28,17 @@ public enum AppLaunch {
     @MainActor
     public static func makeSettingsModel() -> SettingsModel {
         SettingsModel(containerURL: containerURL())
+    }
+
+    /// Makes the model of the Filing Log window, with the history in the container. CLERK-009-R31.
+    @MainActor
+    public static func makeFilingLogModel() -> FilingLogModel {
+        let container = containerURL()
+        let history = try? FilingHistory(url: container.appendingPathComponent(FilingHistory.fileName))
+        return FilingLogModel(
+            history: history,
+            loadProfiles: { FilingLogReveal.profileChoices(containerURL: container) },
+            reveal: { FilingLogReveal.reveal($0, containerURL: container) })
     }
 
     /// Records that the app is closed.

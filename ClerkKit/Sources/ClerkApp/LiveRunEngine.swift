@@ -57,11 +57,14 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
         
         let addresses = current.ollamaAddresses
         guard let fallback = OllamaAddress.check("http://localhost:11434") else { return .noProfileEnabled }
-        // CLERK-005-R01: the archive index in the container. Without it, PDFs are filed with no duplicate check.
+        // CLERK-005-R01: the archive index in the container. Without it, PDFs are filed and not indexed.
         let index = try? ArchiveIndex(url: containerURL.appendingPathComponent(ArchiveIndex.fileName))
         let idleIndexWork = index.map { IndexIdleWork(index: $0) }
 
-        let made = ProcessingController(containerURL: containerURL, holder: "app", pipelineFor: { profile, log in
+        // CLERK-009-R31: the Filing Log history in the container. Without it, the run keeps no history.
+        let history = try? FilingHistory(url: containerURL.appendingPathComponent(FilingHistory.fileName))
+        let made = ProcessingController(
+            containerURL: containerURL, holder: "app", history: history, pipelineFor: { profile, log in
             let client = OllamaClient(address: addresses[profile.scan.profileID] ?? fallback)
             let modelClient = OllamaModelClient(client: client, model: profile.modelName)
             let classifier = Classifier(client: modelClient)

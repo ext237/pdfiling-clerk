@@ -19,6 +19,7 @@ public struct MainWindow: View {
     public let model: AppModel
     /// The saved profiles. Start needs at least one.
     public let settings: SettingsModel
+    @Environment(\.openWindow) private var openWindow
 
     public init(model: AppModel, settings: SettingsModel) {
         self.model = model
@@ -98,6 +99,14 @@ public struct MainWindow: View {
         }
         .formStyle(.grouped)
         .toolbar {
+            ToolbarItem {
+                Button {
+                    openWindow(id: "filing-log")
+                } label: {
+                    Label("Filing Log", systemImage: "list.bullet.rectangle")
+                }
+                .help("Filing Log: each PDF that was moved")
+            }
             ToolbarItem {
                 SettingsLink {
                     Label("Settings", systemImage: "gearshape")

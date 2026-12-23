@@ -23,3 +23,6 @@
 - A PDF headed for needs-review is read once more: the first 2 and last 2 pages go through text recognition, also pages with embedded text, so handwriting such as a date is found, and the model is asked again.
 - Settings > Model has an Ollama address field and a status line: whether Ollama answers, how many models it has, and what to do when it is not running or the chosen model is missing.
 - Remove the duplicate check. A PDF that is already archived is filed normally; a taken name gets ` (2)`. The index refreshes while nothing is filing, not before each PDF.
+- Add the Filing Log window (toolbar button in the main window): each moved PDF with its old name and its new folder and name, newest first, loaded 100 at a time, with a search and a profile filter, and Show in Finder. The history is a database in the app's container.
+- The move log of each profile is now in the app's container, at `logs/<profile id>.jsonl`, not in the ingest folder.
+- The index and the history wait for another connection that is writing, and are made new only when the file is damaged.

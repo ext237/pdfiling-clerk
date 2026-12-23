@@ -1,4 +1,5 @@
 import ClerkClassify
+import ClerkIndex
 import ClerkModel
 import ClerkStorage
 import Foundation
@@ -63,16 +64,20 @@ public actor ProcessingController {
     /// The run lock holder name: `app`, `clerk`, or `background`.
     public let holder: String
     private let pipelineFor: @Sendable (RunProfile, FilingLog) -> FilingPipeline
+    /// The Filing Log history, or nil to keep none. CLERK-009-R31.
+    private let history: FilingHistory?
     private var pauseRequested = false
 
     /// Makes a controller. `pipelineFor` makes the pipeline of a profile with its open log.
     public init(
         containerURL: URL,
         holder: String,
+        history: FilingHistory? = nil,
         pipelineFor: @escaping @Sendable (RunProfile, FilingLog) -> FilingPipeline
     ) {
         self.containerURL = containerURL
         self.holder = holder
+        self.history = history
         self.pipelineFor = pipelineFor
     }
 
@@ -125,7 +130,8 @@ public actor ProcessingController {
         defer { logs.values.forEach { $0.close() } }
         for profile in profiles {
             do {
-                logs[profile.scan.profileID] = try FilingLog(ingestFolder: profile.scan.ingestFolder)
+                let url = try FilingLog.containerLog(containerURL: containerURL, profileID: profile.scan.profileID)
+                logs[profile.scan.profileID] = try FilingLog(fileURL: url)
             } catch {
                 return .logUnwritable(profileName: profile.name)
             }
@@ -181,6 +187,7 @@ public actor ProcessingController {
 
         do {
             let result = try await pipelineFor(profile, log).process(pdf, profile: profile.pipeline)
+            try? history?.add(HistoryEntry.moved(from: pdf, result: result, profile: profile, now: Date()))
             onEvent(.moved(result, profileName: profile.name))
             if let newName = result.newCategory {
                 onEvent(.newCategory(newName, profileName: profile.name))

@@ -6,6 +6,7 @@ import SwiftUI
 struct PDFilingClerkApp: App {
     @State private var model = AppLaunch.makeModel()
     @State private var settingsModel = AppLaunch.makeSettingsModel()
+    @State private var filingLogModel = AppLaunch.makeFilingLogModel()
 
     var body: some Scene {
         Window("PDFiling Clerk", id: "main") {
@@ -14,6 +15,9 @@ struct PDFilingClerkApp: App {
                     model.releaseModelsBeforeQuit()
                     AppLaunch.appWillClose()
                 }
+        }
+        Window("Filing Log", id: "filing-log") {
+            FilingLogView(model: filingLogModel)
         }
         Settings {
             SettingsRoot(model: settingsModel)

@@ -51,8 +51,8 @@ public final class ArchiveIndex: @unchecked Sendable {
         do {
             database = try open(url)
             wasCreated = !existed
-        } catch {
-            // Remove any partial files and try again
+        } catch let error as SQLiteError where error.meansDamaged {
+            // Only a damaged file is made new: a busy file is kept, and the error goes to the caller.
             try? FileManager.default.removeItem(atPath: url.path)
             try? FileManager.default.removeItem(atPath: url.path + "-wal")
             try? FileManager.default.removeItem(atPath: url.path + "-shm")
