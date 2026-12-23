@@ -43,6 +43,15 @@ public struct MainWindow: View {
                     .disabled(model.isPausing || (noProfiles && !model.isOn))
                     .help(noProfiles ? "Please create a profile in Settings first." : "")
 
+                if model.isLoadingModel {
+                    HStack {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text("Loading the model into memory. The first file takes a few extra seconds.")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
                 if model.isRestarting {
                     Text("Applying the new settings after the current file.")
                         .foregroundStyle(.secondary)
@@ -55,6 +64,8 @@ public struct MainWindow: View {
 
                 if let currentLine = Self.currentLine(model.status) {
                     Text(currentLine)
+                } else if model.isLoadingModel {
+                    EmptyView()
                 } else if model.isOn {
                     Text("Watching the ingest folders for new PDFs.")
                         .foregroundStyle(.secondary)

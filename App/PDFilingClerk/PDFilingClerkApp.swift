@@ -11,6 +11,7 @@ struct PDFilingClerkApp: App {
         Window("PDFiling Clerk", id: "main") {
             MainWindow(model: model, settings: settingsModel)
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+                    model.releaseModelsBeforeQuit()
                     AppLaunch.appWillClose()
                 }
         }

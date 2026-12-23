@@ -115,6 +115,21 @@ public final class RunLock {
         descriptor = -1
     }
 
+    /// True when a run holds the lock now. A holder file left by a run that stopped early does not count.
+    public static func isHeld(containerURL: URL) -> Bool {
+        let path = containerURL.appendingPathComponent(fileName).path
+        let probe = open(path, O_RDWR | O_CLOEXEC | O_NOFOLLOW)
+        guard probe >= 0 else {
+            return false
+        }
+        defer { close(probe) }
+        if flock(probe, LOCK_EX | LOCK_NB) != 0 {
+            return true
+        }
+        flock(probe, LOCK_UN)
+        return false
+    }
+
     /// Returns the holder from the holder file, or nil.
     public static func currentHolder(containerURL: URL) -> RunLockHolder? {
         let holderFileURL = containerURL.appendingPathComponent(holderFileName)

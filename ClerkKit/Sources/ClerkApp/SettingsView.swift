@@ -65,12 +65,6 @@ public struct SettingsView: View {
                 }
             }
 
-            if let errorMessage = model.errorMessage {
-                Section {
-                    Text(errorMessage)
-                        .foregroundStyle(.red)
-                }
-            }
         }
         .formStyle(.grouped)
         // The window takes the height of its content (see the Settings scene's window resizability).

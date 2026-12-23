@@ -99,7 +99,7 @@ extension SettingsModel {
 
     /// The refusal while a run holds the run lock, or nil. CLERK-007-R21.
     private func runRefusal() -> String? {
-        RunLock.currentHolder(containerURL: containerURL) == nil
+        !RunLock.isHeld(containerURL: containerURL)
             ? nil : "PDFiling Clerk is filing. Wait until the current PDF is done, then try again."
     }
 

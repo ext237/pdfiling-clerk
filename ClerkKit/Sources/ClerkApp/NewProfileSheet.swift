@@ -52,7 +52,11 @@ public struct NewProfileSheet: View {
         }
         .padding(20)
         .frame(minWidth: 460)
-        .onAppear { model.errorMessage = nil }
+        .onAppear {
+            model.errorMessage = nil
+            model.showsErrorsInline = true
+        }
+        .onDisappear { model.showsErrorsInline = false }
         .fileImporter(
             // The picker closes before it calls the completion, so `picking` is cleared one turn later.
             isPresented: Binding(get: { picking != nil }, set: { if !$0 { DispatchQueue.main.async { picking = nil } } }),

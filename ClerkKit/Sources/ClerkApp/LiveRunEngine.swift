@@ -18,6 +18,8 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
     private var keptInPlace = 0
     /// True when a pause was asked before or during the current run.
     private var pauseAsked = false
+    /// The Ollama address and model of each model that `loadModels` loaded.
+    private var loadedModels: [(address: URL, model: String)] = []
 
     /// Makes the engine for the container at `containerURL`.
     public init(containerURL: URL, watch: Bool = true) {
@@ -117,6 +119,35 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
         let (profiles, kept) = lock.withLock { (setup.profiles, keptInPlace) }
         let queued = IntakeScan.scan(profiles.map(\.scan), skipPaths: [], now: Date()).count
         return max(0, queued - kept)
+    }
+
+    /// Loads the model of each profile of the last `prepare` into memory, so the first PDF does not wait for it.
+    public func loadModels() async {
+        let current = lock.withLock { setup }
+        var models: [(address: URL, model: String)] = []
+        for profile in current.profiles where !profile.modelName.isEmpty {
+            guard let address = current.ollamaAddresses[profile.scan.profileID] ?? OllamaAddress.check("http://localhost:11434"),
+                  !models.contains(where: { $0.address == address && $0.model == profile.modelName }) else {
+                continue
+            }
+            models.append((address, profile.modelName))
+        }
+        lock.withLock { loadedModels = models }
+        for entry in models {
+            try? await OllamaClient(address: entry.address).loadModel(entry.model)
+        }
+    }
+
+    /// Releases the models that `loadModels` loaded, so their memory goes back to the system.
+    public func releaseModels() async {
+        let models = lock.withLock {
+            let list = loadedModels
+            loadedModels = []
+            return list
+        }
+        for entry in models {
+            try? await OllamaClient(address: entry.address).unloadModel(entry.model)
+        }
     }
 
     /// Asks the current controller to stop after the current PDF.
