@@ -44,6 +44,8 @@ public final class AppModel {
     public private(set) var isOn = false
     /// True after Start was turned off, until the current PDF finishes.
     public private(set) var isPausing = false
+    /// True when Settings changed during a run: the run stops after the current PDF and starts again.
+    public private(set) var isRestarting = false
 
     private let engine: any RunEngine
 
@@ -63,6 +65,7 @@ public final class AppModel {
             }
         } else {
             // When turning off
+            isRestarting = false
             if !isOn || isPausing { return } // Not running or already pausing, do nothing
             isPausing = true
             Task {
@@ -71,13 +74,39 @@ public final class AppModel {
         }
     }
 
+    /// Restarts a run that is on, so it reads the changed settings. A run that is off stays off.
+    public func settingsChanged() {
+        guard isOn, !isPausing, !isRestarting else { return }
+        isRestarting = true
+        Task {
+            await self.engine.requestPause()
+        }
+    }
+
     /// Runs one whole run: prepare, run, stop. `setStart(true)` calls it in a task; tests await it.
     public func runOnce() async {
+        var cause = await runOneRun(fresh: true)
+        // A settings change asked for a pause; start again with the new settings.
+        while isRestarting && cause == .paused {
+            isRestarting = false
+            cause = await runOneRun(fresh: false)
+        }
+        isRestarting = false
+        isOn = false
+        isPausing = false
+    }
+
+    /// Runs once. A fresh run clears the counts; a restart after a settings change keeps them.
+    private func runOneRun(fresh: Bool) async -> StopCause {
         isOn = true
         isPausing = false
         
         let plan = await engine.prepare()
-        status.start(waiting: plan.waiting)
+        if fresh {
+            status.start(waiting: plan.waiting)
+        } else {
+            status.waiting = plan.waiting
+        }
         status.banner = plan.banner
         
         let (stream, continuation) = AsyncStream.makeStream(of: RunEvent.self)
@@ -106,8 +135,6 @@ public final class AppModel {
         if status.banner == nil {
             status.banner = plan.banner
         }
-        
-        isOn = false
-        isPausing = false
+        return cause
     }
 }

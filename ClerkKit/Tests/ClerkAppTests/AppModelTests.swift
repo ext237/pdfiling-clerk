@@ -112,3 +112,53 @@ final class FakeRunEngine: RunEngine, @unchecked Sendable {
         #expect(engine.pauseCount == 1)
     }
 }
+
+/// A settings change while Start is on restarts the run once. Owner request, 2026-12-23.
+@MainActor
+@Suite struct AppModelRestartTests {
+
+    private static func waitUntilOff(_ model: AppModel) async {
+        for _ in 0..<200 where model.isOn {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    @Test func aSettingsChangeDuringARunRestartsItOnce() async {
+        let engine = FakeRunEngine(plan: RunPlan(waiting: 0, banner: nil), events: [], cause: .paused)
+        let model = AppModel(engine: engine)
+
+        model.setStart(true)
+        model.settingsChanged()
+        #expect(model.isRestarting)
+        await Self.waitUntilOff(model)
+
+        #expect(engine.runCount == 2)
+        #expect(engine.pauseCount == 1)
+        #expect(!model.isRestarting)
+    }
+
+    @Test func aSettingsChangeWhileOffDoesNothing() async {
+        let engine = FakeRunEngine(plan: RunPlan(waiting: 0, banner: nil), events: [], cause: .paused)
+        let model = AppModel(engine: engine)
+
+        model.settingsChanged()
+        try? await Task.sleep(for: .milliseconds(50))
+
+        #expect(engine.runCount == 0)
+        #expect(engine.pauseCount == 0)
+        #expect(!model.isRestarting)
+    }
+
+    @Test func turningStartOffCancelsTheRestart() async {
+        let engine = FakeRunEngine(plan: RunPlan(waiting: 0, banner: nil), events: [], cause: .paused)
+        let model = AppModel(engine: engine)
+
+        model.setStart(true)
+        model.settingsChanged()
+        model.setStart(false)
+        await Self.waitUntilOff(model)
+
+        #expect(engine.runCount == 1)
+        #expect(!model.isOn)
+    }
+}

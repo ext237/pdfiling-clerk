@@ -16,6 +16,8 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
     private var setup = RunSetup(profiles: [], ollamaAddresses: [:], needFolderAccess: [])
     private var controller: ProcessingController?
     private var keptInPlace = 0
+    /// True when a pause was asked before or during the current run.
+    private var pauseAsked = false
 
     /// Makes the engine for the container at `containerURL`.
     public init(containerURL: URL, watch: Bool = true) {
@@ -65,8 +67,12 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
             )
         })
         
-        lock.withLock {
+        let askedEarly = lock.withLock {
             controller = made
+            return pauseAsked
+        }
+        if askedEarly {
+            await made.requestPause()
         }
         
         let container = containerURL
@@ -86,6 +92,7 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
         
         lock.withLock {
             controller = nil
+            pauseAsked = false
             session.close()
         }
         
@@ -102,7 +109,10 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
 
     /// Asks the current controller to stop after the current PDF.
     public func requestPause() async {
-        let ctrl = lock.withLock { controller }
+        let ctrl = lock.withLock {
+            pauseAsked = true
+            return controller
+        }
         await ctrl?.requestPause()
     }
 

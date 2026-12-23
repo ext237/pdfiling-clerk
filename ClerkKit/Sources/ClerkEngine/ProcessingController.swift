@@ -96,7 +96,8 @@ public actor ProcessingController {
 
     /// Runs the profiles until the queue is empty, or, when `watch` is true, until a pause or an error.
     public func run(profiles: [RunProfile], watch: Bool = false, onEvent: @Sendable (RunEvent) -> Void) async -> StopCause {
-        pauseRequested = false
+        // A pause asked before the run began is kept; the next run starts clear.
+        defer { pauseRequested = false }
         guard !profiles.isEmpty else {
             return .noProfileEnabled
         }
