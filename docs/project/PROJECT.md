@@ -107,6 +107,7 @@ The attackers and the input sources that the feature SEC documents use. A featur
 | 10 | [CLERK-010](../features/CLERK-010-archive-search/) | Archive search | CLERK-G02 | CLERK-005 | Milestone 3 |
 | 11 | [CLERK-011](../features/CLERK-011-cli-and-background/) | Command-line tool and background watching | CLERK-G01, CLERK-C02 | CLERK-006 | Milestone 3 |
 | 12 | [CLERK-012](../features/CLERK-012-settings-backup/) | Settings backup and restore | CLERK-G01 | CLERK-001, CLERK-007, CLERK-008 | Milestone 3 |
+| 13 | [CLERK-013](../features/CLERK-013-ollama-connection/) | Ollama address and connection status | CLERK-G01 | CLERK-003 | Milestone 3 |
 
 ## Scope baseline
 
@@ -249,3 +250,5 @@ Milestone 3 holds the archive index with the duplicate check (CLERK-005), the Fi
 | 2026-12-23 | Milestone 2 holds CLERK-005, CLERK-007 (rest), and CLERK-009. CLERK-008, CLERK-010, CLERK-011, and CLERK-012 move to the new milestone 3. Added the milestone 3 to-do list. | Milestone 2 held six features, too many for one milestone. Undo comes before learned rules, because rules are built from corrections. | ext237 |
 | 2026-12-23 | CLERK-009 moves to milestone 3. | Owner: other filing issues wait until the rules work. | ext237 |
 | 2026-12-23 | CLERK-005 moves to milestone 3. Milestone 2 is CLERK-007 only. | Owner decision after the milestone 2 review. | ext237 |
+| 2026-12-23 | New requirements CLERK-004-R38, R39 and CLERK-001-R36: a Rename files setting for each profile, and a duplicate gets the name of its match. Built first in milestone 3. | Owner request after the duplicate hand test. | ext237 |
+| 2026-12-23 | New feature CLERK-013: the Ollama address field and the connection status in Settings. Built in milestone 3, after the Rename files setting. | Owner request: Ollama settings must be discoverable, not hard coded. | ext237 |

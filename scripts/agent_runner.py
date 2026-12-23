@@ -26,7 +26,7 @@ RUNS = ROOT / ".runs"
 OLLAMA = "http://localhost:11434/api/chat"
 MODEL = "qwen3-coder:30b"
 OPTIONS = {"num_ctx": 65536, "temperature": 0.2}
-CODER_LIMITS = {"seconds": 30 * 60, "calls": 80}
+CODER_LIMITS = {"seconds": 15 * 60, "calls": 80}
 REVIEWER_LIMITS = {"seconds": 15 * 60, "calls": 40}
 TOOL_OUTPUT_CAP = 12000
 WATCHED = ["ClerkKit/Sources", "ClerkKit/Tests", "ClerkKit/Package.swift", "CHANGELOG.md"]
@@ -249,6 +249,8 @@ def agent(task_id, role, system, user, tool_names, limits, allowed_writes=(), me
     messages = messages or [{"role": "system", "content": system}, {"role": "user", "content": user}]
     transcript = RUNS / task_id / f"{role}-transcript.jsonl"
     start, calls, finished, answer = time.time(), 0, False, ""
+    # Owner rule, 2026-12-23: the same answer or the same file content twice is a fail.
+    seen_texts, seen_writes, repeated = set(), set(), False
     while True:
         left = limits["seconds"] - (time.time() - start)
         if left <= 0 or calls >= limits["calls"]:
@@ -262,6 +264,12 @@ def agent(task_id, role, system, user, tool_names, limits, allowed_writes=(), me
         with transcript.open("a") as log:
             log.write(json.dumps(message)[:20000] + "\n")
         tool_calls = message.get("tool_calls") or []
+        text = (message.get("content") or "").strip()
+        if len(text) > 80:
+            if text in seen_texts:
+                repeated, answer = True, "Stopped: the coder gave the same answer twice."
+                break
+            seen_texts.add(text)
         if not tool_calls:
             finished, answer = True, message.get("content", "").strip()
             break
@@ -271,6 +279,12 @@ def agent(task_id, role, system, user, tool_names, limits, allowed_writes=(), me
             args = function.get("arguments") or {}
             if isinstance(args, str):
                 args = json.loads(args or "{}")
+            if function["name"] == "write_file":
+                key = (args.get("path", ""), hashlib.sha256(args.get("content", "").encode()).hexdigest())
+                if key in seen_writes:
+                    repeated, answer = True, "Stopped: the coder wrote the same file content twice."
+                    break
+                seen_writes.add(key)
             if function["name"] in tool_names:
                 result = call_tool(function["name"], args, allowed_writes)
             else:
@@ -278,7 +292,9 @@ def agent(task_id, role, system, user, tool_names, limits, allowed_writes=(), me
             if len(result) > TOOL_OUTPUT_CAP:
                 result = result[:TOOL_OUTPUT_CAP] + "\n[cut off]"
             messages.append({"role": "tool", "tool_name": function["name"], "content": result})
-    return {"finished": finished, "tool_calls": calls,
+        if repeated:
+            break
+    return {"finished": finished, "repeated": repeated, "tool_calls": calls,
             "minutes": round((time.time() - start) / 60, 1), "answer": answer, "messages": messages}
 
 
@@ -321,6 +337,7 @@ def command_check(task_path, task_id, coder=None):
     coder = coder or load_json(RUNS / task_id / "coder.json", {"finished": True})
     record = run_checks(task_id, files, tests, load_json(RUNS / task_id / "start-hashes.json", {}))
     record["coder_finished"] = coder.get("finished", False)
+    record["coder_repeated"] = coder.get("repeated", False)
     record["checks_pass"] = record["checks_pass"] and record["coder_finished"]
     save_json(RUNS / task_id / "record.json", record)
     return record
@@ -362,7 +379,7 @@ def parse_review(answer):
 
 def summary(record):
     out = [f"checks: {'PASS' if record['checks_pass'] else 'FAIL'}",
-           f"coder finished: {record['coder_finished']}",
+           f"coder finished: {record['coder_finished']}" + (" (stopped: it repeated itself)" if record.get("coder_repeated") else ""),
            f"build: {record['build']}",
            f"target tests: {record['target_tests']}",
            f"changed: {', '.join(record['changed_files']) or 'none'}"]

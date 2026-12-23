@@ -204,6 +204,11 @@ The app compares the folder paths after it resolves symbolic links and firmlinks
 
 **CLERK-001-R35** [retired] When the user removes a profile, the app must remove its index entries, and must keep its log file and its Recent Activity rows.
 
+**CLERK-001-R36** The profile settings must show a **Rename files** checkbox (CLERK-004-R38), with an example of the new filename below it.
+
+- Text: "Rename files" and "Example: 2021-03-31 - Citizens Bank - Statement.pdf". With the box unchecked: "Files keep their names, such as scan 3.pdf."
+- A linked profile uses the setting of the profile it is linked to.
+
 ## Changes
 
 | Date | Change | Reason |
@@ -214,6 +219,7 @@ The app compares the folder paths after it resolves symbolic links and firmlinks
 | 2026-12-19 | Closed open item CLERK-001-O02. | Owner decision. |
 | 2026-12-19 | The feature keeps 35 requirements. | The profile rules, the link rules, and the folder access rules depend on each other. A split would put rules for one entity in two features. |
 | 2026-12-20 | Necessity review. Replaced the Folder layout table with CLERK-001-R36. Retired CLERK-001-R10, R22, R33, and R35. Removed a Folder layout row that the owner did not approve. | Adopted framework rules. Write one rule sentence in place of a table of cases. Each requirement needs an owner sentence, a security control, or a data-loss risk. R36 also covers R22 and R33. The index feature (CLERK-005) owns index entries (R35). Owner approval: pending. |
+| 2026-12-23 | Added CLERK-001-R36, the Rename files checkbox. | Owner request. |
 
 ## Related
 

@@ -131,11 +131,21 @@ None.
 | File error | Stays in place (CLERK-004-R34) |
 | Valid result | The category folder |
 
-**CLERK-004-R14** When a PDF goes to a reserved folder, the engine must use the folder in the top ingest folder, and keep the filename.
+**CLERK-004-R14** When a PDF goes to a reserved folder, the engine must use the folder in the top ingest folder, and keep the filename, except as CLERK-004-R39 says.
 
 - The engine creates the folder when it is missing. A PDF from a subfolder also goes there.
 
-**CLERK-004-R15** The engine must name each filed PDF with the precision of its date.
+**CLERK-004-R38** Each profile must have a **Rename files** setting, on by default. When it is off, the engine must keep the filename of each filed PDF, and add the next free number when the name is taken.
+**Why:** Owner, 2026-12-23: some people do not want their files renamed.
+
+- Example: with the setting off, `scan 3.pdf` is filed as `Banks/scan 3.pdf`, or `Banks/scan 3 (2).pdf` when that name exists.
+
+**CLERK-004-R39** When a PDF goes to `Possible Duplicates` and the profile renames files, the engine must give it the filename of the archived PDF that it duplicates.
+**Why:** Owner, 2026-12-23. The duplicate is the same document, so it gets the same name, with no model request.
+
+- Example: `scan 3.pdf` duplicates `Banks/2021-03-31 - Citizens Bank - Statement.pdf`. It goes to `Possible Duplicates/2021-03-31 - Citizens Bank - Statement.pdf`.
+
+**CLERK-004-R15** When the profile renames files, the engine must name each filed PDF with the precision of its date.
 
 - Example: `2021-03-31 - Citizens Bank - Statement.pdf` for `day`.
 - Example: `2021-03 - Citizens Bank - Statement.pdf` for `month`.
@@ -219,6 +229,7 @@ None.
 | 2026-12-19 | First version. | New feature. |
 | 2026-12-19 | Clarity check fixes. Changed the Digest, the Data section, R01, R08, R11, R13, R14, R16, R17, R22, R25, R26, R30, and R32. Added R34 to R36. The feature keeps 36 requirements. | Clarity check. |
 | 2026-12-19 | The feature keeps 33 requirements. | The scan, the routing, the filenames, and the recovery share one operation record. A split would break the move into two features. |
+| 2026-12-23 | Added CLERK-004-R38 (the Rename files setting) and R39 (a duplicate gets the name of its match). Changed R14 and R15 to match. | Owner request after the duplicate hand test. |
 | 2026-12-20 | Necessity review. Retired CLERK-004-R07 and R09. Added CLERK-004-R37. The feature keeps 35 active requirements. | Adopted framework rules. The PDF file test and the 3-second wait were author choices, so the developer chooses them. R37 keeps the owner rule of spec section 5.1, item 6. The other requirements come from the owner spec or protect against data loss. Owner approval: pending. |
 
 ## Related
