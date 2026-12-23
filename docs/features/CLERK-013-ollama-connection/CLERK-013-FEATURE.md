@@ -2,7 +2,7 @@
 
 Settings finds the local Ollama and its models, shows whether it answers, and lets the user give another address on this Mac.
 
-**Status:** Approved
+**Status:** Done
 **Approved by:** ext237, 2026-12-23
 **Sources:** Owner request, 2026-12-23: "lets start by just making the ollama settings discoverable, not hard coded. not everyone will have it installed the same way I do, or have all of the same models."
 **Goals:** CLERK-G01

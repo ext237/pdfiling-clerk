@@ -13,6 +13,10 @@ public final class SettingsModel {
     public internal(set) var profiles: [Profile] = []
     /// The models installed in Ollama for the selected profile, sorted.
     public private(set) var installedModels: [String] = []
+    /// The status line of Settings > Model, or nil before the first check. CLERK-013-R03.
+    public private(set) var ollamaStatus: String?
+    /// The Ollama address of the selected profile: its own, or that of the profile it is linked to. CLERK-013-R05.
+    public private(set) var ollamaAddress = "http://localhost:11434"
     /// The message of the last action that failed, or nil.
     public var errorMessage: String?
     /// True while the New Profile sheet is open: it shows `errorMessage` itself.
@@ -21,13 +25,14 @@ public final class SettingsModel {
     let store: SettingsStore
     let containerURL: URL
     private let bookmarks = FolderBookmarks()
-    private let listModels: @Sendable (URL) async -> [String]
+    private let listModels: @Sendable (URL) async -> [String]?
 
-    /// Makes the model for the settings in `containerURL`. `listModels` lists the models at an Ollama address.
+    /// Makes the model for the settings in `containerURL`. `listModels` lists the models at an Ollama address,
+    /// or gives nil when Ollama does not answer.
     public init(
         containerURL: URL,
-        listModels: @escaping @Sendable (URL) async -> [String] = { address in
-            (try? await OllamaClient(address: address).installedModels()) ?? []
+        listModels: @escaping @Sendable (URL) async -> [String]? = { address in
+            try? await OllamaClient(address: address).installedModels()
         }
     ) {
         store = SettingsStore(containerURL: containerURL)
@@ -128,14 +133,41 @@ public final class SettingsModel {
         }
     }
 
-    /// Lists the installed models at the Ollama address of a profile.
+    /// Lists the installed models at the Ollama address of a profile, and sets the status line. CLERK-013-R03, R04.
     public func refreshModels(for id: UUID) async {
-        guard let settings = try? await store.effectiveSettings(profileID: id),
-              let address = OllamaAddress.check(settings.ollamaAddress) else {
+        guard let settings = try? await store.effectiveSettings(profileID: id) else {
             installedModels = []
+            ollamaStatus = nil
             return
         }
-        installedModels = await listModels(address).sorted()
+        ollamaAddress = settings.ollamaAddress
+        guard let address = OllamaAddress.check(settings.ollamaAddress) else {
+            installedModels = []
+            ollamaStatus = OllamaStatus.notLocal
+            return
+        }
+        let models = await listModels(address)?.sorted()
+        installedModels = models ?? []
+        ollamaStatus = OllamaStatus.line(address: settings.ollamaAddress, models: models, selected: settings.ollamaModel)
+    }
+
+    /// Saves the Ollama address of a profile that has no link, then checks it. An address that is not on this Mac
+    /// is not saved. CLERK-013-R01, R02.
+    public func setOllamaAddress(_ id: UUID, to text: String) async {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let address = OllamaAddress.check(trimmed) else {
+            ollamaStatus = OllamaStatus.notLocal
+            return
+        }
+        let saved = await perform {
+            guard let profile = profiles.first(where: { $0.profileID == id }) else { throw SettingsStoreError.profileNotFound(id) }
+            var settings = profile.ownSettings
+            settings.ollamaAddress = address.absoluteString
+            _ = try await store.updateOwnSettings(profileID: id, to: settings)
+        }
+        if saved {
+            await refreshModels(for: id)
+        }
     }
 
     /// The profiles that `id` may link to: the other profiles that have no link. CLERK-001-R12.
