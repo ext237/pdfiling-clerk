@@ -1,6 +1,6 @@
 # CLERK-004-T07: Routing
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-004](../CLERK-004-FEATURE.md)
 **Covers:** CLERK-004-R13, CLERK-004-R14 (the place)
 **Files:** `ClerkKit/Sources/ClerkEngine/FilingRoute.swift`
