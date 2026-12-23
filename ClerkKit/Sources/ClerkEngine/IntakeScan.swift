@@ -127,7 +127,25 @@ public enum IntakeScan {
 
     /// Collects the PDFs of each profile, and keeps one entry for each PDF: the one of the deepest ingest folder.
     private static func deepestEntries(_ profiles: [ScanProfile]) -> [QueuedPDF] {
-        []
+        struct EntryWithDepth {
+            let entry: QueuedPDF
+            let depth: Int
+        }
+        
+        var best: [[String]: EntryWithDepth] = [:]
+        for profile in profiles {
+            let ingestKey = key(profile.ingestFolder)
+            let skipFolders = profiles.map(\.archiveRoot).filter { key($0) != ingestKey }
+            let depth = profile.ingestFolder.pathComponents.count
+            for entry in files(of: profile, skipFolders: skipFolders) {
+                let pdfKey = key(entry.url)
+                if let found = best[pdfKey], found.depth >= depth {
+                    continue
+                }
+                best[pdfKey] = EntryWithDepth(entry: entry, depth: depth)
+            }
+        }
+        return best.values.map(\.entry)
     }
 
     /// Drops the PDFs that are still being copied or that are in `skipPaths`, and sorts the rest, oldest first.
