@@ -2,7 +2,7 @@
 // run: swift test --package-path ClerkKit --filter FilingPipelineRenameTests
 //
 // Acceptance tests of CLERK-004-T10. Protected: the developer does not change this file.
-// Covers CLERK-004-R38, R39.
+// Covers CLERK-004-R38.
 
 import ClerkClassify
 import ClerkEngine
@@ -85,34 +85,4 @@ import Testing
         #expect(result.destination.lastPathComponent == "scan 3 (2).pdf")
     }
 
-    @Test func aDuplicateGetsTheNameOfItsMatch() async throws {
-        let setup = try Setup()
-        defer { setup.remove() }
-        let first = try setup.scan("scan.pdf")
-        let bytes = try Data(contentsOf: first)
-        _ = try await setup.pipeline().process(first, profile: setup.profile(rename: true))
-        let again = setup.ingest.appendingPathComponent("scan 3.pdf")
-        try bytes.write(to: again)
-
-        let result = try await setup.pipeline().process(again, profile: setup.profile(rename: true))
-
-        #expect(result.decision.outcome == .possibleDuplicate)
-        #expect(result.destination.lastPathComponent == "2021-03-31 - Citizens Bank - Statement.pdf")
-        #expect(result.destination.deletingLastPathComponent().lastPathComponent == "Possible Duplicates")
-    }
-
-    @Test func withRenameOffADuplicateKeepsItsName() async throws {
-        let setup = try Setup()
-        defer { setup.remove() }
-        let first = try setup.scan("scan.pdf")
-        let bytes = try Data(contentsOf: first)
-        _ = try await setup.pipeline().process(first, profile: setup.profile(rename: false))
-        let again = setup.ingest.appendingPathComponent("scan 3.pdf")
-        try bytes.write(to: again)
-
-        let result = try await setup.pipeline().process(again, profile: setup.profile(rename: false))
-
-        #expect(result.decision.outcome == .possibleDuplicate)
-        #expect(result.destination.lastPathComponent == "scan 3.pdf")
-    }
 }

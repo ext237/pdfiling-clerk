@@ -20,7 +20,8 @@ The app knows each PDF in each archive, so search takes seconds and a PDF that i
 - The app writes tags and its own app data into each writable PDF before it files the PDF.
 - Signed and locked PDFs are filed without a change. If the write fails or changes the page count, the original bytes are filed.
 - When the queue of a run is empty, the app reads the text of PDFs that it did not file.
-- An identical PDF in the archive of the same profile sends the new PDF to `Possible Duplicates`.
+- The duplicate check was removed (owner, 2026-12-23). A repeated PDF is filed normally; a taken name gets ` (2)`.
+- The index is refreshed when no PDF waits, not before each PDF.
 - If the database is lost, the app rebuilds it from the PDFs, with no model.
 
 None.
@@ -75,7 +76,7 @@ None.
 
 - The index does not contain PDFs that wait in an ingest folder, or PDFs in reserved folders.
 
-**CLERK-005-R03** When a run has a PDF to process, the app must refresh the index of that archive before OCR or a model request.
+**CLERK-005-R03** [retired] When a run has a PDF to process, the app must refresh the index of that archive before OCR or a model request.
 **Why:** Spec section 13.1. An idle check does not refresh the index (CLERK-011).
 
 **CLERK-005-R04** When the app refreshes an index, the app must record each added, moved, changed, and deleted PDF.
@@ -107,7 +108,7 @@ None.
 
 **CLERK-005-R09** When the app rebuilds the index, the app must read the text layers, and run local OCR on pages with no text layer.
 
-**CLERK-005-R10** While the app rebuilds the index of a profile, the engine must not start a duplicate check for that profile.
+**CLERK-005-R10** [retired] While the app rebuilds the index of a profile, the engine must not start a duplicate check for that profile.
 
 - The PDFs of that profile wait in the queue. The main window shows "Rebuilding the index of [profile]".
 
@@ -127,20 +128,20 @@ None.
 
 **CLERK-005-R16** When the app does not write tags, the app must set `tags_written` to false in the log record (CLERK-004).
 
-**CLERK-005-R17** The duplicate check must compare a PDF only with the PDFs in the archive of its own profile, from all runs.
+**CLERK-005-R17** [retired] The duplicate check must compare a PDF only with the PDFs in the archive of its own profile, from all runs.
 **Why:** Owner decision. Spec section 13.3.
 
-**CLERK-005-R18** The duplicate check must find candidates whose `byte_size` or `original_byte_size` is the exact size, then compare SHA-256.
+**CLERK-005-R18** [retired] The duplicate check must find candidates whose `byte_size` or `original_byte_size` is the exact size, then compare SHA-256.
 
-**CLERK-005-R19** The app must treat a PDF as a duplicate when its SHA-256 matches the current or the original fingerprint of an entry.
+**CLERK-005-R19** [retired] The app must treat a PDF as a duplicate when its SHA-256 matches the current or the original fingerprint of an entry.
 
 - Example: a PDF was filed with tags. The same original PDF arrives again. It matches the original fingerprint.
 
 **CLERK-005-R28** [retired] If more than one entry matches, then `duplicate_of` must name the entry that was filed first.
 
-**CLERK-005-R20** When the app finds a match, the app must first verify that the matching file still exists and still has the recorded fingerprint.
+**CLERK-005-R20** [retired] When the app finds a match, the app must first verify that the matching file still exists and still has the recorded fingerprint.
 
-**CLERK-005-R21** If the matching file is missing or changed, then the app must update the index and continue the check.
+**CLERK-005-R21** [retired] If the matching file is missing or changed, then the app must update the index and continue the check.
 
 ## Changes
 
@@ -149,6 +150,7 @@ None.
 | 2026-12-19 | First version. | New feature. |
 | 2026-12-19 | Clarity check fixes. Changed the Digest, the Data section, R02, R08, R10, R12, R13, R15, R16, and R18. Added R22 to R28. The feature keeps 28 requirements. | Clarity check. |
 | 2026-12-19 | The feature keeps 21 requirements. | The duplicate check needs the app data that the tag rules write. |
+| 2026-12-23 | Retired the duplicate check, R17 to R21, and R10. Retired R03: the index is refreshed when no PDF waits. | Owner: duplicates with different bytes passed anyway, and hashing thousands of archived PDFs before each filing is too costly. Revisit with a better method. |
 | 2026-12-20 | Necessity review. Retired CLERK-005-R26, R27, and R28. The feature keeps 25 active requirements. | Adopted framework rules. The read order of a rebuild, the handling of one damaged PDF in a rebuild, and the choice among several duplicate matches are local choices. The developer makes them. Owner approval: pending. |
 
 ## Related

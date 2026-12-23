@@ -120,16 +120,6 @@ public final class ArchiveIndex: @unchecked Sendable {
         return rows.compactMap { Self.entry(from: $0) }
     }
 
-    /// Each entry of the profile whose byte size or original byte size is `byteSize`, the oldest first. CLERK-005-R18.
-    public func entries(profileID: UUID, byteSize: Int64) throws -> [IndexEntry] {
-        let rows = try database.query(
-            "SELECT \(Self.columnList) FROM entry WHERE profile_id = ? AND (byte_size = ? OR original_byte_size = ?) ORDER BY id",
-            [.text(profileID.uuidString), .integer(byteSize), .integer(byteSize)]
-        )
-        
-        return rows.compactMap { Self.entry(from: $0) }
-    }
-
     /// Each entry of the profile whose page text was not read, the oldest first.
     public func entriesWithoutText(profileID: UUID) throws -> [IndexEntry] {
         let rows = try database.query(

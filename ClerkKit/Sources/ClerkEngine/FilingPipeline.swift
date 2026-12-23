@@ -45,11 +45,6 @@ public struct FilingPipeline: Sendable {
             throw StagedMoveError.fileStep(reason: "The PDF cannot be read.")
         }
 
-        // CLERK-005-R03, CLERK-004-R12: refresh the index, then the duplicate check, before OCR or a model request.
-        if let match = findDuplicate(of: pdf, fingerprint: fingerprint, profile: profile) {
-            return try moveDuplicate(pdf, fingerprint: fingerprint, of: match, profile: profile)
-        }
-
         let prepared = await preparation.prepare(fileAt: pdf, ocrPageLimit: profile.ocrPageLimit, firstPages: profile.firstPages)
         var classification = try await classify(prepared, profile: profile)
         var decision = FilingRoute.decide(preparation: prepared, classification: classification)

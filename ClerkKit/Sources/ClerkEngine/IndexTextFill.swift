@@ -39,3 +39,41 @@ public struct IndexTextFill: Sendable {
         return false
     }
 }
+
+/// The index work of a run while no PDF waits: one refresh of each archive after PDFs were filed, then the text
+/// of archived PDFs, one at a time. A refresh no longer runs before each PDF (the duplicate check was removed).
+public final class IndexIdleWork: @unchecked Sendable {
+    private let lock = NSLock()
+    private var needsRefresh = true
+    private let index: ArchiveIndex
+    private let fill: IndexTextFill
+
+    /// Makes the idle work of `index`.
+    public init(index: ArchiveIndex, triage: PageTriage = PageTriage()) {
+        self.index = index
+        self.fill = IndexTextFill(index: index, triage: triage)
+    }
+
+    /// Asks for a refresh at the next idle time, as after a PDF was filed.
+    public func markChanged() {
+        lock.withLock { needsRefresh = true }
+    }
+
+    /// Does one job. Returns false when there is nothing to do.
+    public func runOne(profiles: [RunProfile]) async -> Bool {
+        let refresh = lock.withLock {
+            let value = needsRefresh
+            needsRefresh = false
+            return value
+        }
+        if refresh {
+            for profile in profiles {
+                _ = try? IndexRefresh.refresh(
+                    index, profileID: profile.scan.profileID, archiveRoot: profile.pipeline.archiveRoot,
+                    skipping: [profile.pipeline.ingestFolder])
+            }
+            return true
+        }
+        return await fill.fillOne(profiles: profiles)
+    }
+}

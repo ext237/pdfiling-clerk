@@ -56,7 +56,7 @@ import Testing
         #expect(try index.entries(profileID: profile).count == 1)
     }
 
-    @Test func entriesAreListedByProfileAndBySize() throws {
+    @Test func entriesAreListedByProfile() throws {
         let folder = try IndexTestFolder()
         defer { folder.remove() }
         let index = try ArchiveIndex(url: folder.url.appendingPathComponent(ArchiveIndex.fileName))
@@ -68,10 +68,7 @@ import Testing
         try index.upsert(Self.sample(other, "Banks/first.pdf", size: 100))
 
         #expect(try index.entries(profileID: profile).map(\.archivePath) == ["Banks/first.pdf", "Banks/second.pdf", "Taxes/third.pdf"])
-        #expect(try index.entries(profileID: profile, byteSize: 100).map(\.archivePath) == ["Banks/first.pdf", "Taxes/third.pdf"])
         // 90 is the original byte size of each sample.
-        #expect(try index.entries(profileID: profile, byteSize: 90).count == 3)
-        #expect(try index.entries(profileID: profile, byteSize: 5).isEmpty)
         #expect(try index.entries(profileID: other).count == 1)
     }
 

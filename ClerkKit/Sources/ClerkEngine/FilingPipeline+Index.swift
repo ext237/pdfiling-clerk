@@ -4,42 +4,8 @@ import ClerkModel
 import ClerkText
 import Foundation
 
-/// The archive index steps of the pipeline: the duplicate check, the tags, and the new entry. CLERK-005.
+/// The archive index steps of the pipeline: the tags and the new entry. CLERK-005.
 extension FilingPipeline {
-    /// Refreshes the index of the archive, and returns the archived PDF that `pdf` duplicates, or nil.
-    /// With no index, or when the index fails, there is no duplicate. CLERK-005-R03, R17.
-    func findDuplicate(of pdf: URL, fingerprint: String, profile: PipelineProfile) -> IndexEntry? {
-        guard let index, let profileID else {
-            return nil
-        }
-        _ = try? IndexRefresh.refresh(
-            index, profileID: profileID, archiveRoot: profile.archiveRoot, skipping: [profile.ingestFolder])
-        guard let size = (try? pdf.resourceValues(forKeys: [.fileSizeKey]))?.fileSize else {
-            return nil
-        }
-        return try? DuplicateCheck.match(
-            fingerprint: fingerprint, byteSize: Int64(size), profileID: profileID,
-            archiveRoot: profile.archiveRoot, in: index)
-    }
-
-    /// Moves `pdf` to `Possible Duplicates` with its own name, and names the match in the log. CLERK-004-R13.
-    func moveDuplicate(_ pdf: URL, fingerprint: String, of match: IndexEntry, profile: PipelineProfile) throws -> PipelineResult {
-        let decision = FilingDecision(
-            place: .reserved(FilingRoute.duplicatesFolder), outcome: .possibleDuplicate,
-            reason: "The same PDF is already in the archive.")
-        let plan = MovePlan(
-            operationID: UUID(), source: pdf, sourceFingerprint: fingerprint,
-            folder: profile.ingestFolder.appendingPathComponent(FilingRoute.duplicatesFolder),
-            outcome: decision.outcome, reason: decision.reason, providerAndModel: nil,
-            duplicateOf: profile.archiveRoot.appendingPathComponent(match.archivePath).path)
-        // CLERK-004-R39: the duplicate gets the name of its match, when the profile renames files.
-        let name = profile.renameFiles ? (match.archivePath as NSString).lastPathComponent : pdf.lastPathComponent
-        let destination = try StagedMove(log: log).move(plan, name: { suffix in
-            Self.numbered(name, suffix: suffix)
-        })
-        return PipelineResult(destination: destination, decision: decision, newCategory: nil)
-    }
-
     /// Adds the filed PDF at `destination` to the index, with its filing data and page text.
     /// A failure leaves the index as it was; the next refresh adds the PDF. CLERK-005-R06.
     func addToIndex(

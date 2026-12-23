@@ -59,7 +59,7 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
         guard let fallback = OllamaAddress.check("http://localhost:11434") else { return .noProfileEnabled }
         // CLERK-005-R01: the archive index in the container. Without it, PDFs are filed with no duplicate check.
         let index = try? ArchiveIndex(url: containerURL.appendingPathComponent(ArchiveIndex.fileName))
-        let textFill = index.map { IndexTextFill(index: $0) }
+        let idleIndexWork = index.map { IndexIdleWork(index: $0) }
 
         let made = ProcessingController(containerURL: containerURL, holder: "app", pipelineFor: { profile, log in
             let client = OllamaClient(address: addresses[profile.scan.profileID] ?? fallback)
@@ -97,9 +97,9 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
                 archiveRoot: profile.scan.archiveRoot, categories: owner.ownSettings.categories,
                 profileID: profile.scan.profileID).categories
         }
-        // CLERK-005-R25: when no PDF waits, read the text of archived PDFs that have none, one at a time.
+        // CLERK-005-R02, R25: when no PDF waits, refresh the index once, then read the text of archived PDFs.
         let idleWork: @Sendable ([RunProfile]) async -> Bool = { profiles in
-            await textFill?.fillOne(profiles: profiles) ?? false
+            await idleIndexWork?.runOne(profiles: profiles) ?? false
         }
         let cause = await made.run(
             profiles: current.profiles, watch: watch, refreshCategories: refresh, idleWork: idleWork,
@@ -110,6 +110,8 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
                 Task { await CategorySync.saveNewCategory(name, profileName: profileName, containerURL: container) }
             case .keptInPlace:
                 self?.lock.withLock { self?.keptInPlace += 1 }
+            case .moved:
+                idleIndexWork?.markChanged()
             default:
                 break
             }

@@ -47,19 +47,6 @@ import Testing
         ])
     }
 
-    @Test func aPossibleDuplicateIsCountedAsADuplicate() {
-        var status = RunStatus()
-        status.start(waiting: 2)
-
-        status.apply(Self.moved("/In/possible-duplicates/a.pdf", .possibleDuplicate))
-        status.apply(.newCategory("Pets", profileName: "Home"))
-
-        #expect(status.processed == 1)
-        #expect(status.duplicates == 1)
-        #expect(status.needAttention == 0)
-        #expect(status.attentionFiles.isEmpty)
-    }
-
     @Test func idleClearsTheCurrentFileAndTheWaitingCount() {
         var status = RunStatus()
         status.start(waiting: 1)
