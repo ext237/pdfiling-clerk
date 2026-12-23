@@ -1,6 +1,6 @@
 # CLERK-005-T05: Tag writer
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-005](../CLERK-005-FEATURE.md)
 **Covers:** CLERK-005-R11, CLERK-005-R12, CLERK-005-R13, CLERK-005-R14, CLERK-005-R15
 **Files:** `ClerkKit/Sources/ClerkEngine/PDFTagWriter.swift`
