@@ -1,6 +1,6 @@
 # CLERK-009-T01: Filing history store
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-009](../CLERK-009-FEATURE.md)
 **Covers:** CLERK-009-R31, CLERK-009-R33, CLERK-009-R34
 **Files:** `ClerkKit/Sources/ClerkIndex/FilingHistory.swift`

@@ -54,15 +54,70 @@ public final class FilingHistory: @unchecked Sendable {
     /// The connection.
     let database: SQLiteDatabase
 
+    private static let schema = """
+        CREATE TABLE IF NOT EXISTS history (
+            id INTEGER PRIMARY KEY,
+            time REAL NOT NULL,
+            profile_id TEXT NOT NULL,
+            profile_name TEXT NOT NULL,
+            old_name TEXT NOT NULL,
+            new_location TEXT NOT NULL,
+            path TEXT NOT NULL,
+            outcome TEXT NOT NULL,
+            reason TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS history_profile ON history (profile_id, id);
+        """
+
     /// Opens the history at `url`. A missing file is made; a file that fails the check is made new.
     public init(url: URL) throws {
-        throw SQLiteError(code: -1, message: "Not built yet.")
+        let existed = FileManager.default.fileExists(atPath: url.path)
+        
+        func open(_ url: URL) throws -> SQLiteDatabase {
+            let database = try SQLiteDatabase(url: url)
+            let rows = try database.query("PRAGMA quick_check")
+            if rows.isEmpty || rows[0] != [.text("ok")] {
+                throw SQLiteError(code: 11, message: "The history is damaged.")
+            }
+            try database.execute(Self.schema)
+            return database
+        }
+        
+        do {
+            database = try open(url)
+        } catch {
+            // Remove any partial files and try again
+            try? FileManager.default.removeItem(atPath: url.path)
+            try? FileManager.default.removeItem(atPath: url.path + "-wal")
+            try? FileManager.default.removeItem(atPath: url.path + "-shm")
+            try? FileManager.default.removeItem(atPath: url.path + "-journal")
+            
+            database = try open(url)
+        }
     }
 
     /// Stores `entry`, and returns its new ID.
     @discardableResult
     public func add(_ entry: HistoryEntry) throws -> Int64 {
-        throw SQLiteError(code: -1, message: "Not built yet.")
+        try database.run(
+            """
+            INSERT INTO history (time, profile_id, profile_name, old_name, new_location, path, outcome, reason)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            [
+                .real(entry.time),
+                .text(entry.profileID.uuidString),
+                .text(entry.profileName),
+                .text(entry.oldName),
+                .text(entry.newLocation),
+                .text(entry.path),
+                .text(entry.outcome.rawValue),
+                .text(entry.reason)
+            ]
+        )
+        
+        let rows = try database.query("SELECT last_insert_rowid()")
+        return rows[0][0].asInteger() ?? 0
     }
 
     /// Runs `body` in one transaction, so that many adds are fast.
@@ -74,6 +129,110 @@ public final class FilingHistory: @unchecked Sendable {
     /// `profileID` nil means each profile. `search` matches the old name or the new location, ignoring case;
     /// an empty `search` matches each entry.
     public func page(profileID: UUID?, search: String, before: Int64?, limit: Int) throws -> [HistoryEntry] {
-        throw SQLiteError(code: -1, message: "Not built yet.")
+        var whereParts: [String] = []
+        var values: [SQLiteValue] = []
+        
+        // Add 'before' condition if provided
+        if let beforeID = before {
+            whereParts.append("id < ?")
+            values.append(.integer(beforeID))
+        }
+        
+        // Add profile filter if provided
+        if let profileID = profileID {
+            whereParts.append("profile_id = ?")
+            values.append(.text(profileID.uuidString))
+        }
+        
+        // Add search condition if search is not empty
+        if !search.isEmpty {
+            // Escape special characters for LIKE: \, %, _
+            var escapedSearch = ""
+            for char in search {
+                switch char {
+                case "\\", "%", "_":
+                    escapedSearch += "\\\(char)"
+                default:
+                    escapedSearch += String(char)
+                }
+            }
+            
+            let pattern = "%\(escapedSearch)%"
+            whereParts.append("(old_name LIKE ? ESCAPE '\\' OR new_location LIKE ? ESCAPE '\\')")
+            values.append(.text(pattern))
+            values.append(.text(pattern))
+        }
+        
+        // Build the query
+        var query = "SELECT id, time, profile_id, profile_name, old_name, new_location, path, outcome, reason FROM history"
+        
+        if !whereParts.isEmpty {
+            query += " WHERE \(whereParts.joined(separator: " AND "))" 
+        }
+        
+        query += " ORDER BY id DESC LIMIT ?"
+        values.append(.integer(Int64(limit)))
+        
+        let rows = try database.query(query, values)
+        
+        return try rows.compactMap { row in
+            guard row.count >= 9 else {
+                return nil
+            }
+            
+            guard let entryID = row[0].asInteger(),
+                  let time = row[1].asReal(),
+                  let profileIDString = row[2].asText(),
+                  let profileName = row[3].asText(),
+                  let oldName = row[4].asText(),
+                  let newLocation = row[5].asText(),
+                  let path = row[6].asText(),
+                  let outcomeString = row[7].asText(),
+                  let reason = row[8].asText() else {
+                return nil
+            }
+            
+            guard let profileID = UUID(uuidString: profileIDString),
+                  let outcome = FilingOutcome(rawValue: outcomeString) else {
+                // Skip rows with invalid profile ID or outcome
+                return nil
+            }
+            
+            return HistoryEntry(
+                entryID: entryID,
+                time: time,
+                profileID: profileID,
+                profileName: profileName,
+                oldName: oldName,
+                newLocation: newLocation,
+                path: path,
+                outcome: outcome,
+                reason: reason
+            )
+        }
+    }
+}
+
+// MARK: - SQLiteValue extensions for extracting values
+private extension SQLiteValue {
+    func asInteger() -> Int64? {
+        if case let .integer(int) = self {
+            return int
+        }
+        return nil
+    }
+    
+    func asReal() -> Double? {
+        if case let .real(double) = self {
+            return double
+        }
+        return nil
+    }
+    
+    func asText() -> String? {
+        if case let .text(text) = self {
+            return text
+        }
+        return nil
     }
 }
