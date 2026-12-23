@@ -1,6 +1,6 @@
 # CLERK-006-T04-SUB2: Run status
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-006-T04](CLERK-006-T04-main-window.md)
 **Files:** `ClerkKit/Sources/ClerkApp/RunStatus.swift`
 **Tests:** `eventsUpdateTheCurrentFileAndTheCounts`, `newCategoriesAreListedOnce`, `startClearsTheLastRunAndItsBanner`, `stopClearsTheCurrentFileAndSetsTheBanner`, `eachCauseHasItsBannerText`

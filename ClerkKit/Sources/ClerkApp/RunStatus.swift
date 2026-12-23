@@ -40,18 +40,68 @@ public struct RunStatus: Equatable, Sendable {
 
     /// Starts a run with `waiting` PDFs in the queue.
     public mutating func start(waiting: Int) {
+        self = RunStatus()
+        self.waiting = waiting
     }
 
     /// Applies one event of the run.
     public mutating func apply(_ event: RunEvent) {
+        switch event {
+        case .processing(let fileName, let profileName):
+            currentFile = fileName
+            currentProfile = profileName
+            
+        case .moved(let result, _):
+            processed += 1
+            waiting = max(0, waiting - 1)
+            
+            if result.decision.outcome == .filed {
+                filed += 1
+            } else {
+                needAttention += 1
+                attentionFiles.append(AttentionFile(fileName: result.destination.lastPathComponent, reason: result.decision.reason))
+            }
+            
+        case .keptInPlace(let fileName, let reason):
+            processed += 1
+            waiting = max(0, waiting - 1)
+            needAttention += 1
+            attentionFiles.append(AttentionFile(fileName: fileName, reason: reason))
+            
+        case .newCategory(let name, _):
+            if !newFolders.contains(name) {
+                newFolders.append(name)
+            }
+        }
     }
 
     /// Ends the run with `cause`.
     public mutating func stop(_ cause: StopCause) {
+        currentFile = nil
+        currentProfile = nil
+        banner = Self.bannerText(for: cause)
     }
 
     /// The banner text of `cause`, or nil when the cause shows no banner. CLERK-006-R20, R25, R26.
     public static func bannerText(for cause: StopCause) -> String? {
-        nil
+        switch cause {
+        case .finished, .paused:
+            return nil
+            
+        case .noProfileEnabled:
+            return "No profile is enabled. Turn on a profile in Settings."
+            
+        case .lockHeld:
+            return "A command-line run or a scheduled check is filing. Start continues when it ends."
+            
+        case .logUnwritable(let name):
+            return "The log cannot be written in the ingest folder of \(name). Check the folder permissions, then turn Start on."
+            
+        case .modelNotAvailable(let model):
+            return "\(model) is not available. Check that it runs, then turn Start on."
+            
+        case .diskFull:
+            return "The disk is full. Free some space, then turn Start on."
+        }
     }
 }
