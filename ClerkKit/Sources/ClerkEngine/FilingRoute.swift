@@ -64,7 +64,6 @@ public enum FilingRoute {
             )
 
         case .textReady:
-            // If there's no classification, it needs review
             guard let classification else {
                 return FilingDecision(
                     place: .reserved(reviewFolder),
@@ -82,7 +81,6 @@ public enum FilingRoute {
                 )
 
             case .classified(let result, _):
-                // Check if we have all required information for filing
                 let checkResult = checkClassificationResult(result)
                 if let reason = checkResult {
                     return FilingDecision(
