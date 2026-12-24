@@ -111,7 +111,15 @@ public final class FilingHistory: @unchecked Sendable {
         guard !columns.contains(where: { $0.count > 1 && $0[1] == .text("filed_by") }) else {
             return
         }
-        try database.execute("ALTER TABLE history ADD COLUMN filed_by TEXT NOT NULL DEFAULT ''")
+        do {
+            try database.execute("ALTER TABLE history ADD COLUMN filed_by TEXT NOT NULL DEFAULT ''")
+        } catch {
+            // Another process may have added the column since the check.
+            let again = try database.query("PRAGMA table_info(history)")
+            guard again.contains(where: { $0.count > 1 && $0[1] == .text("filed_by") }) else {
+                throw error
+            }
+        }
     }
 
     /// Stores `entry`, and returns its new ID.

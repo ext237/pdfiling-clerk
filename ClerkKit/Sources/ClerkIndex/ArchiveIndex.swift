@@ -45,6 +45,7 @@ public final class ArchiveIndex: @unchecked Sendable {
                 throw SQLiteError(code: 11, message: "The index is damaged.")
             }
             try database.execute(Self.schema)
+            try Self.numberPageRows(in: database)
             return database
         }
         
@@ -145,7 +146,7 @@ public final class ArchiveIndex: @unchecked Sendable {
         }
         
         try database.transaction {
-            try database.run("DELETE FROM page_text WHERE entry_id = ?", [.integer(id)])
+            try database.run("DELETE FROM page_text WHERE rowid BETWEEN ? AND ?", Self.pageRows(of: id))
             try database.run("DELETE FROM entry WHERE id = ?", [.integer(id)])
         }
     }
@@ -158,13 +159,14 @@ public final class ArchiveIndex: @unchecked Sendable {
         }
         
         try database.transaction {
-            try database.run("DELETE FROM page_text WHERE entry_id = ?", [.integer(id)])
-            
+            try database.run("DELETE FROM page_text WHERE rowid BETWEEN ? AND ?", Self.pageRows(of: id))
+
             if let texts {
-                for (page, text) in texts.enumerated() {
+                for (page, text) in texts.prefix(Int(Self.maxPages)).enumerated() {
+                    let number = Int64(page + 1)
                     try database.run(
-                        "INSERT INTO page_text (text, entry_id, page) VALUES (?, ?, ?)",
-                        [.text(text), .integer(id), .integer(Int64(page + 1))]
+                        "INSERT INTO page_text (rowid, text, entry_id, page) VALUES (?, ?, ?, ?)",
+                        [.integer(Self.pageRow(of: id, page: number)), .text(text), .integer(id), .integer(number)]
                     )
                 }
                 try database.run("UPDATE entry SET text_read = 1 WHERE id = ?", [.integer(id)])
@@ -181,8 +183,8 @@ public final class ArchiveIndex: @unchecked Sendable {
         }
         
         let rows = try database.query(
-            "SELECT text FROM page_text WHERE entry_id = ? ORDER BY page",
-            [.integer(id)]
+            "SELECT text FROM page_text WHERE rowid BETWEEN ? AND ? ORDER BY rowid",
+            Self.pageRows(of: id)
         )
         
         return rows.map { row in
@@ -236,8 +238,12 @@ public final class ArchiveIndex: @unchecked Sendable {
             filingData = nil
         }
         
+        // A row whose profile ID cannot be read belongs to no profile, so it is skipped.
+        guard let profileID else {
+            return nil
+        }
         return IndexEntry(
-            profileID: profileID ?? UUID(),
+            profileID: profileID,
             archivePath: archivePath,
             byteSize: byteSize,
             modifiedAt: modifiedAt,

@@ -17,13 +17,15 @@ struct ClassifiedPDF {
 extension FilingPipeline {
     /// The reason of a PDF that no rule matches. CLERK-008-R17.
     static let noRuleMatch = "No sorting rule matches this PDF (no_rule_match)."
+    /// The reason of a PDF that stays in place because the rules cannot be read.
+    static let rulesUnreadable = "The sorting rules cannot be read. The PDF stays in the ingest folder."
     /// The reason of a PDF that rules disagree on. CLERK-008-R18.
     static let ruleConflict = "Two sorting rules give different folders or document types (rule_conflict)."
 
     /// Classifies the PDF with the model, or in Local Rules mode with the learned rules, and routes it.
     func classifyAndRoute(_ pdf: URL, prepared: TextPreparationResult, profile: PipelineProfile) async throws -> ClassifiedPDF {
         if profile.mode == .localRules {
-            return classifyWithRules(prepared, profile: profile)
+            return try classifyWithRules(prepared, profile: profile)
         }
         var classification = try await classify(prepared, profile: profile)
         var decision = FilingRoute.decide(preparation: prepared, classification: classification)
@@ -50,13 +52,16 @@ extension FilingPipeline {
     }
 
     /// CLERK-008-R14 to R18: the active rules of the profile, or of its source profile, checked against the text.
-    func classifyWithRules(_ prepared: TextPreparationResult, profile: PipelineProfile) -> ClassifiedPDF {
+    /// Throws `StagedMoveError.fileStep` when the rules cannot be read, so the PDF stays in place.
+    func classifyWithRules(_ prepared: TextPreparationResult, profile: PipelineProfile) throws -> ClassifiedPDF {
         guard let text = Self.sampleText(prepared) else {
             return ClassifiedPDF(
                 classification: nil, decision: FilingRoute.decide(preparation: prepared, classification: nil), ruleID: nil)
         }
         let owner = profile.ruleOwnerID ?? profileID ?? UUID()
-        let rules = (try? self.rules?.activeRules(profileID: owner)) ?? []
+        guard let store = self.rules, let rules = try? store.activeRules(profileID: owner) else {
+            throw StagedMoveError.fileStep(reason: Self.rulesUnreadable)
+        }
         let available = profile.categories.filter { $0.checked && !$0.removed }
         switch RuleMatcher.match(rules, text: text, categories: available) {
         case .matched(let rule, let date):

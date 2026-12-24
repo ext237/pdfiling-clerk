@@ -63,6 +63,26 @@ import Testing
         #expect(try FilingLog.read(fileURL: logURL).records.last?.outcome == .filed)
     }
 
+    /// The history keeps no account number or amount, as the move log.
+    @Test func theHistoryReasonIsRedacted() {
+        let ingest = URL(fileURLWithPath: "/tmp/In")
+        let profile = RunProfile(
+            name: "Home", modelName: "m",
+            scan: ScanProfile(profileID: UUID(), ingestFolder: ingest, archiveRoot: URL(fileURLWithPath: "/tmp/Archive")),
+            pipeline: PipelineProfile(
+                ingestFolder: ingest, archiveRoot: URL(fileURLWithPath: "/tmp/Archive"), categories: [],
+                otherProfileFolders: [], ocrPageLimit: 25, firstPages: 3))
+        let decision = FilingDecision(
+            place: .category("Banks"), outcome: .filed, reason: "Statement of account 12345678 for $1,234.56.")
+        let result = PipelineResult(
+            destination: URL(fileURLWithPath: "/tmp/Archive/Banks/a.pdf"), decision: decision, newCategory: nil)
+
+        let entry = HistoryEntry.moved(from: ingest.appendingPathComponent("a.pdf"), result: result, profile: profile, now: Date())
+
+        #expect(entry.reason == LogRedaction.redact(decision.reason))
+        #expect(!entry.reason.contains("12345678"))
+    }
+
     @Test func aPdfInAReservedFolderIsShownUnderTheIngestFolder() {
         let ingest = URL(fileURLWithPath: "/tmp/In")
         let profile = PipelineProfile(

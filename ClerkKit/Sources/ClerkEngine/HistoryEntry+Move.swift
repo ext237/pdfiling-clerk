@@ -13,7 +13,8 @@ extension HistoryEntry {
             newLocation: location(of: result.destination, profile: profile.pipeline),
             path: result.destination.path,
             outcome: result.decision.outcome,
-            reason: result.decision.reason,
+            // The same redaction as the move log: no account numbers or amounts. CLERK-004-R32.
+            reason: String(LogRedaction.redact(result.decision.reason).prefix(1000)),
             filedBy: result.filedBy)
     }
 

@@ -57,6 +57,10 @@ extension SettingsModel {
             + "\(removed) current profiles that are not in the backup will be removed."
     }
 
+    /// The message when the profiles were restored but the rules could not be saved.
+    static let rulesNotRestoredMessage =
+        "The profiles were restored, but the sorting rules could not be saved. Restore the backup again to try once more."
+
     /// Replaces the settings with `backup`, unless a run holds the lock. CLERK-012-R10, R16, R17.
     public func restore(_ backup: SettingsBackup) async -> Bool {
         let lock = RunLock(containerURL: containerURL)
@@ -69,7 +73,11 @@ extension SettingsModel {
             try await store.replaceAll(with: backup.restoredProfiles())
         }
         if restored {
-            try? rulesStore().replaceAll(backup.restoredRules())
+            do {
+                try rulesStore().replaceAll(backup.restoredRules())
+            } catch {
+                errorMessage = Self.rulesNotRestoredMessage
+            }
         }
         // CLERK-012-R12: a restore turns watching off, so the background job is removed.
         syncBackgroundJob()

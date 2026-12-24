@@ -89,6 +89,21 @@ import Testing
         #expect(noRule.filedBy == "Learned rules")
     }
 
+    /// With no rules store, Local Rules mode keeps the PDF in place instead of sending it to review.
+    @Test func unreadableRulesKeepThePdfInPlace() async throws {
+        let setup = try Setup()
+        defer { setup.remove() }
+        let pipeline = FilingPipeline(
+            preparation: TextPreparation(triage: PageTriage(recognizer: FixedRecognizer())),
+            classifier: Classifier(client: FixedModel(text: "", error: nil)), log: setup.log, profileID: setup.profileID)
+        let pdf = try setup.scan("d.pdf")
+
+        await #expect(throws: StagedMoveError.self) {
+            _ = try await pipeline.process(pdf, profile: setup.profile(.localRules))
+        }
+        #expect(FileManager.default.fileExists(atPath: pdf.path))
+    }
+
     @Test func localRulesFileWithTheRuleAndNoModel() async throws {
         let setup = try Setup()
         defer { setup.remove() }
