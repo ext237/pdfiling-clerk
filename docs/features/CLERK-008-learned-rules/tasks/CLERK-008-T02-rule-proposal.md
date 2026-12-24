@@ -1,6 +1,6 @@
 # CLERK-008-T02: Learn a rule
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-008](../CLERK-008-FEATURE.md)
 **Covers:** CLERK-008-R01, CLERK-008-R02, CLERK-008-R03, CLERK-008-R04
 **Files:** `ClerkKit/Sources/ClerkEngine/RuleProposal.swift`
