@@ -223,22 +223,16 @@ public actor ProcessingController {
 
     /// Returns `profile` with `name` added to its categories, checked, as a category from the model.
     private static func replacing(categories: [FilingCategory], in profile: RunProfile) -> RunProfile {
-        let old = profile.pipeline
-        let pipeline = PipelineProfile(
-            ingestFolder: old.ingestFolder, archiveRoot: old.archiveRoot, categories: categories,
-            otherProfileFolders: old.otherProfileFolders, ocrPageLimit: old.ocrPageLimit, firstPages: old.firstPages,
-            renameFiles: old.renameFiles)
+        var pipeline = profile.pipeline
+        pipeline.categories = categories
         return RunProfile(name: profile.name, modelName: profile.modelName, scan: profile.scan, pipeline: pipeline)
     }
 
     private static func adding(_ name: String, to profile: RunProfile) -> RunProfile {
         let category = FilingCategory(
             id: UUID(), profileID: profile.scan.profileID, name: name, checked: true, removed: false, source: .model)
-        let old = profile.pipeline
-        let pipeline = PipelineProfile(
-            ingestFolder: old.ingestFolder, archiveRoot: old.archiveRoot, categories: old.categories + [category],
-            otherProfileFolders: old.otherProfileFolders, ocrPageLimit: old.ocrPageLimit, firstPages: old.firstPages,
-            renameFiles: old.renameFiles)
+        var pipeline = profile.pipeline
+        pipeline.categories.append(category)
         return RunProfile(name: profile.name, modelName: profile.modelName, scan: profile.scan, pipeline: pipeline)
     }
 }

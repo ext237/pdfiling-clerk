@@ -205,6 +205,8 @@ public struct SettingsView: View {
     @ViewBuilder
     private func modelSection(_ profile: Profile) -> some View {
         Section("Model") {
+            SortModePicker(model: model, profile: profile)
+
             // CLERK-013-R01, R05: the Ollama address; a linked profile shows the address of its source.
             TextField("Ollama address", text: $draftAddress, prompt: Text("http://localhost:11434"))
                 .textFieldStyle(.roundedBorder)

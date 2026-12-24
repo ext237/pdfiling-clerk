@@ -8,7 +8,7 @@ public struct PipelineProfile: Sendable {
     /// The archive root.
     public let archiveRoot: URL
     /// The categories of the profile.
-    public let categories: [FilingCategory]
+    public var categories: [FilingCategory]
     /// The ingest folders and archive roots of the other profiles.
     public let otherProfileFolders: [URL]
     /// The OCR page limit.
@@ -17,6 +17,10 @@ public struct PipelineProfile: Sendable {
     public let firstPages: Int
     /// False when filed PDFs keep their filenames. CLERK-004-R38.
     public let renameFiles: Bool
+    /// The classification mode: the model, or the learned rules only. CLERK-008-R14.
+    public var mode: ClassificationMode
+    /// The profile whose rules this profile uses: itself, or the profile it is linked to. Nil: the pipeline's profile.
+    public var ruleOwnerID: UUID?
 
     /// Makes a pipeline profile.
     public init(
@@ -26,8 +30,12 @@ public struct PipelineProfile: Sendable {
         otherProfileFolders: [URL],
         ocrPageLimit: Int,
         firstPages: Int,
-        renameFiles: Bool = true
+        renameFiles: Bool = true,
+        mode: ClassificationMode = .offline,
+        ruleOwnerID: UUID? = nil
     ) {
+        self.mode = mode
+        self.ruleOwnerID = ruleOwnerID
         self.ingestFolder = ingestFolder
         self.archiveRoot = archiveRoot
         self.categories = categories

@@ -84,6 +84,8 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
 
         // CLERK-009-R31: the Filing Log history in the container. Without it, the run keeps no history.
         let history = try? FilingHistory(url: containerURL.appendingPathComponent(FilingHistory.fileName))
+        // CLERK-008-R08: the learned rules in the container. Without them, PDFs are filed and no rule is learned.
+        let rules = try? RuleStore(url: containerURL.appendingPathComponent(RuleStore.fileName))
         let made = ProcessingController(
             containerURL: containerURL, holder: holder, history: history, pipelineFor: { profile, log in
             let client = OllamaClient(address: addresses[profile.scan.profileID] ?? fallback)
@@ -95,7 +97,8 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
                 classifier: classifier,
                 log: log,
                 index: index,
-                profileID: profile.scan.profileID
+                profileID: profile.scan.profileID,
+                rules: rules
             )
         })
         
@@ -208,19 +211,8 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
     
     private static func withFoundFolders(_ profile: RunProfile) -> RunProfile {
         let found = CategoryScan.scan(archiveRoot: profile.scan.archiveRoot, categories: profile.pipeline.categories, profileID: profile.scan.profileID)
-        return RunProfile(
-            name: profile.name,
-            modelName: profile.modelName,
-            scan: profile.scan,
-            pipeline: PipelineProfile(
-                ingestFolder: profile.pipeline.ingestFolder,
-                archiveRoot: profile.pipeline.archiveRoot,
-                categories: found.categories,
-                otherProfileFolders: profile.pipeline.otherProfileFolders,
-                ocrPageLimit: profile.pipeline.ocrPageLimit,
-                firstPages: profile.pipeline.firstPages,
-                renameFiles: profile.pipeline.renameFiles
-            )
-        )
+        var pipeline = profile.pipeline
+        pipeline.categories = found.categories
+        return RunProfile(name: profile.name, modelName: profile.modelName, scan: profile.scan, pipeline: pipeline)
     }
 }

@@ -1,4 +1,5 @@
 import AppKit
+import ClerkIndex
 import ClerkModel
 import ClerkStorage
 import Foundation
@@ -15,13 +16,20 @@ extension SettingsModel {
     /// Writes a backup of the saved profiles to `url` in one step, so a failure leaves no partial file.
     public func exportBackup(to url: URL) -> Bool {
         do {
-            let data = try SettingsBackup.make(from: profiles, now: Date()).encoded()
+            var backup = SettingsBackup.make(from: profiles, now: Date())
+            backup.rules = (try? rulesStore().rules(profileID: nil)) ?? []
+            let data = try backup.encoded()
             try data.write(to: url, options: .atomic)
             return true
         } catch {
             errorMessage = "The backup could not be saved: \(error.localizedDescription)"
             return false
         }
+    }
+
+    /// The learned rules in the container.
+    func rulesStore() throws -> RuleStore {
+        try RuleStore(url: containerURL.appendingPathComponent(RuleStore.fileName))
     }
 
     /// Reads and checks the backup at `url`, or sets `errorMessage` and returns nil.
@@ -59,6 +67,9 @@ extension SettingsModel {
         defer { lock.release() }
         let restored = await perform {
             try await store.replaceAll(with: backup.restoredProfiles())
+        }
+        if restored {
+            try? rulesStore().replaceAll(backup.restoredRules())
         }
         // CLERK-012-R12: a restore turns watching off, so the background job is removed.
         syncBackgroundJob()
