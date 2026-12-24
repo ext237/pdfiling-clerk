@@ -1,4 +1,5 @@
 import Foundation
+import ClerkModel
 
 /// What one refresh changed.
 public struct RefreshSummary: Equatable, Sendable {
@@ -53,7 +54,7 @@ public struct DiskFile: Equatable, Sendable {
 /// Brings the entries of one archive up to date with the PDFs on disk. CLERK-005-R02, R04, R05, R22, R23, R24.
 public enum IndexRefresh {
     /// The folder names that are never category folders.
-    public static let reservedFolderNames = ["Possible Duplicates", "password-protected", "needs-review"]
+    public static let reservedFolderNames = CategoryName.reservedNames
 
     /// Refreshes the entries of `profileID` from the PDFs in the category folders of `archiveRoot`.
     /// A folder of `skipping`, such as an ingest folder inside the archive root, is not read.
@@ -229,7 +230,7 @@ public enum IndexRefresh {
         for item in items {
             guard let isDirectory = (try? item.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory,
                   isDirectory,
-                  !reservedFolderNames.contains(item.lastPathComponent),
+                  !reservedFolderNames.contains(where: { $0.caseInsensitiveCompare(item.lastPathComponent) == .orderedSame }),
                   !isSkipped(item, skipped) else {
                 continue
             }

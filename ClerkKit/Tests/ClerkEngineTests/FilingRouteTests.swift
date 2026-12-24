@@ -38,36 +38,51 @@ import Testing
 
     @Test func textProblemsGoToTheirReservedFolder() {
         let locked = FilingRoute.decide(preparation: .passwordProtected, classification: nil)
-        #expect(locked.place == .reserved("password-protected"))
+        #expect(locked.place == .reserved("Password Protected"))
         #expect(locked.outcome == .passwordProtected)
 
         for preparation in [TextPreparationResult.unreadable, .tooManyOcrPages] {
             let decision = FilingRoute.decide(preparation: preparation, classification: nil)
-            #expect(decision.place == .reserved("needs-review"))
+            #expect(decision.place == .reserved("Needs Review"))
             #expect(decision.outcome == .needsReview)
             #expect(!decision.reason.isEmpty)
         }
         let missing = FilingRoute.decide(preparation: Self.ready, classification: nil)
-        #expect(missing.place == .reserved("needs-review"))
+        #expect(missing.place == .reserved("Needs Review"))
+    }
+
+    // Owner, 2026-12-24: a PDF needs review only when the model found none of the date, issuer and type.
+    @Test func partResultsAreFiled() {
+        let results = [
+            Self.result(date: nil, precision: .none),
+            Self.result(entity: nil),
+            Self.result(type: nil),
+            Self.result(entity: "..."),
+            Self.result(date: nil, precision: .none, entity: nil),
+            Self.result(date: nil, precision: .none, type: nil),
+        ]
+        for result in results {
+            let decision = Self.decide(.classified(result, newCategory: false))
+            #expect(decision.place == .category("Banks"), "\(result)")
+            #expect(decision.outcome == .filed)
+        }
     }
 
     @Test func incompleteOrInvalidResultsNeedReview() {
         let outcomes: [ClassificationOutcome] = [
             .invalidResult(reason: "category"),
-            .classified(Self.result(date: nil, precision: .none), newCategory: false),
-            .classified(Self.result(entity: nil), newCategory: false),
-            .classified(Self.result(type: nil), newCategory: false),
-            .classified(Self.result(entity: "..."), newCategory: false),
+            .classified(Self.result(date: nil, precision: .none, entity: nil, type: nil), newCategory: false),
+            .classified(Self.result(date: "2021", precision: .none, entity: " ", type: "..."), newCategory: false),
         ]
         var reasons: Set<String> = []
         for outcome in outcomes {
             let decision = Self.decide(outcome)
-            #expect(decision.place == .reserved("needs-review"), "\(outcome)")
+            #expect(decision.place == .reserved("Needs Review"), "\(outcome)")
             #expect(decision.outcome == .needsReview)
             #expect(!decision.reason.isEmpty)
             #expect(!decision.reason.contains("Citizens"))
             reasons.insert(decision.reason)
         }
-        #expect(reasons.count == outcomes.count)
+        #expect(reasons.count == 2)
     }
 }

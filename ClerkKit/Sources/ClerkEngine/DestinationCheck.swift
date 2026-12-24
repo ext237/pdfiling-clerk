@@ -1,4 +1,5 @@
 import Foundation
+import ClerkModel
 
 /// Why a planned destination is refused.
 public enum DestinationProblem: Equatable, Sendable {
@@ -14,7 +15,7 @@ public enum DestinationProblem: Equatable, Sendable {
 public enum DestinationCheck {
 
     /// The reserved folders of the top ingest folder.
-    public static let reservedFolderNames = ["Possible Duplicates", "password-protected", "needs-review"]
+    public static let reservedFolderNames = CategoryName.reservedNames
 
     private static func resolved(_ url: URL) -> URL {
         let standardized = url.standardizedFileURL

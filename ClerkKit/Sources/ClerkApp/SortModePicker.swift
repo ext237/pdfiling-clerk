@@ -20,7 +20,7 @@ struct SortModePicker: View {
         .disabled(profile.linkedProfileID != nil)
         .help(profile.linkedProfileID != nil
             ? "This profile uses the settings of the profile it is linked to."
-            : "Learned rules only files PDFs with the rules in Sorting Rules, with no model. A PDF that no rule matches goes to needs-review.")
+            : "Learned rules only files PDFs with the rules in Sorting Rules, with no model. A PDF that no rule matches goes to the Needs Review folder.")
     }
 }
 

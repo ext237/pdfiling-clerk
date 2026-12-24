@@ -43,3 +43,8 @@
 - The Search Archive window fills its window.
 - Keywords are written into each PDF as a list, so Spotlight and Get Info show each keyword on its own.
 - A listed folder whose name only shares a word with a document, but is meant for another kind of document, is not chosen.
+- The reserved folders are now `Needs Review` and `Password Protected`. An old `needs-review` or `password-protected` folder gets the new name the next time a PDF goes there.
+- A PDF goes to Needs Review only when the model found no date, no issuer and no document type. Otherwise it is filed, and its name leaves out the parts that are missing: `Date Unknown` for a missing date, and the original filename when the issuer and the type are both missing.
+- A filed PDF with a missing part is read again, as a PDF headed for Needs Review was, and the second answer is used when it finds more.
+- In the Filing Log, a PDF that was not filed shows a warning icon and its outcome in orange. Hover over the outcome to see the reason.
+- The model names the business in a document's heading as its issuer, and gives a document type unless it cannot tell what kind of document it is.

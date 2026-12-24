@@ -1,6 +1,7 @@
 import Foundation
 
 /// The filename of a filed PDF: `<date> - <entity> - <document type>.pdf`. CLERK-004-R15, R16, R19.
+/// A part the model did not find is left out, and a missing date is `Date Unknown`.
 public enum FilingName {
 
     /// The most UTF-8 bytes in a filename.
@@ -40,54 +41,63 @@ public enum FilingName {
         return text.isEmpty ? nil : text
     }
 
+    /// The date part of a name when the document has no date. The owner chose it on 2026-12-24.
+    public static let unknownDate = "Date Unknown"
+
     /// Returns the filename, with ` (suffix)` before `.pdf` when `suffix` is 2 or more.
-    /// Returns nil when the entity or the document type is empty after `sanitize`: that is `invalid_result`.
-    public static func make(date: String, entity: String, documentType: String, suffix: Int = 1) -> String? {
-        // Sanitize entity and document type
-        guard let sanitizedEntity = sanitize(entity),
-              let sanitizedDocumentType = sanitize(documentType) else {
+    /// The name is the date, or `unknownDate`, then each of the entity and the document type that is left after
+    /// `sanitize`. When neither is left, `fallback`, such as the original filename without `.pdf`, takes their place.
+    /// Returns nil when nothing is left after the date.
+    public static func make(
+        date: String?, entity: String?, documentType: String?, fallback: String? = nil, suffix: Int = 1
+    ) -> String? {
+        var parts = [entity, documentType].compactMap { $0.flatMap(sanitize) }
+        if parts.isEmpty, let kept = fallback.flatMap(sanitize) {
+            parts = [kept]
+        }
+        guard !parts.isEmpty else {
             return nil
         }
-
-        // Build the tail with suffix if needed
+        // The date was checked as YYYY-MM-DD, YYYY-MM or YYYY. Redaction would treat some dates as numbers.
+        let trimmedDate = date?.trimmingCharacters(in: .whitespaces) ?? ""
+        let datePart = trimmedDate.isEmpty ? unknownDate : trimmedDate
         let tail = suffix >= 2 ? " (\(suffix)).pdf" : ".pdf"
+        return fitted(datePart, parts, tail: tail)
+    }
 
-        // Shorten the longer part (in UTF-8 bytes), one character at a time, until the name fits.
-        var entity = sanitizedEntity
-        var type = sanitizedDocumentType
-        var name = "\(date) - \(entity) - \(type)\(tail)"
+    /// Joins the parts with ` - `. Shortens the longest part after the date, one character at a time,
+    /// until the name has at most `maxBytes` UTF-8 bytes.
+    private static func fitted(_ datePart: String, _ parts: [String], tail: String) -> String {
+        var parts = parts
+        func joined() -> String { ([datePart] + parts).joined(separator: " - ") + tail }
+        var name = joined()
         while name.utf8.count > maxBytes {
-            let shortenEntity = entity.utf8.count >= type.utf8.count
-            if shortenEntity, entity.count > 1 {
-                entity = String(entity.dropLast()).trimmingCharacters(in: .whitespaces)
-            } else if type.count > 1 {
-                type = String(type.dropLast()).trimmingCharacters(in: .whitespaces)
-            } else if entity.count > 1 {
-                entity = String(entity.dropLast()).trimmingCharacters(in: .whitespaces)
-            } else {
+            guard let longest = parts.indices.max(by: { parts[$0].utf8.count < parts[$1].utf8.count }),
+                  parts[longest].count > 1 else {
                 break
             }
-            name = "\(date) - \(entity) - \(type)\(tail)"
+            parts[longest] = String(parts[longest].dropLast()).trimmingCharacters(in: .whitespaces)
+            name = joined()
         }
-
         return name
     }
 
     /// Returns the first filename that `exists` says is free: no suffix, then ` (2)`, ` (3)`, and on.
     /// Returns nil when the names are invalid, or when each suffix up to `maxSuffix` is taken.
     public static func available(
-        date: String,
-        entity: String,
-        documentType: String,
+        date: String?,
+        entity: String?,
+        documentType: String?,
+        fallback: String? = nil,
         exists: (String) -> Bool
     ) -> String? {
-        if let name = make(date: date, entity: entity, documentType: documentType, suffix: 1),
+        if let name = make(date: date, entity: entity, documentType: documentType, fallback: fallback, suffix: 1),
            !exists(name) {
             return name
         }
 
         for suffix in 2...maxSuffix {
-            if let name = make(date: date, entity: entity, documentType: documentType, suffix: suffix),
+            if let name = make(date: date, entity: entity, documentType: documentType, fallback: fallback, suffix: suffix),
                !exists(name) {
                 return name
             }

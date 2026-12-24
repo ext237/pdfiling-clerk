@@ -27,13 +27,27 @@ extension FilingPipeline {
             return (folder: categoryFolder, name: fileName)
 
         case .reserved(let folderName):
-            let reservedFolder = profile.ingestFolder.appendingPathComponent(folderName)
+            let reservedFolder = Self.reservedFolder(folderName, in: profile.ingestFolder)
             guard let fileName = determineName(for: decision, classification: classification, pdf: pdf, rename: profile.renameFiles, suffix: 1) else {
                 throw StagedMoveError.fileStep(reason: "The filename cannot be made.")
             }
 
             return (folder: reservedFolder, name: fileName)
         }
+    }
+
+    /// The reserved folder `name` of `ingest`. An old folder with the old name of the same folder,
+    /// such as `needs-review`, gets the new name when no folder has the new name yet.
+    static func reservedFolder(_ name: String, in ingest: URL) -> URL {
+        let folder = ingest.appendingPathComponent(name)
+        let manager = FileManager.default
+        if let oldName = FilingRoute.oldFolderNames[name], !manager.fileExists(atPath: folder.path) {
+            let oldFolder = ingest.appendingPathComponent(oldName)
+            if manager.fileExists(atPath: oldFolder.path) {
+                try? manager.moveItem(at: oldFolder, to: folder)
+            }
+        }
+        return folder
     }
 
     /// Helper to find an existing category folder or create a new one
@@ -63,9 +77,10 @@ extension FilingPipeline {
             if let classified = classification,
                case .classified(let result, _) = classified {
                 return FilingName.make(
-                    date: result.documentDate ?? "",
-                    entity: result.entity ?? "",
-                    documentType: result.documentType ?? "",
+                    date: result.datePrecision == .none ? nil : result.documentDate,
+                    entity: result.entity,
+                    documentType: result.documentType,
+                    fallback: pdf.deletingPathExtension().lastPathComponent,
                     suffix: suffix
                 )
             }

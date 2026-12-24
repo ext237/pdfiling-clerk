@@ -35,10 +35,11 @@ public enum ClassificationRequest {
         - document_date: the date of the document, as YYYY-MM-DD, YYYY-MM, or YYYY. null when the text gives no date.
         - date_precision: day, month, year, or none, to match document_date.
         - date_evidence: the words of the text that give the date. null when date_precision is none.
-        - entity: the company or office that issued the document. Use a known entity name when one fits. \
+        - entity: the company, office or business that issued the document, often the name in its heading. \
+        Use a known entity name when one fits. \
         null when the text gives no issuer.
         - document_type: the kind of document, such as Statement or Invoice. Use a known document type when one fits. \
-        null when the text gives no type.
+        null only when you cannot tell what kind of document it is.
         - filing_reason: one sentence that says what the document is about. Do not name a category.
         - subject: a short, generic folder name for the area that the subject belongs to, chosen as if no \
         categories were listed, with no numbers, amounts, or personal names.

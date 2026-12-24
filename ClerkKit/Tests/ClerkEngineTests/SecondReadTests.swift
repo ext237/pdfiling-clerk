@@ -24,6 +24,12 @@ import Testing
         "category":"Banks","tags":[]}
         """
 
+    private static let nothing = """
+        {"document_date":null,"date_precision":"none","date_evidence":null,
+        "entity":null,"document_type":null,"filing_reason":"A blank page.",
+        "category":"Banks","tags":[]}
+        """
+
     /// A model that gives its answers in order, the last one again when they run out, and keeps each request.
     final class SequenceModel: ModelClient, @unchecked Sendable {
         private let lock = NSLock()
@@ -95,7 +101,7 @@ import Testing
         #expect(pages.allSatisfy { $0.textSource == .ocr && $0.text?.contains("Citizens Bank") == true })
     }
 
-    @Test func aPdfHeadedForNeedsReviewIsReadAgainAndFiledWhenTheSecondAnswerIsComplete() async throws {
+    @Test func aPdfWithAMissingPartIsReadAgainAndUsesTheMoreCompleteAnswer() async throws {
         let setup = try Setup()
         defer { setup.remove() }
         let model = SequenceModel([Self.noDate, Self.withDate])
@@ -109,15 +115,29 @@ import Testing
         #expect(!(model.requests.first?.input.contains(FilingPipeline.secondReadHeading) ?? true))
     }
 
-    @Test func aSecondAnswerThatStillFailsGoesToNeedsReview() async throws {
+    // Owner, 2026-12-24: a PDF with a missing part is filed. A second answer that finds no more keeps the first.
+    @Test func aSecondAnswerThatFindsNoMoreKeepsTheFirst() async throws {
         let setup = try Setup()
         defer { setup.remove() }
         let model = SequenceModel([Self.noDate])
 
         let result = try await setup.process(model)
 
+        #expect(result.decision.outcome == .filed)
+        #expect(result.destination.lastPathComponent == "Date Unknown - Citizens Bank - Statement.pdf")
+        #expect(model.requests.count == 2)
+    }
+
+    @Test func aSecondAnswerThatStillFindsNothingGoesToNeedsReview() async throws {
+        let setup = try Setup()
+        defer { setup.remove() }
+        let model = SequenceModel([Self.nothing])
+
+        let result = try await setup.process(model)
+
         #expect(result.decision.outcome == .needsReview)
-        #expect(result.decision.reason == "The document has no date.")
+        #expect(result.decision.reason.hasPrefix("The model found no date, issuer or document type."))
+        #expect(result.destination.deletingLastPathComponent().lastPathComponent == "Needs Review")
         #expect(model.requests.count == 2)
     }
 
