@@ -139,8 +139,8 @@ public enum ResultValidation {
         guard let year = Int(parts[0]) else { return nil }
         let month = parts.count > 1 ? Int(parts[1]) : nil
         let day = parts.count > 2 ? Int(parts[2]) : nil
-        guard month == nil || (1...12).contains(month!),
-              day == nil || (1...31).contains(day!) else { return nil }
+        guard month.map({ (1...12).contains($0) }) ?? true,
+              day.map({ (1...31).contains($0) }) ?? true else { return nil }
         switch precision {
         case .year: return DateComponents(year: year)
         case .month: return DateComponents(year: year, month: month)
