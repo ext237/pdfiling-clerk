@@ -96,6 +96,16 @@ public final class RuleStore: @unchecked Sendable {
         )
     }
 
+    /// Replaces every rule with `rules`, in one transaction: a settings restore. CLERK-012.
+    public func replaceAll(_ rules: [SortingRule]) throws {
+        try database.transaction {
+            try database.run("DELETE FROM rules")
+            for rule in rules {
+                try save(rule)
+            }
+        }
+    }
+
     /// All rules, or the rules of one profile, sorted by issuer, then type.
     public func rules(profileID: UUID?) throws -> [SortingRule] {
         let condition: String

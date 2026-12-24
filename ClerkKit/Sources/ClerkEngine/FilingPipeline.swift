@@ -19,6 +19,8 @@ public struct FilingPipeline: Sendable {
     public let index: ArchiveIndex?
     /// The profile of the index entries.
     public let profileID: UUID?
+    /// The learned rules, or nil to file with no rules. CLERK-008.
+    public let rules: RuleStore?
 
     /// Makes a pipeline.
     public init(
@@ -27,8 +29,10 @@ public struct FilingPipeline: Sendable {
         log: FilingLog,
         timeZone: TimeZone = .current,
         index: ArchiveIndex? = nil,
-        profileID: UUID? = nil
+        profileID: UUID? = nil,
+        rules: RuleStore? = nil
     ) {
+        self.rules = rules
         self.preparation = preparation
         self.classifier = classifier
         self.log = log
@@ -46,13 +50,9 @@ public struct FilingPipeline: Sendable {
         }
 
         let prepared = await preparation.prepare(fileAt: pdf, ocrPageLimit: profile.ocrPageLimit, firstPages: profile.firstPages)
-        var classification = try await classify(prepared, profile: profile)
-        var decision = FilingRoute.decide(preparation: prepared, classification: classification)
-        if let second = try await readAgain(
-            pdf, prepared: prepared, classification: classification, decision: decision, profile: profile) {
-            classification = second.classification
-            decision = second.decision
-        }
+        let classified = try await classifyAndRoute(pdf, prepared: prepared, profile: profile)
+        let classification = classified.classification
+        let decision = classified.decision
         let newCategory = Self.newCategory(of: classification, decision: decision)
         let folder = try checkedFolder(
             for: decision, classification: classification, profile: profile, pdf: pdf, newCategory: newCategory)
@@ -67,6 +67,7 @@ public struct FilingPipeline: Sendable {
             addToIndex(destination, fingerprint: fingerprint, source: pdf, category: category,
                        prepared: prepared, classification: classification, profile: profile)
         }
+        learn(from: classified, prepared: prepared, profile: profile)
         return PipelineResult(destination: destination, decision: decision, newCategory: newCategory)
     }
 

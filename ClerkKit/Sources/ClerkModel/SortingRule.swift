@@ -72,4 +72,17 @@ public struct SortingRule: Codable, Equatable, Identifiable, Sendable {
         self.filedCount = filedCount
         self.updatedAt = updatedAt
     }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case profileID = "profile_id"
+        case issuer
+        case documentType = "document_type"
+        case matchTerms = "match_terms"
+        case categoryID = "category_id"
+        case dateMethod = "date_method"
+        case state
+        case filedCount = "filed_count"
+        case updatedAt = "updated_at"
+    }
 }

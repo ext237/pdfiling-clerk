@@ -15,6 +15,8 @@ public struct SettingsRoot: View {
                 .tabItem { Label("Profiles", systemImage: "person.2") }
             FoldersView(model: model)
                 .tabItem { Label("Folders", systemImage: "folder") }
+            SortingRulesView(containerURL: model.containerURL)
+                .tabItem { Label("Sorting Rules", systemImage: "list.bullet.rectangle") }
         }
         .alert(
             model.errorMessage ?? "",

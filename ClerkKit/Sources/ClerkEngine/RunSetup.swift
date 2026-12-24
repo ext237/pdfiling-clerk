@@ -47,7 +47,8 @@ public struct RunSetup: Sendable {
             // 4. Create and append RunProfile
             let runProfile = RunProfile(
                 name: profile.name,
-                modelName: settings.ollamaModel ?? "",
+                // Local Rules mode uses no model, so none is loaded. CLERK-008-R14.
+                modelName: settings.mode == .localRules ? "" : settings.ollamaModel ?? "",
                 scan: ScanProfile(profileID: profile.profileID, ingestFolder: ingest, archiveRoot: archive),
                 pipeline: PipelineProfile(
                     ingestFolder: ingest,
@@ -56,7 +57,9 @@ public struct RunSetup: Sendable {
                     otherProfileFolders: others,
                     ocrPageLimit: settings.text.ocrPageLimit,
                     firstPages: settings.text.firstPages,
-                    renameFiles: settings.renamesFiles
+                    renameFiles: settings.renamesFiles,
+                    mode: settings.mode,
+                    ruleOwnerID: profile.linkedProfileID ?? profile.profileID
                 )
             )
 

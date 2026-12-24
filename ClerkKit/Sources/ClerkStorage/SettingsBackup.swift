@@ -74,6 +74,10 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
     public var formatVersion: Int
     public var exportedAt: Date
     public var profiles: [BackupProfile]
+    /// The learned sorting rules. A backup made before rules existed has none. CLERK-012 Data.
+    public var rules: [SortingRule] = []
+    /// The most rules a backup holds.
+    public static let maxRules = 10_000
 
     public init(formatVersion: Int, exportedAt: Date, profiles: [BackupProfile]) {
         self.formatVersion = formatVersion
@@ -81,10 +85,25 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
         self.profiles = profiles
     }
 
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        formatVersion = try values.decode(Int.self, forKey: .formatVersion)
+        exportedAt = try values.decode(Date.self, forKey: .exportedAt)
+        profiles = try values.decode([BackupProfile].self, forKey: .profiles)
+        rules = try values.decodeIfPresent([SortingRule].self, forKey: .rules) ?? []
+    }
+
     private enum CodingKeys: String, CodingKey {
         case formatVersion = "format_version"
         case exportedAt = "exported_at"
         case profiles
+        case rules
+    }
+
+    /// The rules to save after a restore: those of the profiles in the backup.
+    public func restoredRules() -> [SortingRule] {
+        let kept = Set(profiles.map(\.profileID))
+        return rules.filter { kept.contains($0.profileID) }
     }
 
     /// The backup of `profiles`, in their order, with `watchInBackground` off.
@@ -162,6 +181,9 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
 
     /// Private helper to check backup rules.
     private static func check(_ backup: SettingsBackup) throws(BackupError) {
+        if backup.rules.count > maxRules {
+            throw .invalid("the backup has more than 10,000 rules.")
+        }
         // First, check for duplicate profile IDs
         let profileIDs = backup.profiles.map { $0.profileID }
         if Set(profileIDs).count != profileIDs.count {

@@ -1,4 +1,5 @@
 import ClerkEngine
+import ClerkIndex
 import ClerkModel
 import ClerkStorage
 import Foundation
@@ -58,6 +59,8 @@ extension SettingsModel {
         await changeFolders(of: id) { owner, roots in
             try FolderActions.remove(categoryID, from: owner.ownSettings.categories, archiveRoot: roots[0])
         }
+        // CLERK-008 states: the rules of a removed folder are suspended until a new folder is assigned.
+        try? RuleStore(url: containerURL.appendingPathComponent(RuleStore.fileName)).suspendRules(categoryID: categoryID)
     }
 
     /// Checks or unchecks a folder name. Only checked folders go to the model. CLERK-007-R05.
