@@ -1,6 +1,6 @@
 # CLERK-008-T04: Local Rules matching
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-008](../CLERK-008-FEATURE.md)
 **Covers:** CLERK-008-R15, CLERK-008-R16, CLERK-008-R17, CLERK-008-R18
 **Files:** `ClerkKit/Sources/ClerkEngine/RuleMatcher.swift`
