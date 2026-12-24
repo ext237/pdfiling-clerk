@@ -168,10 +168,12 @@ public final class RuleStore: @unchecked Sendable {
 
     // MARK: - Private
 
+    /// The key for a text value.
     private static func key(_ text: String) -> String {
         return SearchTerms.fold(text).split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
+    /// Selects rules from the database.
     private func select(_ condition: String, _ values: [SQLiteValue]) throws -> [SortingRule] {
         let sql = """
             SELECT id, profile_id, issuer, document_type, terms, category_id, date_label, date_precision, state, filed_count, updated_at
