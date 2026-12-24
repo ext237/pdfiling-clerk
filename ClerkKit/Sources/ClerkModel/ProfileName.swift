@@ -2,7 +2,6 @@ import Foundation
 
 /// The rules for a profile name. CLERK-001-R03.
 public enum ProfileName {
-
     /// The most characters that a saved name can have.
     public static let maxLength = 40
 
