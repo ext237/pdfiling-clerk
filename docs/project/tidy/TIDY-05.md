@@ -1,6 +1,6 @@
 # TIDY-05: comments and doc comments
 
-**Status:** Ready
+**Status:** Done
 **Feature:** milestone 3 review, tidy-up
 **Covers:** code tidiness
 **Files:** `ClerkKit/Sources/ClerkApp/Headless/ScheduledCheckGate.swift`, `ClerkKit/Sources/ClerkApp/MainWindow.swift`
