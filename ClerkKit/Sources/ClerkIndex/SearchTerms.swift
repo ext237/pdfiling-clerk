@@ -11,7 +11,6 @@ public enum SearchTerms {
 
         for character in query {
             if character == "\"" {
-                // End current term if any
                 if !current.isEmpty {
                     let trimmed = current.trimmingCharacters(in: .whitespaces)
                     if !trimmed.isEmpty {
@@ -21,7 +20,6 @@ public enum SearchTerms {
                 }
                 inQuotes.toggle()
             } else if character.isWhitespace && !inQuotes {
-                // End current term if any
                 if !current.isEmpty {
                     let trimmed = current.trimmingCharacters(in: .whitespaces)
                     if !trimmed.isEmpty {
@@ -30,12 +28,10 @@ public enum SearchTerms {
                     current = ""
                 }
             } else {
-                // Add character to current term
                 current += String(character)
             }
         }
 
-        // Handle the last term if there is one
         if !current.isEmpty {
             let trimmed = current.trimmingCharacters(in: .whitespaces)
             if !trimmed.isEmpty {
