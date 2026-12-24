@@ -154,16 +154,13 @@ public struct StagedMove: Sendable {
         folderCreated: inout Bool,
         tagsWritten: inout Bool?
     ) throws -> URL {
-        // Step 1: Create folder if needed
         if !FileManager.default.fileExists(atPath: plan.folder.path) {
             try FileManager.default.createDirectory(at: plan.folder, withIntermediateDirectories: false)
             folderCreated = true
         }
 
-        // Step 2: Copy source to staged location
         try FileManager.default.copyItem(at: plan.source, to: staged)
 
-        // Step 3: Verify the staged copy
         // A damaged or locked PDF (bound for a reserved folder) does not open: then the
         // fingerprint alone verifies the copy. A PDF that opens must keep its page count.
         let sourcePageCount = FileSteps.pageCount(of: plan.source)
@@ -187,22 +184,18 @@ public struct StagedMove: Sendable {
             }
         }
 
-        // Step 4: Write the staged record
         var stagedRecord = record(plan, type: .staged)
         stagedRecord.stagedFingerprint = stagedFingerprint
         try write(stagedRecord)
 
-        // Step 5: Publish the file
         let published = try FileSteps.publish(staged, in: plan.folder, name: name)
 
-        // Step 6: Verify the published copy
         guard let publishedFingerprint = FileSteps.sha256(of: published),
               publishedFingerprint == stagedFingerprint
         else {
             throw StepFailure(reason: "The published copy did not verify.")
         }
 
-        // Step 7: Sync to disk
         try FileSteps.syncToDisk(published)
         try FileSteps.syncToDisk(plan.folder)
 
@@ -211,7 +204,6 @@ public struct StagedMove: Sendable {
 
     /// Steps 9 to 11: the source check, the removal of the source, and the `result` record.
     private func finish(_ plan: MovePlan, published: URL, folderCreated: Bool, tagsWritten: Bool?) throws {
-        // Step 1: Check if source changed
         if FileSteps.sha256(of: plan.source) != plan.sourceFingerprint {
             var changed = record(plan, type: .result)
             changed.finalDestination = published.path
@@ -221,10 +213,8 @@ public struct StagedMove: Sendable {
             throw StagedMoveError.sourceChanged
         }
 
-        // Step 2: Remove the source file
         try FileManager.default.removeItem(at: plan.source)
 
-        // Step 3: Write the result record
         var done = record(plan, type: .result)
         done.finalDestination = published.path
         done.outcome = plan.outcome
