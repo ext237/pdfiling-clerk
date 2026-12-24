@@ -79,8 +79,6 @@ public final class FilingHistory: @unchecked Sendable {
 
     /// Opens the history at `url`. A missing file is made; a file that fails the check is made new.
     public init(url: URL) throws {
-        let existed = FileManager.default.fileExists(atPath: url.path)
-
         /// Opens and validates a history database.
         func open(_ url: URL) throws -> SQLiteDatabase {
             let database = try SQLiteDatabase(url: url)

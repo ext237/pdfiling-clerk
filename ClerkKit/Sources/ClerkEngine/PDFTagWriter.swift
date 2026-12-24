@@ -92,7 +92,7 @@ public enum PDFTagWriter {
 
         // Replace original file with temporary file
         do {
-            try FileManager.default.replaceItemAt(url, withItemAt: temporary)
+            _ = try FileManager.default.replaceItemAt(url, withItemAt: temporary)
         } catch {
             try? FileManager.default.removeItem(at: temporary)
             return false

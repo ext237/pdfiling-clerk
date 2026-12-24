@@ -212,7 +212,7 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
             }
 
             for category in profile.settings.categories {
-                if !category.removed, let problem = CategoryName.problem(category.name) {
+                if !category.removed, CategoryName.problem(category.name) != nil {
                     throw .invalid("the profile \"\(profile.name)\" has a folder named \"\(category.name)\" that is not allowed.")
                 }
             }

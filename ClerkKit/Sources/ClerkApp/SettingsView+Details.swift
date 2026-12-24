@@ -55,7 +55,7 @@ extension SettingsView {
                     await model.setOllamaAddress(profile.profileID, to: draftAddress)
                     draftAddress = model.ollamaAddress
                 }
-            }.disabled(profile.linkedProfileID != nil).accessibilityLabel("Ollama address").help("The address of Ollama on this Mac. Most installs use http://localhost:11434.")
+            }.disabled(profile.linkedProfileID != nil).accessibilityLabel("Ollama address").help(Text(verbatim: "The address of Ollama on this Mac. Most installs use http://localhost:11434."))
             HStack {
                 Text("Available Models")
                 Picker("Available Models", selection: Binding(get: { profile.ownSettings.ollamaModel }, set: { value in

@@ -163,7 +163,7 @@ public enum ResultValidation {
         filingDate: Date,
         timeZone: TimeZone
     ) -> Bool {
-        var formatter = DateFormatter()
+        let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = timeZone
