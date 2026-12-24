@@ -1,6 +1,6 @@
 # CLERK-008-T01: Dates in text
 
-**Status:** Split
+**Status:** Done
 **Subtasks:** [SUB1](CLERK-008-T01-SUB1-number-dates.md), [SUB2](CLERK-008-T01-SUB2-named-dates.md), [SUB3](CLERK-008-T01-SUB3-find-and-method.md)
 **Feature:** [CLERK-008](../CLERK-008-FEATURE.md)
 **Covers:** CLERK-008-R02, CLERK-008-R15

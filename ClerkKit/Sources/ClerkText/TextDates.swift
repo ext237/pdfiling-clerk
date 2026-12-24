@@ -26,12 +26,86 @@ public enum TextDates {
 
     /// The dates of `text`, in text order, with no two overlapping.
     public static func find(in text: String) -> [FoundDate] {
-        []
+        let all = (numberDates(in: text) + namedDates(in: text)).sorted { first, second in
+            if first.range.lowerBound != second.range.lowerBound {
+                return first.range.lowerBound < second.range.lowerBound
+            }
+            return first.range.upperBound > second.range.upperBound
+        }
+        var kept: [FoundDate] = []
+        for date in all where kept.last.map({ date.range.lowerBound >= $0.range.upperBound }) ?? true {
+            kept.append(date)
+        }
+        return kept
     }
 
     /// The date that `method` finds in `text`, cut to its precision (`YYYY-MM-DD`, `YYYY-MM` or `YYYY`), or nil.
     public static func date(using method: DateMethod, in text: String) -> String? {
-        nil
+        guard method.precision != .none else {
+            return nil
+        }
+
+        let dates = find(in: text)
+
+        // Helper to check if a date is good enough for the method's precision
+        func isGoodEnough(_ date: FoundDate) -> Bool {
+            switch method.precision {
+            case .day:
+                return date.precision == .day
+            case .month:
+                return date.precision == .day || date.precision == .month
+            case .year:
+                return date.precision == .day || date.precision == .month
+            case .none:
+                return false
+            }
+        }
+
+        // Helper to get the length for string prefix based on precision
+        func length(for precision: DatePrecision) -> Int {
+            switch precision {
+            case .day: return 10
+            case .month: return 7
+            case .year: return 4
+            case .none: return 0
+            }
+        }
+
+        if method.label == nil {
+            // Find the first good enough date
+            for date in dates {
+                if isGoodEnough(date) {
+                    let length = length(for: method.precision)
+                    return String(date.value.prefix(length))
+                }
+            }
+            return nil
+        } else {
+            // With a label, search for it and find the next good enough date
+            guard let label = method.label else {
+                return nil
+            }
+            var searchStart = text.startIndex
+
+            while true {
+                guard let found = text.range(of: label, options: [.caseInsensitive, .diacriticInsensitive], range: searchStart..<text.endIndex) else {
+                    return nil
+                }
+
+                // Find the first good enough date that comes after this label and is within 40 characters
+                for date in dates {
+                    if date.range.lowerBound >= found.upperBound,
+                       text.distance(from: found.upperBound, to: date.range.lowerBound) <= 40,
+                       isGoodEnough(date) {
+                        let length = length(for: method.precision)
+                        return String(date.value.prefix(length))
+                    }
+                }
+
+                // Continue searching from after this match
+                searchStart = found.upperBound
+            }
+        }
     }
 
     /// `YYYY-MM-DD` for a real date from 1900 to 2100, else nil. With `day` nil: `YYYY-MM`.
@@ -147,65 +221,65 @@ public enum TextDates {
     /// The dates of the month-name patterns (3, 4 and 5), in no set order, overlaps kept.
     static func namedDates(in text: String) -> [FoundDate] {
         var results: [FoundDate] = []
-        
+
         // Pattern 1: \b(\#(monthNames))\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b
         let pattern1 = #"\b(\#(monthNames))\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b"#
         for match in TextDates.matches(pattern1, in: text) {
             let monthName = match.groups[0]
             let dayString = match.groups[1]
             let yearString = match.groups[2]
-            
+
             guard let day = Int(dayString),
                   let year = Int(yearString) else {
                 continue
             }
-            
+
             guard let monthNumber = TextDates.monthNumber(monthName),
                   let value = TextDates.value(year: year, month: monthNumber, day: day) else {
                 continue
             }
-            
+
             results.append(FoundDate(range: match.range, value: value, precision: .day))
         }
-        
+
         // Pattern 2: \b(\d{1,2})(?:st|nd|rd|th)?\s+(\#(monthNames))\.?,?\s+(\d{4})\b
         let pattern2 = #"\b(\d{1,2})(?:st|nd|rd|th)?\s+(\#(monthNames))\.?,?\s+(\d{4})\b"#
         for match in TextDates.matches(pattern2, in: text) {
             let dayString = match.groups[0]
             let monthName = match.groups[1]
             let yearString = match.groups[2]
-            
+
             guard let day = Int(dayString),
                   let year = Int(yearString) else {
                 continue
             }
-            
+
             guard let monthNumber = TextDates.monthNumber(monthName),
                   let value = TextDates.value(year: year, month: monthNumber, day: day) else {
                 continue
             }
-            
+
             results.append(FoundDate(range: match.range, value: value, precision: .day))
         }
-        
+
         // Pattern 3: \b(\#(monthNames))\.?,?\s+(\d{4})\b
         let pattern3 = #"\b(\#(monthNames))\.?,?\s+(\d{4})\b"#
         for match in TextDates.matches(pattern3, in: text) {
             let monthName = match.groups[0]
             let yearString = match.groups[1]
-            
+
             guard let year = Int(yearString) else {
                 continue
             }
-            
+
             guard let monthNumber = TextDates.monthNumber(monthName),
                   let value = TextDates.value(year: year, month: monthNumber, day: nil) else {
                 continue
             }
-            
+
             results.append(FoundDate(range: match.range, value: value, precision: .month))
         }
-        
+
         return results
     }
 
