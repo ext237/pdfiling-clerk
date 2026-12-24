@@ -36,17 +36,112 @@ public enum TextDates {
 
     /// `YYYY-MM-DD` for a real date from 1900 to 2100, else nil. With `day` nil: `YYYY-MM`.
     static func value(year: Int, month: Int, day: Int?) -> String? {
-        nil
+        guard (1900...2100).contains(year), (1...12).contains(month) else {
+            return nil
+        }
+
+        guard let day else {
+            return String(format: "%04d-%02d", year, month)
+        }
+        guard (1...daysInMonth(month, year: year)).contains(day) else {
+            return nil
+        }
+        return String(format: "%04d-%02d-%02d", year, month, day)
+    }
+
+    /// The number of days in a given month and year.
+    private static func daysInMonth(_ month: Int, year: Int) -> Int {
+        switch month {
+        case 1, 3, 5, 7, 8, 10, 12:
+            return 31
+        case 4, 6, 9, 11:
+            return 30
+        case 2:
+            // Check for leap year
+            if (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 {
+                return 29
+            } else {
+                return 28
+            }
+        default:
+            return 31
+        }
     }
 
     /// The month number of a month name (`jan` ... `dec`, `sept`), in any case, or nil.
     static func monthNumber(_ name: String) -> Int? {
-        nil
+        guard name.count >= 3 else {
+            return nil
+        }
+
+        let lowerName = name.lowercased()
+        let monthArray = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+        guard monthNames.split(separator: "|").contains(Substring(lowerName)),
+              let index = monthArray.firstIndex(of: String(lowerName.prefix(3))) else {
+            return nil
+        }
+        return index + 1
     }
 
     /// The dates of the number patterns (1, 2 and 6), in no set order, overlaps kept.
     static func numberDates(in text: String) -> [FoundDate] {
-        []
+        var results: [FoundDate] = []
+
+        // Pattern 1: \b(\d{4})-(\d{1,2})-(\d{1,2})\b
+        let pattern1 = #"\b(\d{4})-(\d{1,2})-(\d{1,2})\b"#
+        for match in TextDates.matches(pattern1, in: text) {
+            guard let year = Int(match.groups[0]),
+                  let month = Int(match.groups[1]),
+                  let day = Int(match.groups[2]) else {
+                continue
+            }
+
+            if let value = TextDates.value(year: year, month: month, day: day) {
+                results.append(FoundDate(range: match.range, value: value, precision: .day))
+            }
+        }
+
+        // Pattern 2: \b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})\b
+        let pattern2 = #"\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})\b"#
+        for match in TextDates.matches(pattern2, in: text) {
+            guard let first = Int(match.groups[0]),
+                  let second = Int(match.groups[1]),
+                  let written = Int(match.groups[2]) else {
+                continue
+            }
+            let year = match.groups[2].count == 2 ? 2000 + written : written
+
+            // Determine if first is day or month based on the values
+            let (month, day): (Int, Int)
+            if first > 12 && second <= 12 {
+                // First is day, second is month
+                month = second
+                day = first
+            } else {
+                // First is month, second is day
+                month = first
+                day = second
+            }
+
+            if let value = TextDates.value(year: year, month: month, day: day) {
+                results.append(FoundDate(range: match.range, value: value, precision: .day))
+            }
+        }
+
+        // Pattern 3: \b(\d{1,2})/(\d{4})\b
+        let pattern3 = #"\b(\d{1,2})/(\d{4})\b"#
+        for match in TextDates.matches(pattern3, in: text) {
+            guard let month = Int(match.groups[0]),
+                  let year = Int(match.groups[1]) else {
+                continue
+            }
+
+            if let value = TextDates.value(year: year, month: month, day: nil) {
+                results.append(FoundDate(range: match.range, value: value, precision: .month))
+            }
+        }
+
+        return results
     }
 
     /// The dates of the month-name patterns (3, 4 and 5), in no set order, overlaps kept.

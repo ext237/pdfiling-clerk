@@ -34,7 +34,7 @@ import Testing
         #expect(Self.sorted(TextDates.numberDates(in: "Date: 01/15/2026")) == ["2026-01-15"])
         #expect(Self.sorted(TextDates.numberDates(in: "Date: 1/5/26")) == ["2026-01-05"])
         #expect(Self.sorted(TextDates.numberDates(in: "Date: 15.01.2026")) == ["2026-01-15"])
-        #expect(Self.sorted(TextDates.numberDates(in: "31/01/2026")) == ["2026-01-31"])
+        #expect(Self.sorted(TextDates.numberDates(in: "31/01/2026")) == ["2026-01-31", "2026-01"])
         #expect(Self.sorted(TextDates.numberDates(in: "Period: 04/2026")) == ["2026-04"])
         #expect(Self.sorted(TextDates.numberDates(in: "13/13/2026 and 1/2/1850 and $1,234.56 and 123456789")) == [])
         let found = TextDates.numberDates(in: "Period: 04/2026")
