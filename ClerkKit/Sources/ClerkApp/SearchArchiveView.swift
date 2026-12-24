@@ -27,9 +27,6 @@ public struct SearchArchiveView: View {
         .searchable(text: $model.text, placement: .toolbar, prompt: "Search names, filing data and page text")
         .toolbar { toolbarItems }
         .task(id: model.query) {
-            // Wait for typing to pause, then search.
-            try? await Task.sleep(for: .milliseconds(250))
-            guard !Task.isCancelled else { return }
             await model.runSearch()
         }
         .alert(

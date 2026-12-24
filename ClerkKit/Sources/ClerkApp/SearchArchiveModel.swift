@@ -50,7 +50,7 @@ public final class SearchArchiveModel {
         self.loadSource = loadSource
     }
 
-    /// Loads the profiles, the folders and the archive roots.
+    /// Reloads the profiles, the folders and the archive roots.
     public func reload() {
         source = loadSource()
     }
