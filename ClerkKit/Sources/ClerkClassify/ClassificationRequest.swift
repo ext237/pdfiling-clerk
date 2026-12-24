@@ -4,7 +4,7 @@ import Foundation
 public struct ModelRequest: Equatable, Sendable {
     /// The system instructions.
     public let instructions: String
-    /// The user input: the category names, the name lists, and the document text.
+    /// The user input: the name lists, the document text, and the category names.
     public let input: String
     /// The JSON schema of the answer, as UTF-8 JSON.
     public let schema: Data
@@ -39,23 +39,24 @@ public enum ClassificationRequest {
         null when the text gives no issuer.
         - document_type: the kind of document, such as Statement or Invoice. Use a known document type when one fits. \
         null when the text gives no type.
-        - filing_reason: one sentence that says what the document is about, and which category fits that subject.
-        - category: the folder for the document, chosen from the filing_reason. \
-        Use a listed category only when its name clearly describes that subject. A broad word in a name, \
-        such as Other or Misc, does not make it fit a different subject. When no listed category clearly \
-        describes the subject, give a new short, generic category name for that subject, \
-        with no numbers, amounts, or personal names. Never use a name from Unavailable categories, \
-        also not as a new category.
+        - filing_reason: one sentence that says what the document is about. Do not name a category.
+        - subject: a short, generic folder name for the area that the subject belongs to, chosen as if no \
+        categories were listed, with no numbers, amounts, or personal names.
+        - listed_category: the listed category whose name is the same area as subject, or a broader name for that \
+        area. null when no listed category is. A category that names a different area is never the answer, also \
+        when it is the only one listed. A broad word in a name, such as Other or Misc, does not make it the same \
+        area. Never a name from Unavailable categories.
         - tags: up to 10 short tags.
         Answer the fields in the order of the schema.
         """
 
-    /// The answer format. The fields are in the order the model writes them: the folder comes after the
-    /// document type and the reason, so the model decides what the document is before it picks the folder.
+    /// The answer format. The fields are in the order the model writes them: the subject comes after the
+    /// document type and the reason, and the listed folder after the subject, so the model names the subject
+    /// before it looks for a listed folder. With only the folder field, a model put each PDF in the one listed folder.
     /// Keep this order: a model with a format writes the fields in the order of the schema.
     public static let schema = Data("""
         {"type":"object","additionalProperties":false,\
-        "required":["document_date","date_precision","date_evidence","entity","document_type","filing_reason","category","tags"],\
+        "required":["document_date","date_precision","date_evidence","entity","document_type","filing_reason","subject","listed_category","tags"],\
         "properties":{\
         "document_date":{"type":["string","null"]},\
         "date_precision":{"type":"string","enum":["day","month","year","none"]},\
@@ -63,7 +64,8 @@ public enum ClassificationRequest {
         "entity":{"type":["string","null"]},\
         "document_type":{"type":["string","null"]},\
         "filing_reason":{"type":"string"},\
-        "category":{"type":"string"},\
+        "subject":{"type":"string"},\
+        "listed_category":{"type":["string","null"]},\
         "tags":{"type":"array","items":{"type":"string"},"maxItems":10}}}
         """.utf8)
 
@@ -92,7 +94,8 @@ public enum ClassificationRequest {
         let unavailableBlock = unavailableNames.isEmpty
             ? [] : ["Unavailable categories:\n" + unavailableNames.map { "- \($0)" }.joined(separator: "\n")]
 
-        let input = ([categoriesBlock] + unavailableBlock + [entityNamesBlock, documentTypesBlock, documentTextBlock])
+        // The categories come after the document, so the model reads the document before the list.
+        let input = ([entityNamesBlock, documentTypesBlock, documentTextBlock, categoriesBlock] + unavailableBlock)
             .joined(separator: "\n\n")
 
         return ModelRequest(instructions: instructions, input: input, schema: schema)
