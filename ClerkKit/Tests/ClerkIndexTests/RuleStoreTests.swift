@@ -93,6 +93,18 @@ import Testing
         #expect(saved.updatedAt == 300)
     }
 
+    /// A rule suspended by a folder removal is active again when the model files the same issuer and type.
+    @Test func aSuspendedRuleLearnedAgainIsActive() throws {
+        let (store, _) = try Self.store()
+        let rule = Self.rule("Gamma", category: Self.taxes)
+        try store.save(rule)
+        try store.suspendRules(categoryID: Self.taxes)
+        try store.save(Self.rule("Gamma", category: Self.banks, time: 300))
+        let saved = try #require(try store.rule(id: rule.id))
+        #expect(saved.state == .active)
+        #expect(saved.categoryID == Self.banks)
+    }
+
     @Test func aDeletedRuleCanBeLearnedAgain() throws {
         let (store, _) = try Self.store()
         let rule = Self.rule("Acme")

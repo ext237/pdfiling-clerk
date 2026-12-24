@@ -219,8 +219,11 @@ extension ArchiveIndex {
         let ftsQuery = terms.map(SearchTerms.ftsPhrase).joined(separator: " OR ")
         
         let rows = try database.query(
-            "SELECT page, snippet(page_text, 0, '', '', '…', 24) FROM page_text WHERE page_text MATCH ? AND entry_id = ? ORDER BY page",
-            [.text(ftsQuery), .integer(entryID)]
+            """
+            SELECT page, snippet(page_text, 0, '', '', '…', 24) FROM page_text
+            WHERE page_text MATCH ? AND rowid BETWEEN ? AND ? ORDER BY rowid
+            """,
+            [.text(ftsQuery)] + Self.pageRows(of: entryID)
         )
         
         var results: [PageMatch] = []

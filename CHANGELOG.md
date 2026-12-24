@@ -36,3 +36,6 @@
 - The starter folders are now 20, with Checks, Loans, Education, Donations and Travel added. An archive root with no folder gets them again, also after every folder was deleted.
 - New folder names from the model are in Title Case.
 - The Filing Log has a Filed by column: the model name, or "Rule:" and the sorting rule that filed the PDF.
+- Archive search and text reading are fast in large archives: the page text of one PDF is found without reading every page of the archive. An older index is upgraded once when it opens.
+- The Filing Log history removes account numbers and amounts from reasons, as the move log does.
+- A sorting rule suspended by a folder removal is active again when the model files the same issuer and type into a folder.

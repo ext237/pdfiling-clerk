@@ -76,7 +76,8 @@ public final class RuleStore: @unchecked Sendable {
             ON CONFLICT (profile_id, issuer_key, type_key) DO UPDATE SET
                 issuer = excluded.issuer, document_type = excluded.document_type, terms = excluded.terms,
                 category_id = excluded.category_id, date_label = excluded.date_label,
-                date_precision = excluded.date_precision, updated_at = excluded.updated_at
+                date_precision = excluded.date_precision, updated_at = excluded.updated_at,
+                state = CASE WHEN rules.state = 'suspended' THEN 'active' ELSE rules.state END
             """,
             [
                 .text(rule.id.uuidString),
