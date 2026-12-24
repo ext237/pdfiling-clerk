@@ -1,6 +1,6 @@
 # CLERK-008-T01-SUB2: Dates with month names
 
-**Status:** Ready
+**Status:** Done
 **Parent:** [CLERK-008-T01](CLERK-008-T01-text-dates.md)
 **Files:** `ClerkKit/Sources/ClerkText/TextDates.swift`
 **Tests:** `namedDatesAreFound`, `namedDatesKeepOverlaps`

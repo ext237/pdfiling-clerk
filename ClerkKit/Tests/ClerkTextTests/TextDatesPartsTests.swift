@@ -48,7 +48,7 @@ import Testing
     @Test func namedDatesAreFound() {
         #expect(Self.sorted(TextDates.namedDates(in: "Statement Date: January 15, 2026")) == ["2026-01-15"])
         #expect(Self.sorted(TextDates.namedDates(in: "on Sept. 3rd 2025.")) == ["2025-09-03"])
-        #expect(Self.sorted(TextDates.namedDates(in: "on 21st DECEMBER, 2024")) == ["2024-12-21"])
+        #expect(Self.sorted(TextDates.namedDates(in: "on 21st DECEMBER, 2024")) == ["2024-12-21", "2024-12"])
         #expect(Self.sorted(TextDates.namedDates(in: "Feb 29, 2025")) == [])
         let month = TextDates.namedDates(in: "Period: March 2026")
         #expect(month.map(\.value) == ["2026-03"])

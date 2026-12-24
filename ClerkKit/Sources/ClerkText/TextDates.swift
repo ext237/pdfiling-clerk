@@ -146,7 +146,67 @@ public enum TextDates {
 
     /// The dates of the month-name patterns (3, 4 and 5), in no set order, overlaps kept.
     static func namedDates(in text: String) -> [FoundDate] {
-        []
+        var results: [FoundDate] = []
+        
+        // Pattern 1: \b(\#(monthNames))\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b
+        let pattern1 = #"\b(\#(monthNames))\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b"#
+        for match in TextDates.matches(pattern1, in: text) {
+            let monthName = match.groups[0]
+            let dayString = match.groups[1]
+            let yearString = match.groups[2]
+            
+            guard let day = Int(dayString),
+                  let year = Int(yearString) else {
+                continue
+            }
+            
+            guard let monthNumber = TextDates.monthNumber(monthName),
+                  let value = TextDates.value(year: year, month: monthNumber, day: day) else {
+                continue
+            }
+            
+            results.append(FoundDate(range: match.range, value: value, precision: .day))
+        }
+        
+        // Pattern 2: \b(\d{1,2})(?:st|nd|rd|th)?\s+(\#(monthNames))\.?,?\s+(\d{4})\b
+        let pattern2 = #"\b(\d{1,2})(?:st|nd|rd|th)?\s+(\#(monthNames))\.?,?\s+(\d{4})\b"#
+        for match in TextDates.matches(pattern2, in: text) {
+            let dayString = match.groups[0]
+            let monthName = match.groups[1]
+            let yearString = match.groups[2]
+            
+            guard let day = Int(dayString),
+                  let year = Int(yearString) else {
+                continue
+            }
+            
+            guard let monthNumber = TextDates.monthNumber(monthName),
+                  let value = TextDates.value(year: year, month: monthNumber, day: day) else {
+                continue
+            }
+            
+            results.append(FoundDate(range: match.range, value: value, precision: .day))
+        }
+        
+        // Pattern 3: \b(\#(monthNames))\.?,?\s+(\d{4})\b
+        let pattern3 = #"\b(\#(monthNames))\.?,?\s+(\d{4})\b"#
+        for match in TextDates.matches(pattern3, in: text) {
+            let monthName = match.groups[0]
+            let yearString = match.groups[1]
+            
+            guard let year = Int(yearString) else {
+                continue
+            }
+            
+            guard let monthNumber = TextDates.monthNumber(monthName),
+                  let value = TextDates.value(year: year, month: monthNumber, day: nil) else {
+                continue
+            }
+            
+            results.append(FoundDate(range: match.range, value: value, precision: .month))
+        }
+        
+        return results
     }
 
     /// All matches of `pattern` (case-insensitive) in `text`, each with its groups as strings ("" for a missing group).
