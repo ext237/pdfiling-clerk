@@ -51,6 +51,29 @@ import Testing
             documentTypes: ["Statement"], unavailableNames: ["Water"]))
     }
 
+    /// The listed folder of the answer wins; with none, the subject is a new folder; with neither, it is invalid.
+    @Test func listedFolderElseSubject() async throws {
+        let base = Self.goodAnswer.replacingOccurrences(of: #""category":"bank documents","#, with: "")
+        let listed = base.replacingOccurrences(of: "{", with: #"{"subject":"Banking","listed_category":"Banks","#)
+        let none = base.replacingOccurrences(of: "{", with: #"{"subject":"Vehicles","listed_category":null,"#)
+        let empty = base.replacingOccurrences(of: "{", with: #"{"subject":" ","listed_category":null,"#)
+
+        guard case .classified(let first, false) = try await Self.classify(listed) else {
+            Issue.record("Expected the listed folder")
+            return
+        }
+        #expect(first.category == "Banks")
+        guard case .classified(let second, true) = try await Self.classify(none) else {
+            Issue.record("Expected a new folder")
+            return
+        }
+        #expect(second.category == "Vehicles")
+        guard case .invalidResult = try await Self.classify(empty) else {
+            Issue.record("Expected an invalid result")
+            return
+        }
+    }
+
     @Test func badAnswersAreInvalidResults() async throws {
         let answers = [
             "not json",

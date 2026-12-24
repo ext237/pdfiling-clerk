@@ -18,10 +18,6 @@ import Testing
             documentTypes: [])
 
         let expected = """
-            Categories:
-            - Banks
-            - Taxes
-
             Known entity names:
             - Chase Bank
 
@@ -33,6 +29,10 @@ import Testing
             Chase Bank
             Statement date: December 20, 2026
             DOCUMENT>>>
+
+            Categories:
+            - Banks
+            - Taxes
             """
         #expect(request.input == expected)
         #expect(request.instructions == ClassificationRequest.instructions)
@@ -45,7 +45,7 @@ import Testing
 
         #expect(request.input.components(separatedBy: ClassificationRequest.documentEnd).count == 2)
         #expect(request.input.components(separatedBy: ClassificationRequest.documentStart).count == 2)
-        #expect(request.input.hasSuffix("\n" + ClassificationRequest.documentEnd))
+        #expect(request.input.contains("\n" + ClassificationRequest.documentEnd + "\n\nCategories:\n- Banks"))
     }
 
     @Test func schemaNamesEachAnswerField() throws {
@@ -53,7 +53,7 @@ import Testing
         let schema = try #require(try JSONSerialization.jsonObject(with: request.schema) as? [String: Any])
         let fields: Set = [
             "document_date", "date_precision", "date_evidence", "entity",
-            "document_type", "category", "filing_reason", "tags",
+            "document_type", "filing_reason", "subject", "listed_category", "tags",
         ]
 
         #expect(schema["type"] as? String == "object")
@@ -63,17 +63,19 @@ import Testing
         #expect(Set(schema["required"] as? [String] ?? []) == fields)
         #expect(properties["date_precision"]?["enum"] as? [String] == ["day", "month", "year", "none"])
         #expect(properties["tags"]?["type"] as? String == "array")
-        #expect(properties["category"]?["type"] as? String == "string")
+        #expect(properties["subject"]?["type"] as? String == "string")
+        #expect(properties["listed_category"]?["type"] as? [String] == ["string", "null"])
         #expect(properties["entity"]?["type"] as? [String] == ["string", "null"])
     }
 
+    /// With only one folder listed, a model put every PDF in it, so it names the subject before the listed folder.
     @Test func theFolderComesAfterTheTypeAndTheReasonInTheSchema() throws {
         let schema = String(decoding: ClassificationRequest.schema, as: UTF8.self)
-        let positions = ["\"document_type\":", "\"filing_reason\":", "\"category\":"].map {
+        let positions = ["\"document_type\":", "\"filing_reason\":", "\"subject\":", "\"listed_category\":"].map {
             schema.range(of: $0)?.lowerBound
         }
         let found = positions.compactMap { $0 }
-        #expect(found.count == 3)
+        #expect(found.count == 4)
         #expect(found == found.sorted())
     }
 
@@ -81,6 +83,6 @@ import Testing
         let request = ClassificationRequest.build(
             sampleText: "x", categoryNames: ["Banks"], entityNames: [], documentTypes: [], unavailableNames: ["Checks"])
 
-        #expect(request.input.contains("Categories:\n- Banks\n\nUnavailable categories:\n- Checks\n\nKnown entity names:"))
+        #expect(request.input.hasSuffix("DOCUMENT>>>\n\nCategories:\n- Banks\n\nUnavailable categories:\n- Checks"))
     }
 }

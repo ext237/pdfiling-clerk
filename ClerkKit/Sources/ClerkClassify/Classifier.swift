@@ -82,9 +82,21 @@ public struct Classifier: Sendable {
             let dateEvidence: String?
             let entity: String?
             let documentType: String?
-            let category: String
+            /// The folder name for the subject, made without the list. A new folder when no listed one fits.
+            let subject: String?
+            /// The listed folder of the same subject, or nil when none is.
+            let listedCategory: String?
+            /// The folder, in answers of the older format.
+            let oldCategory: String?
             let filingReason: String
             let tags: [String]
+
+            /// The listed folder, else the subject as a new folder.
+            var category: String? {
+                [listedCategory, subject, oldCategory]
+                    .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .first { !$0.isEmpty }
+            }
 
             enum CodingKeys: String, CodingKey {
                 case documentDate = "document_date"
@@ -92,7 +104,9 @@ public struct Classifier: Sendable {
                 case dateEvidence = "date_evidence"
                 case entity
                 case documentType = "document_type"
-                case category
+                case subject
+                case listedCategory = "listed_category"
+                case oldCategory = "category"
                 case filingReason = "filing_reason"
                 case tags
             }
@@ -103,8 +117,13 @@ public struct Classifier: Sendable {
         }
 
         let answer: ModelAnswer
+        let category: String
         do {
             answer = try JSONDecoder().decode(ModelAnswer.self, from: data)
+            guard let named = answer.category else {
+                return .invalidResult(reason: "The answer is not a valid result.")
+            }
+            category = named
         } catch {
             return .invalidResult(reason: "The answer is not a valid result.")
         }
@@ -115,7 +134,7 @@ public struct Classifier: Sendable {
             dateEvidence: answer.dateEvidence,
             entity: answer.entity,
             documentType: answer.documentType,
-            category: answer.category,
+            category: category,
             filingReason: answer.filingReason,
             tags: answer.tags,
             providerAndModel: client.providerAndModel
