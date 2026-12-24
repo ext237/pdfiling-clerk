@@ -43,35 +43,30 @@ public enum ResultValidation {
     /// Cleans each text field of `result` in place.
     /// Returns the name of the first field that breaks its limit, or nil.
     private static func cleanTexts(_ result: inout ClassificationResult) -> String? {
-        // Clean entity with limit 80
         let (entityValue, entityOk) = cleanOptional(result.entity, limit: 80)
         if !entityOk {
             return "entity"
         }
         result.entity = entityValue
 
-        // Clean documentType with limit 80
         let (docTypeValue, docTypeOk) = cleanOptional(result.documentType, limit: 80)
         if !docTypeOk {
             return "document_type"
         }
         result.documentType = docTypeValue
 
-        // Clean dateEvidence with limit 300
         let (dateValue, dateOk) = cleanOptional(result.dateEvidence, limit: 300)
         if !dateOk {
             return "date_evidence"
         }
         result.dateEvidence = dateValue
 
-        // Clean filingReason - this is the key part that might be wrong
         let cleanedReason = clean(result.filingReason)
         if cleanedReason.isEmpty || cleanedReason.count > 200 || hasControl(cleanedReason) {
             return "filing_reason"
         }
         result.filingReason = cleanedReason
 
-        // Clean tags
         var cleanedTags: [String] = []
         for tag in result.tags {
             let cleanedTag = clean(tag)
@@ -95,106 +90,87 @@ public enum ResultValidation {
     private static func checkDate(_ result: ClassificationResult, filingDate: Date, timeZone: TimeZone) -> String? {
         let date = result.documentDate?.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        // When precision is none, check if date is nil or not
         if result.datePrecision == .none {
             return date != nil ? "document_date" : nil
         }
 
-        // When dateEvidence is nil, return "date_evidence"
         if result.dateEvidence == nil {
             return "date_evidence"
         }
 
-        // When date is nil, return "document_date"
         guard let date else {
             return "document_date"
         }
 
-        // Check that date is not empty
-        if date.isEmpty {
+        guard let parts = dateParts(date, precision: result.datePrecision) else {
             return "document_date"
         }
+        guard let components = dateComponents(from: parts, precision: result.datePrecision) else {
+            return "document_date"
+        }
+        guard validDate(components, precision: result.datePrecision, timeZone: timeZone) else {
+            return "document_date"
+        }
+        return isFutureDate(date, filingDate: filingDate, timeZone: timeZone)
+            ? "document_date" : nil
+    }
 
-        // Split date at "-" into parts
+    /// Splits and validates the numeric parts of a document date.
+    private static func dateParts(_ date: String, precision: DatePrecision) -> [String]? {
+        guard !date.isEmpty else { return nil }
         let parts = date.split(separator: "-").map(String.init)
-
-        // Check part counts and lengths based on precision
-        switch result.datePrecision {
-        case .year:
-            if parts.count != 1 || parts[0].count != 4 {
-                return "document_date"
-            }
-        case .month:
-            if parts.count != 2 || parts[0].count != 4 || parts[1].count != 2 {
-                return "document_date"
-            }
-        case .day:
-            if parts.count != 3 || parts[0].count != 4 || parts[1].count != 2 || parts[2].count != 2 {
-                return "document_date"
-            }
-        case .none:
-            // Already handled above
-            break
+        let expectedLengths: [Int]
+        switch precision {
+        case .year: expectedLengths = [4]
+        case .month: expectedLengths = [4, 2]
+        case .day: expectedLengths = [4, 2, 2]
+        case .none: return nil
         }
-
-        // Check that all parts are ASCII digits
-        for part in parts {
-            if !part.allSatisfy({ $0.isASCII && $0.isNumber }) {
-                return "document_date"
-            }
+        guard parts.count == expectedLengths.count,
+              zip(parts, expectedLengths).allSatisfy({ $0.count == $1 }),
+              parts.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }) else {
+            return nil
         }
+        return parts
+    }
 
-        // Convert parts to integers
-        var year: Int?
-        var month: Int?
-        var day: Int?
-
-        switch result.datePrecision {
-        case .year:
-            year = Int(parts[0])
-        case .month:
-            year = Int(parts[0])
-            month = Int(parts[1])
-        case .day:
-            year = Int(parts[0])
-            month = Int(parts[1])
-            day = Int(parts[2])
-        case .none:
-            break
+    /// Converts validated date parts into calendar components.
+    private static func dateComponents(from parts: [String], precision: DatePrecision) -> DateComponents? {
+        guard let year = Int(parts[0]) else { return nil }
+        let month = parts.count > 1 ? Int(parts[1]) : nil
+        let day = parts.count > 2 ? Int(parts[2]) : nil
+        guard month == nil || (1...12).contains(month!),
+              day == nil || (1...31).contains(day!) else { return nil }
+        switch precision {
+        case .year: return DateComponents(year: year)
+        case .month: return DateComponents(year: year, month: month)
+        case .day: return DateComponents(year: year, month: month, day: day)
+        case .none: return nil
         }
+    }
 
-        // Check month validity
-        if let monthValue = month, monthValue < 1 || monthValue > 12 {
-            return "document_date"
-        }
+    /// Checks calendar validity for a day-precision date.
+    private static func validDate(_ components: DateComponents, precision: DatePrecision, timeZone: TimeZone) -> Bool {
+        guard precision == .day else { return true }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return components.isValidDate(in: calendar)
+    }
 
-        // For day precision, check if the date is valid using calendar
-        if result.datePrecision == .day, let year, let month, let day {
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = timeZone
-            let components = DateComponents(year: year, month: month, day: day)
-            if !components.isValidDate(in: calendar) {
-                return "document_date"
-            }
-        }
-
-        // Check that date is not later than filing date
-        if year != nil {
-            let formatter = DateFormatter()
-            formatter.calendar = Calendar(identifier: .gregorian)
-            formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.timeZone = timeZone
-            formatter.dateFormat = "yyyy-MM-dd"
-
-            let today = formatter.string(from: filingDate)
-            let datePrefix = String(today.prefix(date.count))
-
-            if date > datePrefix {
-                return "document_date"
-            }
-        }
-
-        return nil
+    /// Reports whether a date is later than the filing date at its precision.
+    private static func isFutureDate(
+        _ date: String,
+        filingDate: Date,
+        timeZone: TimeZone
+    ) -> Bool {
+        var formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "yyyy-MM-dd"
+        let today = formatter.string(from: filingDate)
+        let datePrefix = String(today.prefix(date.count))
+        return date > datePrefix
     }
 
     /// Cleans whitespace and newlines from text

@@ -1,0 +1,103 @@
+import AppKit
+import ClerkModel
+import ClerkStorage
+import SwiftUI
+
+/// Detail sections for the settings window.
+extension SettingsView {
+    /// Builds the selected profile's detail sections.
+    @ViewBuilder
+    func detail(_ profile: Profile) -> some View {
+        profileSection(profile)
+        Section("Folders") {
+            folderRow(profile, .ingestFolder, title: "Ingest folder", path: profile.ingestFolderPath, access: profile.ingestAccess)
+            folderRow(profile, .archiveRoot, title: "Archive root", path: profile.archiveRootPath, access: profile.archiveAccess)
+        }
+        modelSection(profile)
+    }
+
+    /// Builds the profile settings section.
+    @ViewBuilder
+    private func profileSection(_ profile: Profile) -> some View {
+        Section("Profile") {
+            TextField("Name", text: $draftName).textFieldStyle(.roundedBorder).onSubmit {
+                Task { await model.rename(profile.profileID, to: draftName) }
+            }.accessibilityLabel("Profile name")
+            Toggle("Enabled", isOn: Binding(get: { profile.enabled }, set: { value in
+                Task { await model.setEnabled(profile.profileID, value) }
+            }))
+            // CLERK-001-R36: the Rename files checkbox, with an example of the name.
+            Toggle(isOn: Binding(get: { profile.ownSettings.renamesFiles }, set: { value in
+                Task { await model.setRenameFiles(profile.profileID, value) }
+            })) {
+                Text("Rename files")
+                Text(Self.renameExample(profile.ownSettings.renamesFiles))
+            }.disabled(profile.linkedProfileID != nil)
+                .help(profile.linkedProfileID != nil ? "This profile uses the settings of the profile it is linked to." : "Give each filed PDF a name made of its date, issuer and document type.")
+            WatchToggle(model: model, profile: profile)
+        }.onChange(of: profile.profileID, initial: true) {
+            draftName = profile.name
+            Task {
+                await model.refreshModels(for: profile.profileID)
+                draftAddress = model.ollamaAddress
+            }
+        }
+    }
+
+    /// Builds the model settings section.
+    @ViewBuilder
+    private func modelSection(_ profile: Profile) -> some View {
+        Section("Model") {
+            SortModePicker(model: model, profile: profile)
+            // CLERK-013-R01, R05: the Ollama address; a linked profile shows the address of its source.
+            TextField("Ollama address", text: $draftAddress, prompt: Text("http://localhost:11434")).textFieldStyle(.roundedBorder).onSubmit {
+                Task {
+                    await model.setOllamaAddress(profile.profileID, to: draftAddress)
+                    draftAddress = model.ollamaAddress
+                }
+            }.disabled(profile.linkedProfileID != nil).accessibilityLabel("Ollama address").help("The address of Ollama on this Mac. Most installs use http://localhost:11434.")
+            HStack {
+                Text("Available Models")
+                Picker("Available Models", selection: Binding(get: { profile.ownSettings.ollamaModel }, set: { value in
+                    Task { await model.setModel(profile.profileID, to: value) }
+                })) {
+                    Text("None").tag(String?.none)
+                    ForEach(model.installedModels, id: \.self) { model in Text(model).tag(String?.some(model)) }
+                }.labelsHidden().frame(maxWidth: .infinity)
+                Button("Refresh") { Task {
+                    if draftAddress != model.ollamaAddress { await model.setOllamaAddress(profile.profileID, to: draftAddress) }
+                    await model.refreshModels(for: profile.profileID)
+                } }
+            }.disabled(profile.linkedProfileID != nil)
+            // CLERK-013-R03, R06: one status line, announced to VoiceOver when it changes.
+            if let status = model.ollamaStatus { Text(status).font(.callout).foregroundStyle(.secondary).accessibilityLabel("Ollama status: \(status)").onChange(of: status) { AccessibilityNotification.Announcement(status).post() } }
+            HStack {
+                Text("Use the same settings as")
+                Picker("Use the same settings as", selection: Binding(get: { profile.linkedProfileID }, set: { value in
+                    Task { await model.setLink(profile.profileID, to: value) }
+                })) {
+                    Text("None").tag(UUID?.none)
+                    ForEach(model.linkChoices(for: profile.profileID), id: \.profileID) { other in Text(other.name).tag(UUID?.some(other.profileID)) }
+                }.labelsHidden().frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    /// Builds a folder selection row.
+    private func folderRow(_ profile: Profile, _ folder: ClerkStorage.ProfileFolder, title: String, path: String, access: FolderAccess) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+            HStack {
+                Text(Self.folderText(path: path, access: access)).lineLimit(1).truncationMode(.middle).foregroundStyle(access == .ready ? .secondary : Color.red)
+                Spacer()
+                Button("Choose…") { picking = folder }.accessibilityLabel("Choose \(title)")
+            }
+        }.dropDestination(for: URL.self) { urls, _ in
+            if let url = urls.first, url.hasDirectoryPath {
+                Task { await model.chooseFolder(profile.profileID, folder, url: url) }
+                return true
+            }
+            return false
+        }
+    }
+}

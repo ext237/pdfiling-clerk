@@ -110,27 +110,22 @@ public final class FilingLog: @unchecked Sendable {
             throw FilingLogError.writeFailed(errno: EINVAL)
         }
 
-        // Ensure we start on a new line if needed
         if !checkedLastByte {
             checkedLastByte = true
             var info = stat()
             if fstat(descriptor, &info) == 0 && info.st_size > 0 {
                 var byte: Int8 = 0
                 if pread(descriptor, &byte, 1, info.st_size - 1) == 1 && byte != 10 {
-                    // File doesn't end with newline, so write one
                     try writeBytes([10])
                 }
             }
         }
 
-        // Write the JSON data plus newline
         var jsonBytes = [UInt8](jsonData)
-        jsonBytes.append(10)  // Add newline at end
+        jsonBytes.append(10)
         try writeBytes(jsonBytes)
 
-        // Flush to disk
         if fcntl(descriptor, F_FULLFSYNC) == -1 {
-            // If full sync fails, fall back to fsync
             if fsync(descriptor) == -1 {
                 throw FilingLogError.writeFailed(errno: errno)
             }
@@ -149,88 +144,6 @@ public final class FilingLog: @unchecked Sendable {
     /// Deinitializes the FilingLog by closing it.
     deinit {
         close()
-    }
-
-    /// Reads each valid record of the log of `ingestFolder`. A missing log gives no records.
-    public static func read(ingestFolder: URL) throws -> LogReadResult {
-        try read(fileURL: ingestFolder.appendingPathComponent(fileName))
-    }
-
-    /// Reads each valid record of the log at `fileURL`. A missing log gives no records.
-    public static func read(fileURL: URL) throws -> LogReadResult {
-        let fileDescriptor = open(fileURL.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
-
-        if fileDescriptor < 0 {
-            if errno == ENOENT {
-                return LogReadResult(records: [], skippedLines: 0)
-            }
-            throw FilingLogError.cannotOpen(errno: errno)
-        }
-
-        var info = stat()
-        if fstat(fileDescriptor, &info) < 0 {
-            let savedErrno = errno
-            Darwin.close(fileDescriptor)
-            throw FilingLogError.cannotOpen(errno: savedErrno)
-        }
-
-        if (info.st_mode & S_IFMT) != S_IFREG {
-            Darwin.close(fileDescriptor)
-            throw FilingLogError.cannotOpen(errno: EFTYPE)
-        }
-
-        let size = Int(info.st_size)
-        if size == 0 {
-            Darwin.close(fileDescriptor)
-            return LogReadResult(records: [], skippedLines: 0)
-        }
-
-        let pointer = mmap(nil, size, PROT_READ, MAP_PRIVATE, fileDescriptor, 0)
-        defer {
-            if pointer != nil && pointer != UnsafeMutableRawPointer(bitPattern: -1) {
-                munmap(pointer, size)
-            }
-            Darwin.close(fileDescriptor)
-        }
-
-        if pointer == nil || pointer == UnsafeMutableRawPointer(bitPattern: -1) {
-            throw FilingLogError.cannotOpen(errno: errno)
-        }
-
-        let buffer = UnsafeRawBufferPointer(start: pointer, count: size)
-        let lines = buffer.split(separator: 10, omittingEmptySubsequences: false)
-
-        // Drop the last piece as it's an incomplete line
-        let completeLines = lines.dropLast()
-
-        var records: [LogRecord] = []
-        var skippedLines = 0
-
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-
-        for line in completeLines {
-            // Check if the line is too long
-            if line.count > 65_536 {
-                skippedLines += 1
-                continue
-            }
-
-            // Convert to string and check if it's valid UTF-8
-            guard String(bytes: line, encoding: .utf8) != nil else {
-                skippedLines += 1
-                continue
-            }
-
-            // Try to decode the JSON record
-            if let record = try? decoder.decode(LogRecord.self, from: Data(line)) {
-                records.append(record)
-            } else {
-                skippedLines += 1
-            }
-        }
-
-        return LogReadResult(records: records, skippedLines: skippedLines)
     }
 
     /// Creates a JSON encoder configured for log records.

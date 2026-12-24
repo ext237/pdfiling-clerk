@@ -10,18 +10,83 @@ public struct SettingsView: View {
     /// The model of the window.
     public let model: SettingsModel
 
+    /// The selected profile identifier.
     @State private var selection: UUID?
+    /// Whether the new-profile sheet is visible.
     @State private var showsNewProfile = false
+    /// The profile pending removal confirmation.
     @State private var removing: Profile? = nil
-    @State private var draftName = ""
-    @State private var draftAddress = ""
-    @State private var picking: ClerkStorage.ProfileFolder? = nil
+    /// The edited profile name.
+    @State var draftName = ""
+    /// The edited Ollama address.
+    @State var draftAddress = ""
+    /// The folder currently being selected.
+    @State var picking: ClerkStorage.ProfileFolder? = nil
 
+    /// Creates the settings view for a model.
     public init(model: SettingsModel) {
         self.model = model
     }
 
     public var body: some View {
+        settingsForm
+    }
+
+    /// Builds the settings form and its window behaviors.
+    private var settingsForm: some View {
+        settingsContent
+        .formStyle(.grouped)
+        // The window takes the height of its content (see the Settings scene's window resizability).
+        .scrollDisabled(true)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(minWidth: 520)
+        .safeAreaInset(edge: .bottom) {
+            HStack {
+                SettingsBackupMenu(model: model)
+                Spacer()
+                Button("Done") {
+                    NSApplication.shared.keyWindow?.close()
+                }
+                .keyboardShortcut(.cancelAction)
+            }
+            .padding([.horizontal, .bottom])
+        }
+        .onChange(of: model.profiles.map(\.profileID), initial: true) { _, ids in
+            // Keep a profile selected: the first one, when the selected one is gone.
+            if selection == nil || !ids.contains(where: { $0 == selection }) {
+                selection = ids.first
+            }
+        }
+        .task { await model.load() }
+        .sheet(isPresented: $showsNewProfile) {
+            NewProfileSheet(model: model, close: { showsNewProfile = false })
+        }
+        .confirmationDialog(
+            Self.removeQuestion(removing?.name ?? ""),
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { DispatchQueue.main.async { removing = nil } } })
+        ) {
+            Button("Remove", role: .destructive) {
+                if let profile = removing {
+                    Task { await model.remove(profile.profileID) }
+                }
+                removing = nil
+            }
+        }
+        .fileImporter(
+            // The picker closes before it calls the completion, so `picking` is cleared one turn later.
+            isPresented: Binding(get: { picking != nil }, set: { if !$0 { DispatchQueue.main.async { picking = nil } } }),
+            allowedContentTypes: [.folder]
+        ) { result in
+            if case .success(let url) = result, let folder = picking, let profileID = selected?.profileID {
+                Task { await model.chooseFolder(profileID, folder, url: url) }
+            }
+            picking = nil
+        }
+    }
+
+    /// Builds the profile selector and detail sections.
+    @ViewBuilder
+    private var settingsContent: some View {
         Form {
             Section("Select a profile") {
                 HStack {
@@ -69,59 +134,6 @@ public struct SettingsView: View {
             }
 
         }
-        .formStyle(.grouped)
-        // The window takes the height of its content (see the Settings scene's window resizability).
-        .scrollDisabled(true)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(minWidth: 520)
-        .safeAreaInset(edge: .bottom) {
-            HStack {
-                SettingsBackupMenu(model: model)
-                Spacer()
-                Button("Done") {
-                    NSApplication.shared.keyWindow?.close()
-                }
-                .keyboardShortcut(.cancelAction)
-            }
-            .padding([.horizontal, .bottom])
-        }
-        .onChange(of: model.profiles.map(\.profileID), initial: true) { _, ids in
-            // Keep a profile selected: the first one, when the selected one is gone.
-            if selection == nil || !ids.contains(where: { $0 == selection }) {
-                selection = ids.first
-            }
-        }
-        .task {
-            await model.load()
-        }
-        .sheet(isPresented: $showsNewProfile) {
-            NewProfileSheet(model: model, close: { showsNewProfile = false })
-        }
-        .confirmationDialog(
-            Self.removeQuestion(removing?.name ?? ""),
-            isPresented: Binding(get: { removing != nil }, set: { if !$0 { DispatchQueue.main.async { removing = nil } } })
-        ) {
-            Button("Remove", role: .destructive) {
-                if let profile = removing {
-                    Task {
-                        await model.remove(profile.profileID)
-                    }
-                }
-                removing = nil
-            }
-        }
-        .fileImporter(
-            // The picker closes before it calls the completion, so `picking` is cleared one turn later.
-            isPresented: Binding(get: { picking != nil }, set: { if !$0 { DispatchQueue.main.async { picking = nil } } }),
-            allowedContentTypes: [.folder]
-        ) { result in
-            if case .success(let url) = result, let folder = picking, let profileID = selected?.profileID {
-                Task {
-                    await model.chooseFolder(profileID, folder, url: url)
-                }
-            }
-            picking = nil
-        }
     }
 
     /// The question before a removal. CLERK-001-R16.
@@ -138,147 +150,9 @@ public struct SettingsView: View {
         }
     }
 
-    private var selected: Profile? {
+    /// The profile currently selected in the picker.
+    var selected: Profile? {
         model.profiles.first { $0.profileID == selection }
-    }
-
-    @ViewBuilder
-    private func detail(_ profile: Profile) -> some View {
-        profileSection(profile)
-        Section("Folders") {
-            folderRow(profile, .ingestFolder, title: "Ingest folder", path: profile.ingestFolderPath, access: profile.ingestAccess)
-            folderRow(profile, .archiveRoot, title: "Archive root", path: profile.archiveRootPath, access: profile.archiveAccess)
-        }
-        modelSection(profile)
-    }
-
-    @ViewBuilder
-    private func profileSection(_ profile: Profile) -> some View {
-        Section("Profile") {
-            TextField("Name", text: $draftName)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit {
-                    Task {
-                        await model.rename(profile.profileID, to: draftName)
-                    }
-                }
-                .accessibilityLabel("Profile name")
-
-            Toggle("Enabled", isOn: Binding(
-                get: { profile.enabled },
-                set: { value in
-                    Task {
-                        await model.setEnabled(profile.profileID, value)
-                    }
-                }
-            ))
-
-            // CLERK-001-R36: the Rename files checkbox, with an example of the name.
-            Toggle(isOn: Binding(
-                get: { profile.ownSettings.renamesFiles },
-                set: { value in
-                    Task {
-                        await model.setRenameFiles(profile.profileID, value)
-                    }
-                }
-            )) {
-                Text("Rename files")
-                Text(Self.renameExample(profile.ownSettings.renamesFiles))
-            }
-            .disabled(profile.linkedProfileID != nil)
-            .help(profile.linkedProfileID != nil
-                ? "This profile uses the settings of the profile it is linked to."
-                : "Give each filed PDF a name made of its date, issuer and document type.")
-
-            WatchToggle(model: model, profile: profile)
-        }
-        .onChange(of: profile.profileID, initial: true) {
-            draftName = profile.name
-            Task {
-                await model.refreshModels(for: profile.profileID)
-                draftAddress = model.ollamaAddress
-            }
-        }
-
-    }
-
-    @ViewBuilder
-    private func modelSection(_ profile: Profile) -> some View {
-        Section("Model") {
-            SortModePicker(model: model, profile: profile)
-
-            // CLERK-013-R01, R05: the Ollama address; a linked profile shows the address of its source.
-            TextField("Ollama address", text: $draftAddress, prompt: Text("http://localhost:11434"))
-                .textFieldStyle(.roundedBorder)
-                .onSubmit {
-                    Task {
-                        await model.setOllamaAddress(profile.profileID, to: draftAddress)
-                        draftAddress = model.ollamaAddress
-                    }
-                }
-                .disabled(profile.linkedProfileID != nil)
-                .accessibilityLabel("Ollama address")
-                .help("The address of Ollama on this Mac. Most installs use http://localhost:11434.")
-
-            HStack {
-                Text("Available Models")
-                Picker("Available Models", selection: Binding(
-                    get: { profile.ownSettings.ollamaModel },
-                    set: { value in
-                        Task {
-                            await model.setModel(profile.profileID, to: value)
-                        }
-                    }
-                )) {
-                    Text("None").tag(String?.none)
-                    ForEach(model.installedModels, id: \.self) { model in
-                        Text(model).tag(String?.some(model))
-                    }
-                }
-                .labelsHidden()
-                .frame(maxWidth: .infinity)
-
-                Button("Refresh") {
-                    Task {
-                        if draftAddress != model.ollamaAddress {
-                            await model.setOllamaAddress(profile.profileID, to: draftAddress)
-                        }
-                        await model.refreshModels(for: profile.profileID)
-                    }
-                }
-            }
-            .disabled(profile.linkedProfileID != nil)
-
-            // CLERK-013-R03, R06: one status line, announced to VoiceOver when it changes.
-            if let status = model.ollamaStatus {
-                Text(status)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel("Ollama status: \(status)")
-                    .onChange(of: status) {
-                        AccessibilityNotification.Announcement(status).post()
-                    }
-            }
-
-            HStack {
-                Text("Use the same settings as")
-                Picker("Use the same settings as", selection: Binding(
-                    get: { profile.linkedProfileID },
-                    set: { value in
-                        Task {
-                            await model.setLink(profile.profileID, to: value)
-                        }
-                    }
-                )) {
-                    Text("None").tag(UUID?.none)
-                    ForEach(model.linkChoices(for: profile.profileID), id: \.profileID) { other in
-                        Text(other.name).tag(UUID?.some(other.profileID))
-                    }
-                }
-                .labelsHidden()
-                .frame(maxWidth: .infinity)
-            }
-        }
     }
 
     /// The example under the Rename files checkbox.
@@ -288,33 +162,6 @@ public struct SettingsView: View {
             : "Files keep their names, such as scan 3.pdf."
     }
 
-    private func folderRow(_ profile: Profile, _ folder: ClerkStorage.ProfileFolder, title: String, path: String, access: FolderAccess) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-            HStack {
-                Text(Self.folderText(path: path, access: access))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .foregroundStyle(access == .ready ? .secondary : Color.red)
-
-                Spacer()
-
-                Button("Choose…") {
-                    picking = folder
-                }
-                .accessibilityLabel("Choose \(title)")
-            }
-        }
-        .dropDestination(for: URL.self) { urls, _ in
-            if let url = urls.first, url.hasDirectoryPath {
-                Task {
-                    await model.chooseFolder(profile.profileID, folder, url: url)
-                }
-                return true
-            }
-            return false
-        }
-    }
 }
 
 #if DEBUG
