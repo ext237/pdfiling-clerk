@@ -32,7 +32,8 @@ public enum ResultValidation {
             cleaned.category = found.name
             return .valid(cleaned, newCategory: false)
         case .new(let name):
-            cleaned.category = name
+            // A model often writes a new name in lowercase; folder names are in Title Case.
+            cleaned.category = CategoryName.titleCased(name)
             return .valid(cleaned, newCategory: true)
         case .notAllowed, .refused:
             return .invalid(reason: "category")

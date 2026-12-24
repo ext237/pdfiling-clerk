@@ -61,6 +61,25 @@ import Testing
         #expect(names.count == FilingCategory.starterCategoryNames.count - 1)
     }
 
+    /// An archive emptied of every folder gets the starter folders, not the folders that were deleted.
+    @Test func anArchiveEmptiedOfEveryFolderGetsTheStarterFoldersAgain() async throws {
+        let setup = try await Self.setUp()
+        defer { try? FileManager.default.removeItem(at: setup.root) }
+        await CategorySync.saveFoundFolders(containerURL: setup.container)
+        let files = FileManager.default
+        for name in Self.folders(setup.archive) {
+            try files.removeItem(at: setup.archive.appendingPathComponent(name))
+        }
+        try files.createDirectory(at: setup.archive.appendingPathComponent("Pets"), withIntermediateDirectories: false)
+        await CategorySync.saveFoundFolders(containerURL: setup.container)
+        try files.removeItem(at: setup.archive.appendingPathComponent("Pets"))
+
+        await CategorySync.saveFoundFolders(containerURL: setup.container)
+
+        #expect(Self.folders(setup.archive) == FilingCategory.starterCategoryNames.sorted())
+        #expect(try Self.settings(setup.container).categories.map(\.name) == FilingCategory.starterCategoryNames.sorted())
+    }
+
     @Test func aMissingArchiveRootChangesNothing() async throws {
         let setup = try await Self.setUp()
         defer { try? FileManager.default.removeItem(at: setup.root) }

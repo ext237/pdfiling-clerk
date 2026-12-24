@@ -64,6 +64,16 @@ import Testing
         #expect(Self.folders(in: folder.url) == ["Banks", "Water"])
     }
 
+    @Test func withNoUsableStoredFolderTheStarterFoldersAreMade() throws {
+        let folder = try EngineTestFolder()
+        defer { folder.remove() }
+
+        let made = try FolderMirror.makeStarterFolders(for: [Self.category("Gas", removed: true)], in: folder.url)
+
+        #expect(made == FilingCategory.starterCategoryNames)
+        #expect(Self.folders(in: folder.url) == FilingCategory.starterCategoryNames.sorted())
+    }
+
     @Test func anArchiveRootWithItsOwnFoldersGetsNoStarterFolder() throws {
         let folder = try EngineTestFolder()
         defer { folder.remove() }

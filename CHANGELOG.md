@@ -33,3 +33,5 @@
 - Add learned sorting rules. Each PDF that the model files teaches a rule: the issuer, the document type and other words found in the text, the folder, and where the date is. Rules hold no dates, long numbers or amounts. Settings > Model > Sort with: Learned rules only files PDFs with the rules and no model; a PDF that no rule matches, or that two rules disagree on, goes to needs-review.
 - Add Settings > Sorting Rules: search the rules, turn them off or on, delete them, and give a rule whose folder was removed a new folder. A backup now holds the rules too.
 - The model names the subject of a PDF before it looks for a listed folder, and the folder list comes after the document text. With only one folder in the archive, every PDF went into it.
+- The starter folders are now 20, with Checks, Loans, Education, Donations and Travel added. An archive root with no folder gets them again, also after every folder was deleted.
+- New folder names from the model are in Title Case.

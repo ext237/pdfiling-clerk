@@ -8,7 +8,7 @@ import Foundation
 public enum CategorySync {
 
     /// Makes each profile's list match the top-level folders of its archive root, and saves it when it changed.
-    /// The first look at an archive root makes the starter folders when it has none. A linked profile uses
+    /// An archive root with no folder gets the starter folders. A linked profile uses
     /// the list of its source, so only profiles with no link are looked at. An archive root that is not there
     /// (an unplugged disk) changes nothing.
     public static func saveFoundFolders(containerURL: URL) async {
@@ -24,10 +24,12 @@ public enum CategorySync {
                 continue
             }
             var settings = profile.ownSettings
-            if settings.foldersMade != true {
-                _ = try? FolderMirror.makeStarterFolders(for: settings.categories, in: archive)
-                settings.foldersMade = true
-            }
+            // An archive root with no folder gets folders. The first look makes the list of the settings,
+            // with any names changed before the archive root was chosen; later, the starter folders,
+            // not the folders that were just deleted.
+            let made = settings.foldersMade == true ? [] : settings.categories
+            _ = try? FolderMirror.makeStarterFolders(for: made, in: archive)
+            settings.foldersMade = true
             guard let names = FolderMirror.readableFolderNames(in: archive) else {
                 continue
             }

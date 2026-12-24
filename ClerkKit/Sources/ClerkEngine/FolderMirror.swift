@@ -81,32 +81,22 @@ public enum FolderMirror {
     }
 
     /// When `archiveRoot` has no folder in `folderNames(in:)`, makes a folder for each category of `stored`
-    /// that is not removed and whose name may be a folder. Returns the names of the folders made, in the order of `stored`.
+    /// that is not removed and whose name may be a folder, or the starter folders when there is none.
+    /// Returns the names of the folders made, in the order of `stored`.
     public static func makeStarterFolders(for stored: [FilingCategory], in archiveRoot: URL) throws -> [String] {
-        let existingFolderNames = folderNames(in: archiveRoot)
-        
-        // If there are already folders, return empty array
-        guard existingFolderNames.isEmpty else {
+        guard folderNames(in: archiveRoot).isEmpty else {
             return []
         }
-        
-        var createdFolders: [String] = []
-        
-        for category in stored {
-            // Skip removed categories or categories with invalid names (except privateData)
+        let usable = stored.filter { category in
             let problem = CategoryName.problem(category.name)
-            if category.removed || (problem != nil && problem != .privateData) {
-                continue
-            }
-            
-            // Create the directory
-            let folderURL = archiveRoot.appendingPathComponent(category.name, isDirectory: true)
+            return !category.removed && (problem == nil || problem == .privateData)
+        }.map(\.name)
+        // An archive emptied of every folder gets the starter folders again.
+        let names = usable.isEmpty ? FilingCategory.starterCategoryNames : usable
+        for name in names {
+            let folderURL = archiveRoot.appendingPathComponent(name, isDirectory: true)
             try FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: false)
-            
-            // Add to result
-            createdFolders.append(category.name)
         }
-        
-        return createdFolders
+        return names
     }
 }
