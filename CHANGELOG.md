@@ -42,3 +42,4 @@
 - A restore on the same Mac keeps the access to folders the app can already open, so restored folders are not shown as needing access.
 - The Search Archive window fills its window.
 - Keywords are written into each PDF as a list, so Spotlight and Get Info show each keyword on its own.
+- A listed folder whose name only shares a word with a document, but is meant for another kind of document, is not chosen.
