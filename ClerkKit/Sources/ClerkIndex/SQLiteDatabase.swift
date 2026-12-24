@@ -35,7 +35,7 @@ public enum SQLiteValue: Equatable, Sendable {
 public final class SQLiteDatabase: @unchecked Sendable {
     private var handle: OpaquePointer?
     private let lock = NSRecursiveLock()
-    
+
     // Swift does not import the SQLITE_TRANSIENT macro
     private let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
@@ -43,13 +43,13 @@ public final class SQLiteDatabase: @unchecked Sendable {
     public init(url: URL) throws {
         var handle: OpaquePointer?
         let result = sqlite3_open_v2(url.path, &handle, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, nil)
-        
+
         if result != SQLITE_OK {
             let message = String(cString: sqlite3_errmsg(handle))
             sqlite3_close_v2(handle)
             throw SQLiteError(code: result, message: message)
         }
-        
+
         self.handle = handle
         // Another connection may be writing: wait for it, and let readers read while it writes.
         sqlite3_busy_timeout(handle, 5000)
@@ -73,7 +73,7 @@ public final class SQLiteDatabase: @unchecked Sendable {
     public func execute(_ sql: String) throws {
         lock.lock()
         defer { lock.unlock() }
-        
+
         let result = sqlite3_exec(handle, sql, nil, nil, nil)
         if result != SQLITE_OK {
             throw error(result)
@@ -84,18 +84,18 @@ public final class SQLiteDatabase: @unchecked Sendable {
     private func prepare(_ sql: String, _ values: [SQLiteValue]) throws -> OpaquePointer {
         var statement: OpaquePointer?
         let result = sqlite3_prepare_v2(handle, sql, -1, &statement, nil)
-        
+
         guard result == SQLITE_OK, let statement else {
             sqlite3_finalize(statement)
             throw error(result == SQLITE_OK ? SQLITE_MISUSE : result)
         }
-        
+
         let count = sqlite3_bind_parameter_count(statement)
         if values.count != count {
             sqlite3_finalize(statement)
             throw SQLiteError(code: SQLITE_RANGE, message: "The statement needs \(count) values.")
         }
-        
+
         for (offset, value) in values.enumerated() {
             let index = offset + 1
             switch value {
@@ -121,7 +121,7 @@ public final class SQLiteDatabase: @unchecked Sendable {
                 }
             }
         }
-        
+
         return statement
     }
 
@@ -129,10 +129,10 @@ public final class SQLiteDatabase: @unchecked Sendable {
     public func run(_ sql: String, _ values: [SQLiteValue] = []) throws {
         lock.lock()
         defer { lock.unlock() }
-        
+
         let statement = try prepare(sql, values)
         defer { sqlite3_finalize(statement) }
-        
+
         var result: Int32
         repeat {
             result = sqlite3_step(statement)
@@ -146,12 +146,12 @@ public final class SQLiteDatabase: @unchecked Sendable {
     public func query(_ sql: String, _ values: [SQLiteValue] = []) throws -> [[SQLiteValue]] {
         lock.lock()
         defer { lock.unlock() }
-        
+
         let statement = try prepare(sql, values)
         defer { sqlite3_finalize(statement) }
-        
+
         var rows: [[SQLiteValue]] = []
-        
+
         var result: Int32
         repeat {
             result = sqlite3_step(statement)
@@ -176,7 +176,7 @@ public final class SQLiteDatabase: @unchecked Sendable {
                 throw error(result)
             }
         } while result == SQLITE_ROW
-        
+
         return rows
     }
 
@@ -184,7 +184,7 @@ public final class SQLiteDatabase: @unchecked Sendable {
     public func transaction(_ body: () throws -> Void) throws {
         lock.lock()
         defer { lock.unlock() }
-        
+
         try execute("BEGIN IMMEDIATE")
         do {
             try body()

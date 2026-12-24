@@ -70,15 +70,15 @@ public enum ClerkCommandLine {
         guard !arguments.isEmpty else {
             return false
         }
-        
+
         // macOS adds these arguments when opening windows, so it's not a command launch
         let firstArgument = arguments[0]
-        if firstArgument.hasPrefix("-NS") || 
-           firstArgument.hasPrefix("-Apple") || 
+        if firstArgument.hasPrefix("-NS") ||
+           firstArgument.hasPrefix("-Apple") ||
            firstArgument.hasPrefix("-psn_") {
             return false
         }
-        
+
         // Otherwise it's a command launch
         return true
     }
@@ -94,9 +94,9 @@ public enum ClerkCommandLine {
                 exitCode: ClerkExitCode.wrongUsage
             )
         }
-        
+
         let firstArgument = arguments[0]
-        
+
         // First argument --help or -h: show help and exit with code 0
         if firstArgument == "--help" || firstArgument == "-h" {
             return ClerkCommandResult(
@@ -106,7 +106,7 @@ public enum ClerkCommandLine {
                 exitCode: 0
             )
         }
-        
+
         // Handle different commands
         switch firstArgument {
         case "run":
@@ -136,7 +136,7 @@ public enum ClerkCommandLine {
             }
         }
     }
-    
+
     private static func parseRunCommand(_ arguments: [String]) -> ClerkCommandResult {
         // Only "run": .run(profile: nil)
         if arguments.count == 1 {
@@ -147,7 +147,7 @@ public enum ClerkCommandLine {
                 exitCode: ClerkExitCode.success
             )
         }
-        
+
         // Second argument --profile
         if arguments.count >= 2 && arguments[1] == "--profile" {
             // No third argument or empty third argument: error
@@ -159,7 +159,7 @@ public enum ClerkCommandLine {
                     exitCode: ClerkExitCode.wrongUsage
                 )
             }
-            
+
             // Exactly three arguments: .run(profile: third)
             if arguments.count == 3 {
                 return ClerkCommandResult(
@@ -169,7 +169,7 @@ public enum ClerkCommandLine {
                     exitCode: ClerkExitCode.success
                 )
             }
-            
+
             // More than three arguments: unknown option error for fourth argument
             let unknownOption = arguments[3]
             return ClerkCommandResult(
@@ -179,7 +179,7 @@ public enum ClerkCommandLine {
                 exitCode: ClerkExitCode.wrongUsage
             )
         }
-        
+
         // Any other second argument: unknown option error
         let unknownOption = arguments[1]
         return ClerkCommandResult(
@@ -189,7 +189,7 @@ public enum ClerkCommandLine {
             exitCode: ClerkExitCode.wrongUsage
         )
     }
-    
+
     private static func parseStatusCommand(_ arguments: [String]) -> ClerkCommandResult {
         if arguments.count == 1 {
             return ClerkCommandResult(
@@ -208,7 +208,7 @@ public enum ClerkCommandLine {
             )
         }
     }
-    
+
     private static func parseCheckConnectionCommand(_ arguments: [String]) -> ClerkCommandResult {
         if arguments.count == 1 {
             return ClerkCommandResult(
@@ -227,7 +227,7 @@ public enum ClerkCommandLine {
             )
         }
     }
-    
+
     private static func parseScheduledCheckCommand(_ arguments: [String]) -> ClerkCommandResult {
         if arguments.count == 1 {
             return ClerkCommandResult(

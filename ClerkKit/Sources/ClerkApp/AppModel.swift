@@ -123,7 +123,7 @@ public final class AppModel {
     private func runOneRun(fresh: Bool) async -> StopCause {
         isOn = true
         isPausing = false
-        
+
         let plan = await engine.prepare()
         if fresh {
             status.start(waiting: plan.waiting)
@@ -138,14 +138,14 @@ public final class AppModel {
         }
 
         let (stream, continuation) = AsyncStream.makeStream(of: RunEvent.self)
-        
+
         let engine = self.engine
         let runTask = Task.detached {
             let cause = await engine.run(onEvent: { continuation.yield($0) })
             continuation.finish()
             return cause
         }
-        
+
         for await event in stream {
             status.apply(event)
             switch event {
@@ -157,7 +157,7 @@ public final class AppModel {
                 break
             }
         }
-        
+
         let cause = await runTask.value
         status.stop(cause)
         if status.banner == nil {

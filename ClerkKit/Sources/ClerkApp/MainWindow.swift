@@ -153,7 +153,7 @@ public struct MainWindow: View {
         guard let file = status.currentFile else {
             return nil
         }
-        
+
         let profile = status.currentProfile ?? ""
         return "Current file: \(file) (\(profile))"
     }

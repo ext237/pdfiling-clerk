@@ -25,12 +25,12 @@ public enum ScheduledCheckGate {
         if appOpen && (state == .off || state == .pausing) {
             return .appIsOff
         }
-        
+
         // If there's a lock holder, the check should be skipped
         if let holder = lockHolder {
             return .locked(holder: holder.holder)
         }
-        
+
         // Otherwise, proceed with reading profiles and calling afterScan
         return nil
     }
@@ -41,12 +41,12 @@ public enum ScheduledCheckGate {
         if watchedProfiles == 0 {
             return .nothingWatched
         }
-        
+
         // If there are watched profiles but no PDFs waiting, the check should be skipped
         if waitingPDFs == 0 {
             return .idle
         }
-        
+
         // Otherwise, proceed with filing the PDFs
         return .file
     }

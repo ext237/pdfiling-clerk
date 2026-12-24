@@ -25,20 +25,20 @@ public struct NewProfileSheet: View {
             TextField("Name", text: $name)
                 .textFieldStyle(.roundedBorder)
                 .accessibilityLabel("Profile name")
-            
+
             folderRow(title: "Ingest folder", url: ingest, target: .ingest)
             folderRow(title: "Archive root", url: archive, target: .archive)
-            
+
             if let message = model.errorMessage {
                 Text(message)
                     .foregroundStyle(.red)
             }
-            
+
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { close() }
                     .keyboardShortcut(.cancelAction)
-                
+
                 Button("Add") {
                     Task {
                         guard let ingestURL = ingest, let archiveURL = archive else { return }
@@ -68,7 +68,7 @@ public struct NewProfileSheet: View {
                   url.hasDirectoryPath else {
                 return
             }
-            
+
             switch target {
             case .ingest:
                 ingest = url
@@ -83,7 +83,7 @@ public struct NewProfileSheet: View {
     public static func canAdd(name: String, ingest: URL?, archive: URL?) -> Bool {
         !name.trimmingCharacters(in: .whitespaces).isEmpty && ingest != nil && archive != nil
     }
-    
+
     private func folderRow(title: String, url: URL?, target: PickTarget) -> some View {
         HStack {
             Text(title)
@@ -92,8 +92,8 @@ public struct NewProfileSheet: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer()
-            Button("Choose…") { 
-                picking = target 
+            Button("Choose…") {
+                picking = target
             }
             .accessibilityLabel("Choose \(title)")
         }
@@ -101,14 +101,14 @@ public struct NewProfileSheet: View {
             guard let url = urls.first, url.hasDirectoryPath else {
                 return false
             }
-            
+
             switch target {
             case .ingest:
                 ingest = url
             case .archive:
                 archive = url
             }
-            
+
             return true
         }
     }

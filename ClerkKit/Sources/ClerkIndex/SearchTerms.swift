@@ -8,7 +8,7 @@ public enum SearchTerms {
         var result: [String] = []
         var current = ""
         var inQuotes = false
-        
+
         for character in query {
             if character == "\"" {
                 // End current term if any
@@ -34,7 +34,7 @@ public enum SearchTerms {
                 current += String(character)
             }
         }
-        
+
         // Handle the last term if there is one
         if !current.isEmpty {
             let trimmed = current.trimmingCharacters(in: .whitespaces)
@@ -42,7 +42,7 @@ public enum SearchTerms {
                 result.append(fold(trimmed))
             }
         }
-        
+
         return result
     }
 

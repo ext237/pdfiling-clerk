@@ -80,7 +80,7 @@ public final class FilingHistory: @unchecked Sendable {
     /// Opens the history at `url`. A missing file is made; a file that fails the check is made new.
     public init(url: URL) throws {
         let existed = FileManager.default.fileExists(atPath: url.path)
-        
+
         func open(_ url: URL) throws -> SQLiteDatabase {
             let database = try SQLiteDatabase(url: url)
             let rows = try database.query("PRAGMA quick_check")
@@ -91,7 +91,7 @@ public final class FilingHistory: @unchecked Sendable {
             try FilingHistory.addFiledByColumn(to: database)
             return database
         }
-        
+
         do {
             database = try open(url)
         } catch let error as SQLiteError where error.meansDamaged {
@@ -100,7 +100,7 @@ public final class FilingHistory: @unchecked Sendable {
             try? FileManager.default.removeItem(atPath: url.path + "-wal")
             try? FileManager.default.removeItem(atPath: url.path + "-shm")
             try? FileManager.default.removeItem(atPath: url.path + "-journal")
-            
+
             database = try open(url)
         }
     }
@@ -142,7 +142,7 @@ public final class FilingHistory: @unchecked Sendable {
                 .text(entry.filedBy)
             ]
         )
-        
+
         let rows = try database.query("SELECT last_insert_rowid()")
         return rows[0][0].asInteger() ?? 0
     }
@@ -158,19 +158,19 @@ public final class FilingHistory: @unchecked Sendable {
     public func page(profileID: UUID?, search: String, before: Int64?, limit: Int) throws -> [HistoryEntry] {
         var whereParts: [String] = []
         var values: [SQLiteValue] = []
-        
+
         // Add 'before' condition if provided
         if let beforeID = before {
             whereParts.append("id < ?")
             values.append(.integer(beforeID))
         }
-        
+
         // Add profile filter if provided
         if let profileID = profileID {
             whereParts.append("profile_id = ?")
             values.append(.text(profileID.uuidString))
         }
-        
+
         // Add search condition if search is not empty
         if !search.isEmpty {
             // Escape special characters for LIKE: \, %, _
@@ -183,30 +183,30 @@ public final class FilingHistory: @unchecked Sendable {
                     escapedSearch += String(char)
                 }
             }
-            
+
             let pattern = "%\(escapedSearch)%"
             whereParts.append("(old_name LIKE ? ESCAPE '\\' OR new_location LIKE ? ESCAPE '\\')")
             values.append(.text(pattern))
             values.append(.text(pattern))
         }
-        
+
         // Build the query
         var query = "SELECT id, time, profile_id, profile_name, old_name, new_location, path, outcome, reason, filed_by FROM history"
-        
+
         if !whereParts.isEmpty {
-            query += " WHERE \(whereParts.joined(separator: " AND "))" 
+            query += " WHERE \(whereParts.joined(separator: " AND "))"
         }
-        
+
         query += " ORDER BY id DESC LIMIT ?"
         values.append(.integer(Int64(limit)))
-        
+
         let rows = try database.query(query, values)
-        
+
         return try rows.compactMap { row in
             guard row.count >= 10 else {
                 return nil
             }
-            
+
             guard let entryID = row[0].asInteger(),
                   let time = row[1].asReal(),
                   let profileIDString = row[2].asText(),
@@ -219,13 +219,13 @@ public final class FilingHistory: @unchecked Sendable {
                   let filedBy = row[9].asText() else {
                 return nil
             }
-            
+
             guard let profileID = UUID(uuidString: profileIDString),
                   let outcome = FilingOutcome(rawValue: outcomeString) else {
                 // Skip rows with invalid profile ID or outcome
                 return nil
             }
-            
+
             return HistoryEntry(
                 entryID: entryID,
                 time: time,
@@ -250,14 +250,14 @@ private extension SQLiteValue {
         }
         return nil
     }
-    
+
     func asReal() -> Double? {
         if case let .real(double) = self {
             return double
         }
         return nil
     }
-    
+
     func asText() -> String? {
         if case let .text(text) = self {
             return text

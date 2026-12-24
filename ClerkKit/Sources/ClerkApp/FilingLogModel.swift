@@ -74,7 +74,7 @@ public final class FilingLogModel {
         guard hasMore, let lastEntry = entries.last, entry.entryID == lastEntry.entryID else {
             return
         }
-        
+
         let page = fetch(before: entry.entryID)
         entries.append(contentsOf: page)
         hasMore = page.count == Self.pageSize
@@ -84,12 +84,12 @@ public final class FilingLogModel {
     public func showInFinder(_ entry: HistoryEntry) {
         message = reveal(entry) ? nil : Self.missingMessage
     }
-    
+
     private func loadFirstPage() {
         entries = fetch(before: nil)
         hasMore = entries.count == Self.pageSize
     }
-    
+
     private func fetch(before: Int64?) -> [HistoryEntry] {
         (try? history?.page(profileID: profileID, search: search, before: before, limit: Self.pageSize)) ?? []
     }

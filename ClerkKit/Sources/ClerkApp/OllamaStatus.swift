@@ -10,11 +10,11 @@ public enum OllamaStatus {
         if models == nil {
             return "Ollama is not running at \(address). Install it from ollama.com or start it, then select Refresh."
         }
-        
+
         guard let models = models else {
             return "Ollama is not running at \(address). Install it from ollama.com or start it, then select Refresh."
         }
-        
+
         if models.isEmpty {
             var result = "Ollama is running, but no model is installed. Install one with Ollama, then select Refresh."
             if let selected = selected, !models.contains(selected) {
@@ -22,7 +22,7 @@ public enum OllamaStatus {
             }
             return result
         }
-        
+
         let count = models.count
         var result = "Ollama is running. \(count) model\(count == 1 ? " is" : "s are") installed."
         if let selected = selected, !models.contains(selected) {

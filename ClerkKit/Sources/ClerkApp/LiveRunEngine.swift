@@ -48,12 +48,12 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
         await CategorySync.saveFoundFolders(containerURL: containerURL)
         let saved = (try? SettingsReader(containerURL: containerURL).profiles()) ?? []
         let newSession = FolderAccessSession()
-        
+
         lock.withLock {
             session.close()
             session = newSession
         }
-        
+
         // Linked settings and other profiles' folders need every saved profile; only the included ones run.
         let included = Set(saved.filter(includes).map(\.profileID))
         let names = Set(saved.filter(includes).map(\.name))
@@ -62,20 +62,20 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
             profiles: all.profiles.filter { included.contains($0.scan.profileID) },
             ollamaAddresses: all.ollamaAddresses, needFolderAccess: all.needFolderAccess.filter(names.contains))
         let profiles = made.profiles.map(Self.withFoundFolders)
-        
+
         let waiting = IntakeScan.scan(profiles.map(\.scan), skipPaths: [], now: Date()).count
-        
+
         lock.withLock {
             setup = RunSetup(profiles: profiles, ollamaAddresses: made.ollamaAddresses, needFolderAccess: made.needFolderAccess)
         }
-        
+
         return RunPlan(waiting: waiting, banner: Self.folderBanner(made.needFolderAccess))
     }
 
     /// Runs the profiles of the last `prepare` with a new processing controller, then closes the folders.
     public func run(onEvent: @escaping @Sendable (RunEvent) -> Void) async -> StopCause {
         let current = lock.withLock { setup }
-        
+
         let addresses = current.ollamaAddresses
         guard let fallback = OllamaAddress.check("http://localhost:11434") else { return .noProfileEnabled }
         // CLERK-005-R01: the archive index in the container. Without it, PDFs are filed and not indexed.
@@ -91,7 +91,7 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
             let client = OllamaClient(address: addresses[profile.scan.profileID] ?? fallback)
             let modelClient = OllamaModelClient(client: client, model: profile.modelName)
             let classifier = Classifier(client: modelClient)
-            
+
             return FilingPipeline(
                 preparation: TextPreparation(),
                 classifier: classifier,
@@ -101,7 +101,7 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
                 rules: rules
             )
         })
-        
+
         let askedEarly = lock.withLock {
             controller = made
             return pauseAsked
@@ -109,7 +109,7 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
         if askedEarly {
             await made.requestPause()
         }
-        
+
         let container = containerURL
         lock.withLock { keptInPlace = 0 }
         // CLERK-007-R34: folders made, renamed or deleted in Finder during a run reach the next PDF.
@@ -147,13 +147,13 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
             }
             onEvent(event)
         })
-        
+
         lock.withLock {
             controller = nil
             pauseAsked = false
             session.close()
         }
-        
+
         return cause
     }
 
@@ -208,7 +208,7 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
         guard !names.isEmpty else { return nil }
         return "PDFiling Clerk cannot open the folders of \(names.joined(separator: ", ")). Choose the folders again in Settings."
     }
-    
+
     private static func withFoundFolders(_ profile: RunProfile) -> RunProfile {
         let found = CategoryScan.scan(archiveRoot: profile.scan.archiveRoot, categories: profile.pipeline.categories, profileID: profile.scan.profileID)
         var pipeline = profile.pipeline

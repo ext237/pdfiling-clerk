@@ -38,13 +38,13 @@ public enum FolderActions {
         case .refused(let problem):
             throw FolderActionError.refused(problem)
         }
-        
+
         do {
             try FileManager.default.createDirectory(at: archiveRoot.appendingPathComponent(clean, isDirectory: true), withIntermediateDirectories: false)
         } catch {
             throw FolderActionError.fileStepFailed(error.localizedDescription)
         }
-        
+
         return list + [FilingCategory(id: makeID(), profileID: profileID, name: clean, checked: true, removed: false, source: .user)]
     }
 
@@ -52,7 +52,7 @@ public enum FolderActions {
     /// and returns `list` with the new name.
     public static func rename(_ id: UUID, to newName: String, in list: [FilingCategory], archiveRoots: [URL]) throws -> [FilingCategory] {
         guard let old = list.first(where: { $0.id == id }) else { return list }
-        
+
         let check = CategoryName.check(newName, in: list.filter { $0.id != id })
         let clean: String
         switch check {
@@ -65,10 +65,10 @@ public enum FolderActions {
         case .refused(let problem):
             throw FolderActionError.refused(problem)
         }
-        
+
         let caseOnly = old.name.lowercased() == clean.lowercased()
         let roots = archiveRoots.filter { FileManager.default.fileExists(atPath: $0.appendingPathComponent(old.name).path) }
-        
+
         // Check if folder already exists with new name (when not a case-only change)
         if !caseOnly {
             for root in roots {
@@ -77,13 +77,13 @@ public enum FolderActions {
                 }
             }
         }
-        
+
         var doneRoots: [URL] = []
         do {
             for root in roots {
                 let oldPath = root.appendingPathComponent(old.name)
                 let newPath = root.appendingPathComponent(clean)
-                
+
                 if caseOnly {
                     // For case-only changes, first move to a temporary name
                     let tempName = ".clerk-rename-" + UUID().uuidString
@@ -110,7 +110,7 @@ public enum FolderActions {
             }
             throw FolderActionError.fileStepFailed(error.localizedDescription)
         }
-        
+
         return list.map { category in
             if category.id == id {
                 return FilingCategory(
@@ -136,27 +136,27 @@ public enum FolderActions {
         trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
     ) throws -> [FilingCategory] {
         guard let old = list.first(where: { $0.id == id }) else { return list }
-        
+
         let folder = archiveRoot.appendingPathComponent(old.name, isDirectory: true)
         let rest = list.filter { $0.id != id }
-        
+
         // If folder doesn't exist, just return the list without the category
         if !FileManager.default.fileExists(atPath: folder.path) {
             return rest
         }
-        
+
         // Check if folder has files
         let contents = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
         if !contents.isEmpty {
             throw FolderActionError.hasFiles(old.name)
         }
-        
+
         do {
             try trash(folder)
         } catch {
             throw FolderActionError.fileStepFailed(error.localizedDescription)
         }
-        
+
         return rest
     }
 }

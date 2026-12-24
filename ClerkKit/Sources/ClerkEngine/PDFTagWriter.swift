@@ -12,7 +12,7 @@ public enum PDFTagWriter {
         for keyword in existing {
             existingSet.insert(keyword.lowercased())
         }
-        
+
         for tag in tags {
             let trimmedTag = tag.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmedTag.isEmpty && !existingSet.contains(trimmedTag.lowercased()) {
@@ -20,7 +20,7 @@ public enum PDFTagWriter {
                 existingSet.insert(trimmedTag.lowercased())
             }
         }
-        
+
         return result
     }
 
@@ -30,13 +30,13 @@ public enum PDFTagWriter {
         if document.isLocked || document.isEncrypted || !document.allowsDocumentChanges {
             return true
         }
-        
+
         // Check each page for signature fields
         for index in 0..<document.pageCount {
             guard let page = document.page(at: index) else {
                 continue
             }
-            
+
             // Look through annotations on the page
             for annotation in page.annotations {
                 if annotation.widgetFieldType == .signature {
@@ -44,7 +44,7 @@ public enum PDFTagWriter {
                 }
             }
         }
-        
+
         return false
     }
 
@@ -54,15 +54,15 @@ public enum PDFTagWriter {
     public static func write(tags: [String], appData: ClerkAppData, to url: URL) -> Bool {
         guard let document = PDFDocument(url: url), !isProtected(document) else { return false }
         let pages = document.pageCount
-        
+
         // Copy existing attributes
         var attributes = document.documentAttributes ?? [:]
-        
+
         // Merge keywords
         let oldKeywords = PDFFacts.splitKeywords(attributes[PDFDocumentAttribute.keywordsAttribute])
         let mergedKeywords = merge(existing: oldKeywords, tags: tags)
         attributes[PDFDocumentAttribute.keywordsAttribute] = mergedKeywords.joined(separator: "; ")
-        
+
         // Add app data as JSON string
         do {
             let encoder = JSONEncoder()
@@ -73,25 +73,25 @@ public enum PDFTagWriter {
         } catch {
             return false
         }
-        
+
         // Apply the updated attributes
         document.documentAttributes = attributes
-        
+
         // Create temporary file name
         let temporary = url.deletingLastPathComponent().appendingPathComponent(".clerk-tags-\(UUID().uuidString).pdf")
-        
+
         // Write to temporary file
         if !document.write(to: temporary) {
             try? FileManager.default.removeItem(at: temporary)
             return false
         }
-        
+
         // Verify the page count matches
         if PDFDocument(url: temporary)?.pageCount != pages {
             try? FileManager.default.removeItem(at: temporary)
             return false
         }
-        
+
         // Replace original file with temporary file
         do {
             try FileManager.default.replaceItemAt(url, withItemAt: temporary)
@@ -99,7 +99,7 @@ public enum PDFTagWriter {
             try? FileManager.default.removeItem(at: temporary)
             return false
         }
-        
+
         return true
     }
 }

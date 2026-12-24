@@ -23,11 +23,11 @@ public enum FolderMirror {
                 let resourceValues = try? entry.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
                 let isDirectory = resourceValues?.isDirectory ?? false
                 let isSymbolicLink = resourceValues?.isSymbolicLink ?? false
-                
+
                 guard isDirectory && !isSymbolicLink else {
                     return nil
                 }
-                
+
                 return entry.lastPathComponent
             }
             .filter { name in
@@ -47,13 +47,13 @@ public enum FolderMirror {
         makeID: () -> UUID = UUID.init
     ) -> [FilingCategory] {
         var result: [FilingCategory] = []
-        
+
         for name in folderNames {
             // Find existing category with matching name (case insensitive)
             let existingCategory = stored.first { category in
                 category.name.lowercased() == name.lowercased()
             }
-            
+
             if let category = existingCategory {
                 // Keep the existing category's ID, checkmark and source
                 result.append(FilingCategory(
@@ -76,7 +76,7 @@ public enum FolderMirror {
                 ))
             }
         }
-        
+
         return result
     }
 

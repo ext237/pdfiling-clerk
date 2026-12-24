@@ -48,24 +48,24 @@ public struct RunStatus: Equatable, Sendable {
         case .processing(let fileName, let profileName):
             currentFile = fileName
             currentProfile = profileName
-            
+
         case .moved(let result, _):
             processed += 1
             waiting = max(0, waiting - 1)
-            
+
             if result.decision.outcome == .filed {
                 filed += 1
             } else {
                 needAttention += 1
                 attentionFiles.append(AttentionFile(fileName: result.destination.lastPathComponent, reason: result.decision.reason))
             }
-            
+
         case .keptInPlace(let fileName, let reason):
             processed += 1
             waiting = max(0, waiting - 1)
             needAttention += 1
             attentionFiles.append(AttentionFile(fileName: fileName, reason: reason))
-            
+
         case .newCategory:
             // The new folder is saved to the profile's folder list; the main window does not show it.
             break
@@ -89,22 +89,22 @@ public struct RunStatus: Equatable, Sendable {
         switch cause {
         case .finished, .paused:
             return nil
-            
+
         case .noProfileEnabled:
             return "No profile is enabled. Turn on a profile in Settings."
-            
+
         case .lockHeld:
             return "A command-line run or a scheduled check is filing. Start continues when it ends."
-            
+
         case .logUnwritable(let name):
             return "The log of \(name) cannot be written. Check that the disk has space, then turn Start on."
-            
+
         case .modelNotAvailable(let model):
             if model.isEmpty {
                 return "No model is chosen for this profile. Choose a model in Settings, then turn Start on."
             }
             return "\(model) is not available. Check that it runs, then turn Start on."
-            
+
         case .diskFull:
             return "The disk is full. Free some space, then turn Start on."
         }

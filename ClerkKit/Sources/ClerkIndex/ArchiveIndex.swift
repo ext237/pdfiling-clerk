@@ -37,7 +37,7 @@ public final class ArchiveIndex: @unchecked Sendable {
     /// Opens the index at `url`. A missing file, or a file that fails the check, is made new.
     public init(url: URL) throws {
         let existed = FileManager.default.fileExists(atPath: url.path)
-        
+
         func open(_ url: URL) throws -> SQLiteDatabase {
             let database = try SQLiteDatabase(url: url)
             let rows = try database.query("PRAGMA quick_check")
@@ -48,7 +48,7 @@ public final class ArchiveIndex: @unchecked Sendable {
             try Self.numberPageRows(in: database)
             return database
         }
-        
+
         do {
             database = try open(url)
             wasCreated = !existed
@@ -58,7 +58,7 @@ public final class ArchiveIndex: @unchecked Sendable {
             try? FileManager.default.removeItem(atPath: url.path + "-wal")
             try? FileManager.default.removeItem(atPath: url.path + "-shm")
             try? FileManager.default.removeItem(atPath: url.path + "-journal")
-            
+
             database = try open(url)
             wasCreated = true
         }
@@ -69,7 +69,7 @@ public final class ArchiveIndex: @unchecked Sendable {
         let keywordsData = try JSONEncoder().encode(entry.keywords)
         let filingDataText = entry.filingData.map { try? JSONEncoder().encode($0) } ?? nil
         let filingDataString = filingDataText.flatMap { String(data: $0, encoding: .utf8) }
-        
+
         try database.run(
             """
             INSERT INTO entry (\(Self.columnList)) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -107,7 +107,7 @@ public final class ArchiveIndex: @unchecked Sendable {
             "SELECT \(Self.columnList) FROM entry WHERE profile_id = ? AND archive_path = ?",
             [.text(profileID.uuidString), .text(path)]
         )
-        
+
         return rows.compactMap { Self.entry(from: $0) }.first
     }
 
@@ -117,7 +117,7 @@ public final class ArchiveIndex: @unchecked Sendable {
             "SELECT \(Self.columnList) FROM entry WHERE profile_id = ? ORDER BY id",
             [.text(profileID.uuidString)]
         )
-        
+
         return rows.compactMap { Self.entry(from: $0) }
     }
 
@@ -127,7 +127,7 @@ public final class ArchiveIndex: @unchecked Sendable {
             "SELECT \(Self.columnList) FROM entry WHERE profile_id = ? AND text_read = 0 ORDER BY id",
             [.text(profileID.uuidString)]
         )
-        
+
         return rows.compactMap { Self.entry(from: $0) }
     }
 
@@ -144,7 +144,7 @@ public final class ArchiveIndex: @unchecked Sendable {
         guard let id = try entryID(profileID: profileID, path: path) else {
             return
         }
-        
+
         try database.transaction {
             try database.run("DELETE FROM page_text WHERE rowid BETWEEN ? AND ?", Self.pageRows(of: id))
             try database.run("DELETE FROM entry WHERE id = ?", [.integer(id)])
@@ -157,7 +157,7 @@ public final class ArchiveIndex: @unchecked Sendable {
         guard let id = try entryID(profileID: profileID, path: path) else {
             return
         }
-        
+
         try database.transaction {
             try database.run("DELETE FROM page_text WHERE rowid BETWEEN ? AND ?", Self.pageRows(of: id))
 
@@ -181,12 +181,12 @@ public final class ArchiveIndex: @unchecked Sendable {
         guard let id = try entryID(profileID: profileID, path: path) else {
             return []
         }
-        
+
         let rows = try database.query(
             "SELECT text FROM page_text WHERE rowid BETWEEN ? AND ? ORDER BY rowid",
             Self.pageRows(of: id)
         )
-        
+
         return rows.map { row in
             if case let .text(text) = row[0] {
                 return text
@@ -199,7 +199,7 @@ public final class ArchiveIndex: @unchecked Sendable {
         guard row.count >= 12 else {
             return nil
         }
-        
+
         // Extract values from the row
         let profileID = UUID(uuidString: row[0].asText() ?? "")
         let archivePath = row[1].asText() ?? ""
@@ -213,7 +213,7 @@ public final class ArchiveIndex: @unchecked Sendable {
         let tagsWritten = (row[9].asInteger() ?? 0) != 0
         let filingDataString = row[10].asText()
         let textRead = (row[11].asInteger() ?? 0) != 0
-        
+
         // Decode keywords
         let keywords: [String]
         if let data = keywordsString.data(using: .utf8) {
@@ -225,7 +225,7 @@ public final class ArchiveIndex: @unchecked Sendable {
         } else {
             keywords = []
         }
-        
+
         // Decode filing data
         let filingData: FilingData?
         if let data = filingDataString?.data(using: .utf8) {
@@ -237,7 +237,7 @@ public final class ArchiveIndex: @unchecked Sendable {
         } else {
             filingData = nil
         }
-        
+
         // A row whose profile ID cannot be read belongs to no profile, so it is skipped.
         guard let profileID else {
             return nil
@@ -257,13 +257,13 @@ public final class ArchiveIndex: @unchecked Sendable {
             textRead: textRead
         )
     }
-    
+
     private func entryID(profileID: UUID, path: String) throws -> Int64? {
         let rows = try database.query(
             "SELECT id FROM entry WHERE profile_id = ? AND archive_path = ?",
             [.text(profileID.uuidString), .text(path)]
         )
-        
+
         return rows.first?.first?.asInteger()
     }
 }
@@ -275,14 +275,14 @@ private extension SQLiteValue {
         }
         return nil
     }
-    
+
     func asInteger() -> Int64? {
         if case let .integer(int) = self {
             return int
         }
         return nil
     }
-    
+
     func asReal() -> Double? {
         if case let .real(double) = self {
             return double

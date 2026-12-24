@@ -49,17 +49,17 @@ extension ArchiveIndex {
     /// The PDFs that match `query`, newest document date first, at most `query.limit`. CLERK-010-R02, R03, R09, R10.
     public func search(_ query: SearchQuery) throws -> [SearchHit] {
         let terms = SearchTerms.parse(query.text)
-        
+
         // Get entries that match the filters
         let filtered = try filteredEntries(query)
-        
+
         // For each term, get the set of entry IDs that have matching page text
         var termEntrySets: [Set<Int64>] = []
         for term in terms {
             let entryIDs = try entriesWithPageText(term)
             termEntrySets.append(entryIDs)
         }
-        
+
         // Filter entries based on whether they match the search terms in metadata or page text
         var matchingEntries: [(id: Int64, entry: IndexEntry)] = []
         for (id, entry) in filtered {
@@ -68,28 +68,28 @@ extension ArchiveIndex {
                 matchingEntries.append((id: id, entry: entry))
                 continue
             }
-            
+
             var matches = true
             for (index, term) in terms.enumerated() {
                 let termMatchesMetadata = Self.metadataText(entry).contains(term) // Use Self. to call static method
                 let termMatchesPageText = termEntrySets[index].contains(id)
-                
+
                 if !termMatchesMetadata && !termMatchesPageText {
                     matches = false
                     break
                 }
             }
-            
+
             if matches {
                 matchingEntries.append((id: id, entry: entry))
             }
         }
-        
+
         // Sort entries by document date (newest first) then by archive path
         matchingEntries.sort { entry1, entry2 in
             let date1 = entry1.entry.filingData?.documentDate
             let date2 = entry2.entry.filingData?.documentDate
-            
+
             if let date1, let date2 {
                 // Compare dates as strings, larger first (newer dates come first)
                 return date1 > date2
@@ -104,23 +104,23 @@ extension ArchiveIndex {
                 return entry1.entry.archivePath < entry2.entry.archivePath
             }
         }
-        
+
         // Take the first query.limit entries
         let limitedEntries = matchingEntries.prefix(query.limit)
-        
+
         // Create SearchHit objects with page matches
         var results: [SearchHit] = []
         for (id, entry) in limitedEntries {
             let pages = try pageMatches(entryID: id, terms: terms)
             results.append(SearchHit(entry: entry, pages: pages))
         }
-        
+
         return results
     }
-    
+
     private func filteredEntries(_ query: SearchQuery) throws -> [(id: Int64, entry: IndexEntry)] {
         let rows = try database.query("SELECT id, \(Self.columnList) FROM entry")
-        
+
         var result: [(id: Int64, entry: IndexEntry)] = []
         for row in rows {
             // Extract ID manually without using asInteger
@@ -131,17 +131,17 @@ extension ArchiveIndex {
             } else {
                 idInt64 = nil
             }
-            
+
             guard let id = idInt64 else { continue }
-            
+
             let entry = Self.entry(from: Array(row.dropFirst()))
             guard let validEntry = entry else { continue }
-            
+
             // Check profile filter
             if !query.profileIDs.isEmpty && !query.profileIDs.contains(validEntry.profileID) {
                 continue
             }
-            
+
             // Check category filter (first folder of archive path)
             if !query.categories.isEmpty {
                 let firstFolder = validEntry.archivePath.components(separatedBy: "/").first ?? ""
@@ -149,22 +149,22 @@ extension ArchiveIndex {
                     continue
                 }
             }
-            
+
             result.append((id: id, entry: validEntry))
         }
-        
+
         return result
     }
-    
+
     private static func metadataText(_ entry: IndexEntry) -> String {
         var parts: [String] = []
-        
+
         // Add archive path
         parts.append(entry.archivePath)
-        
+
         // Add keywords
         parts.append(contentsOf: entry.keywords)
-        
+
         // Add filing data fields if they exist
         if let filingData = entry.filingData {
             if let originalFilename = filingData.originalFilename {
@@ -186,16 +186,16 @@ extension ArchiveIndex {
                 parts.append(documentDate)
             }
         }
-        
+
         return SearchTerms.fold(parts.joined(separator: " "))
     }
-    
+
     private func entriesWithPageText(_ term: String) throws -> Set<Int64> {
         let rows = try database.query(
             "SELECT DISTINCT entry_id FROM page_text WHERE page_text MATCH ?",
             [.text(SearchTerms.ftsPhrase(term))]
         )
-        
+
         // Extract IDs manually without using asInteger
         var result: Set<Int64> = []
         for row in rows {
@@ -205,19 +205,19 @@ extension ArchiveIndex {
                 }
             }
         }
-        
+
         return result
     }
-    
+
     private func pageMatches(entryID: Int64, terms: [String]) throws -> [PageMatch] {
         // Return empty array if no terms
         guard !terms.isEmpty else {
             return []
         }
-        
+
         // Create the FTS5 query with OR for all terms
         let ftsQuery = terms.map(SearchTerms.ftsPhrase).joined(separator: " OR ")
-        
+
         let rows = try database.query(
             """
             SELECT page, snippet(page_text, 0, '', '', '…', 24) FROM page_text
@@ -225,7 +225,7 @@ extension ArchiveIndex {
             """,
             [.text(ftsQuery)] + Self.pageRows(of: entryID)
         )
-        
+
         var results: [PageMatch] = []
         for row in rows {
             // Extract page manually without using asInteger
@@ -236,7 +236,7 @@ extension ArchiveIndex {
             } else {
                 pageInt64 = nil
             }
-            
+
             // Extract snippet manually without using asText
             let snippetValue = row[1]
             let snippetText: String?
@@ -245,18 +245,18 @@ extension ArchiveIndex {
             } else {
                 snippetText = nil
             }
-            
+
             guard let page = pageInt64,
                   let snippet = snippetText else {
                 continue
             }
-            
+
             // Limit excerpt to 200 characters
             let excerpt = String(snippet.prefix(200))
-            
+
             results.append(PageMatch(page: Int(page), excerpt: excerpt))
         }
-        
+
         return results
     }
 }
