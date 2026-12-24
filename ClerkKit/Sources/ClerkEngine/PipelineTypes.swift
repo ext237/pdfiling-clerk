@@ -54,11 +54,15 @@ public struct PipelineResult: Equatable, Sendable {
     public let decision: FilingDecision
     /// The name of a new category that the profile must add, checked (CLERK-007-R11), or nil.
     public let newCategory: String?
+    /// What sorted the PDF, for the Filing Log: the model name, `Rule: ` and the rule's issuer and type,
+    /// or empty when nothing did, such as for a PDF with no text.
+    public let filedBy: String
 
     /// Makes a result.
-    public init(destination: URL, decision: FilingDecision, newCategory: String?) {
+    public init(destination: URL, decision: FilingDecision, newCategory: String?, filedBy: String = "") {
         self.destination = destination
         self.decision = decision
         self.newCategory = newCategory
+        self.filedBy = filedBy
     }
 }

@@ -68,7 +68,8 @@ public struct FilingPipeline: Sendable {
                        prepared: prepared, classification: classification, profile: profile)
         }
         learn(from: classified, prepared: prepared, profile: profile)
-        return PipelineResult(destination: destination, decision: decision, newCategory: newCategory)
+        return PipelineResult(
+            destination: destination, decision: decision, newCategory: newCategory, filedBy: classified.filedBy)
     }
 
     /// Classifies the text sample, or returns nil when the text is not ready.

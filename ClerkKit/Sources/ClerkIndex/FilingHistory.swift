@@ -21,6 +21,8 @@ public struct HistoryEntry: Equatable, Identifiable, Sendable {
     public var outcome: FilingOutcome
     /// The reason of the log.
     public var reason: String
+    /// What sorted the PDF: the model name, `Rule: ` and the rule's issuer and type, or empty when nothing did.
+    public var filedBy: String
 
     /// The row ID, for lists.
     public var id: Int64 { entryID }
@@ -35,7 +37,8 @@ public struct HistoryEntry: Equatable, Identifiable, Sendable {
         newLocation: String,
         path: String,
         outcome: FilingOutcome,
-        reason: String
+        reason: String,
+        filedBy: String = ""
     ) {
         self.entryID = entryID
         self.time = time
@@ -46,6 +49,7 @@ public struct HistoryEntry: Equatable, Identifiable, Sendable {
         self.path = path
         self.outcome = outcome
         self.reason = reason
+        self.filedBy = filedBy
     }
 }
 
@@ -67,7 +71,8 @@ public final class FilingHistory: @unchecked Sendable {
             new_location TEXT NOT NULL,
             path TEXT NOT NULL,
             outcome TEXT NOT NULL,
-            reason TEXT NOT NULL
+            reason TEXT NOT NULL,
+            filed_by TEXT NOT NULL DEFAULT ''
         );
         CREATE INDEX IF NOT EXISTS history_profile ON history (profile_id, id);
         """
@@ -83,6 +88,7 @@ public final class FilingHistory: @unchecked Sendable {
                 throw SQLiteError(code: 11, message: "The history is damaged.")
             }
             try database.execute(Self.schema)
+            try FilingHistory.addFiledByColumn(to: database)
             return database
         }
         
@@ -99,13 +105,22 @@ public final class FilingHistory: @unchecked Sendable {
         }
     }
 
+    /// A history made before the Filed by column gets it, empty for the old entries.
+    private static func addFiledByColumn(to database: SQLiteDatabase) throws {
+        let columns = try database.query("PRAGMA table_info(history)")
+        guard !columns.contains(where: { $0.count > 1 && $0[1] == .text("filed_by") }) else {
+            return
+        }
+        try database.execute("ALTER TABLE history ADD COLUMN filed_by TEXT NOT NULL DEFAULT ''")
+    }
+
     /// Stores `entry`, and returns its new ID.
     @discardableResult
     public func add(_ entry: HistoryEntry) throws -> Int64 {
         try database.run(
             """
-            INSERT INTO history (time, profile_id, profile_name, old_name, new_location, path, outcome, reason)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO history (time, profile_id, profile_name, old_name, new_location, path, outcome, reason, filed_by)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             [
                 .real(entry.time),
@@ -115,7 +130,8 @@ public final class FilingHistory: @unchecked Sendable {
                 .text(entry.newLocation),
                 .text(entry.path),
                 .text(entry.outcome.rawValue),
-                .text(entry.reason)
+                .text(entry.reason),
+                .text(entry.filedBy)
             ]
         )
         
@@ -167,7 +183,7 @@ public final class FilingHistory: @unchecked Sendable {
         }
         
         // Build the query
-        var query = "SELECT id, time, profile_id, profile_name, old_name, new_location, path, outcome, reason FROM history"
+        var query = "SELECT id, time, profile_id, profile_name, old_name, new_location, path, outcome, reason, filed_by FROM history"
         
         if !whereParts.isEmpty {
             query += " WHERE \(whereParts.joined(separator: " AND "))" 
@@ -179,7 +195,7 @@ public final class FilingHistory: @unchecked Sendable {
         let rows = try database.query(query, values)
         
         return try rows.compactMap { row in
-            guard row.count >= 9 else {
+            guard row.count >= 10 else {
                 return nil
             }
             
@@ -191,7 +207,8 @@ public final class FilingHistory: @unchecked Sendable {
                   let newLocation = row[5].asText(),
                   let path = row[6].asText(),
                   let outcomeString = row[7].asText(),
-                  let reason = row[8].asText() else {
+                  let reason = row[8].asText(),
+                  let filedBy = row[9].asText() else {
                 return nil
             }
             
@@ -210,7 +227,8 @@ public final class FilingHistory: @unchecked Sendable {
                 newLocation: newLocation,
                 path: path,
                 outcome: outcome,
-                reason: reason
+                reason: reason,
+                filedBy: filedBy
             )
         }
     }

@@ -10,6 +10,8 @@ struct ClassifiedPDF {
     var decision: FilingDecision
     /// The rule that filed the PDF in Local Rules mode, or nil.
     var ruleID: UUID?
+    /// What sorted the PDF, for the Filing Log.
+    var filedBy = ""
 }
 
 extension FilingPipeline {
@@ -30,7 +32,21 @@ extension FilingPipeline {
             classification = second.classification
             decision = second.decision
         }
-        return ClassifiedPDF(classification: classification, decision: decision, ruleID: nil)
+        // A PDF with no text is never sent to the model.
+        let asked = Self.sampleText(prepared) != nil
+        return ClassifiedPDF(
+            classification: classification, decision: decision, ruleID: nil, filedBy: asked ? modelName : "")
+    }
+
+    /// The model name, without the provider, for the Filing Log.
+    var modelName: String {
+        let name = classifier.client.providerAndModel
+        return name.hasPrefix("ollama/") ? String(name.dropFirst("ollama/".count)) : name
+    }
+
+    /// The Filed by text of a PDF that a rule filed. CLERK-008.
+    static func ruleText(_ rule: SortingRule) -> String {
+        "Rule: " + [rule.issuer, rule.documentType].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     /// CLERK-008-R14 to R18: the active rules of the profile, or of its source profile, checked against the text.
@@ -48,11 +64,11 @@ extension FilingPipeline {
             let outcome = ClassificationOutcome.classified(
                 RuleMatcher.result(for: rule, date: date, categoryName: name), newCategory: false)
             let decision = FilingRoute.decide(preparation: prepared, classification: outcome)
-            return ClassifiedPDF(classification: outcome, decision: decision, ruleID: rule.id)
+            return ClassifiedPDF(classification: outcome, decision: decision, ruleID: rule.id, filedBy: Self.ruleText(rule))
         case .noMatch:
-            return Self.review(Self.noRuleMatch)
+            return Self.review(Self.noRuleMatch, filedBy: Self.rulesOnly)
         case .conflict:
-            return Self.review(Self.ruleConflict)
+            return Self.review(Self.ruleConflict, filedBy: Self.rulesOnly)
         }
     }
 
@@ -84,10 +100,14 @@ extension FilingPipeline {
         return sample.compactMap(\.text).joined(separator: "\n\n")
     }
 
-    private static func review(_ reason: String) -> ClassifiedPDF {
+    /// The Filed by text of a PDF that the learned rules could not file.
+    static let rulesOnly = "Learned rules"
+
+    private static func review(_ reason: String, filedBy: String) -> ClassifiedPDF {
         ClassifiedPDF(
             classification: nil,
             decision: FilingDecision(place: .reserved(FilingRoute.reviewFolder), outcome: .needsReview, reason: reason),
-            ruleID: nil)
+            ruleID: nil,
+            filedBy: filedBy)
     }
 }
