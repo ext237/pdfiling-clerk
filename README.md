@@ -1,4 +1,9 @@
 # pdfiling-clerk
+
+<p align="center">
+  <img src="Resources/Branding/readme-hero.png" alt="PDFiling Clerk, a macOS app for PDF sorting with local or hosted AI" width="100%">
+</p>
+
 A macOS filing clerk for your paperless office. PDFiling Clerk reads, renames, and sorts PDFs into folders using a local or hosted language model, with a plain-text log of every filing decision.
 
 ## Overview
