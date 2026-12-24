@@ -84,7 +84,8 @@ extension ProcessingController {
         onEvent(.processing(fileName: pdf.lastPathComponent, profileName: profile.name))
         do {
             let result = try await pipelineFor(profile, log).process(pdf, profile: profile.pipeline)
-            try? history?.add(HistoryEntry.moved(from: pdf, result: result, profile: profile, now: Date()))
+            // The history is a convenience: a PDF that is filed stays filed when its history line cannot be saved.
+            _ = try? history?.add(HistoryEntry.moved(from: pdf, result: result, profile: profile, now: Date()))
             onEvent(.moved(result, profileName: profile.name))
             if let newName = result.newCategory {
                 onEvent(.newCategory(newName, profileName: profile.name))

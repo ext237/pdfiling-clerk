@@ -42,9 +42,9 @@ extension ArchiveIndex {
 
             if let date1, let date2 {
                 return date1 > date2
-            } else if let date1 {
+            } else if date1 != nil {
                 return true
-            } else if let date2 {
+            } else if date2 != nil {
                 return false
             } else {
                 return entry1.entry.archivePath < entry2.entry.archivePath
