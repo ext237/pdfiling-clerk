@@ -40,6 +40,9 @@ import Testing
         #expect(facts.pageCount == 3)
         #expect(facts.keywords == ["bank", "2021", "statement"])
         #expect(facts.appData == Self.appData)
+        // Each keyword is its own item, so Spotlight finds each one.
+        let written = PDFDocument(url: url)?.documentAttributes?[PDFDocumentAttribute.keywordsAttribute] as? [String]
+        #expect(written == ["bank", "2021", "statement"])
         let left = try FileManager.default.contentsOfDirectory(atPath: folder.url.path)
         #expect(left == [".clerk-staging-1.pdf"])
     }

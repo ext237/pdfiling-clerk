@@ -39,3 +39,6 @@
 - Archive search and text reading are fast in large archives: the page text of one PDF is found without reading every page of the archive. An older index is upgraded once when it opens.
 - The Filing Log history removes account numbers and amounts from reasons, as the move log does.
 - A sorting rule suspended by a folder removal is active again when the model files the same issuer and type into a folder.
+- A restore on the same Mac keeps the access to folders the app can already open, so restored folders are not shown as needing access.
+- The Search Archive window fills its window.
+- Keywords are written into each PDF as a list, so Spotlight and Get Info show each keyword on its own.

@@ -19,11 +19,13 @@ public struct SearchArchiveView: View {
 
     public var body: some View {
         HSplitView {
+            // A split view gives each pane only its ideal height unless the pane asks for all of it.
             results
-                .frame(minWidth: 320, idealWidth: 380)
+                .frame(minWidth: 320, idealWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
             preview
-                .frame(minWidth: 360)
+                .frame(minWidth: 360, maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .searchable(text: $model.text, placement: .toolbar, prompt: "Search names, filing data and page text")
         .toolbar { toolbarItems }
         .task(id: model.query) {

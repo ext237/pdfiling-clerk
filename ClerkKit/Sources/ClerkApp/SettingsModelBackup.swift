@@ -70,7 +70,7 @@ extension SettingsModel {
         }
         defer { lock.release() }
         let restored = await perform {
-            try await store.replaceAll(with: backup.restoredProfiles())
+            try await store.replaceAll(with: Self.keepingAccess(backup.restoredProfiles(), from: profiles))
         }
         if restored {
             do {
@@ -104,5 +104,28 @@ extension SettingsModel {
             return nil
         }
         return readBackup(at: url)
+    }
+
+    /// `restored` with the folder access that `current` already has for the same folder paths.
+    /// A backup holds no folder access, so on this Mac a restored folder that the app can open keeps that access;
+    /// a folder that is new, or on another Mac, still asks for access. CLERK-012-R03.
+    static func keepingAccess(_ restored: [Profile], from current: [Profile]) -> [Profile] {
+        var known: [String: Data] = [:]
+        for profile in current {
+            if profile.ingestAccess == .ready { known[profile.ingestFolderPath] = profile.ingestFolder }
+            if profile.archiveAccess == .ready { known[profile.archiveRootPath] = profile.archiveRoot }
+        }
+        return restored.map { profile in
+            var copy = profile
+            if let bookmark = known[profile.ingestFolderPath] {
+                copy.ingestFolder = bookmark
+                copy.ingestAccess = .ready
+            }
+            if let bookmark = known[profile.archiveRootPath] {
+                copy.archiveRoot = bookmark
+                copy.archiveAccess = .ready
+            }
+            return copy
+        }
     }
 }
