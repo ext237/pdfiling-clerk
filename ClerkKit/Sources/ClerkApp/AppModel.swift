@@ -67,14 +67,12 @@ public final class AppModel {
     /// Turns Start on or off. Returns at once; the run goes on in a task.
     public func setStart(_ on: Bool) {
         if on {
-            // When turning on
             if isOn { return } // Already running, do nothing
             isOn = true
             Task {
                 await self.runOnce()
             }
         } else {
-            // When turning off
             isRestarting = false
             if !isOn || isPausing { return } // Not running or already pausing, do nothing
             isPausing = true
