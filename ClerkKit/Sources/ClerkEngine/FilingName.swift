@@ -81,13 +81,11 @@ public enum FilingName {
         documentType: String,
         exists: (String) -> Bool
     ) -> String? {
-        // Try suffix 1 first (no suffix)
         if let name = make(date: date, entity: entity, documentType: documentType, suffix: 1),
            !exists(name) {
             return name
         }
 
-        // Try suffixes from 2 to maxSuffix
         for suffix in 2...maxSuffix {
             if let name = make(date: date, entity: entity, documentType: documentType, suffix: suffix),
                !exists(name) {
@@ -95,7 +93,6 @@ public enum FilingName {
             }
         }
 
-        // All suffixes are taken
         return nil
     }
 }

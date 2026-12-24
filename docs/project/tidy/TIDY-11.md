@@ -1,6 +1,6 @@
 # TIDY-11: comments and doc comments
 
-**Status:** Ready
+**Status:** Done
 **Feature:** milestone 3 review, tidy-up
 **Covers:** code tidiness
 **Files:** `ClerkKit/Sources/ClerkEngine/FileSteps.swift`, `ClerkKit/Sources/ClerkEngine/FilingName.swift`
