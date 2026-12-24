@@ -66,12 +66,10 @@ public enum ClerkCommandLine {
     /// True when the process was started for a command, not to open the windows.
     /// `arguments` excludes the program path.
     public static func isCommandLaunch(_ arguments: [String]) -> Bool {
-        // No arguments means it's not a command launch
         guard !arguments.isEmpty else {
             return false
         }
 
-        // macOS adds these arguments when opening windows, so it's not a command launch
         let firstArgument = arguments[0]
         if firstArgument.hasPrefix("-NS") ||
            firstArgument.hasPrefix("-Apple") ||
@@ -79,13 +77,11 @@ public enum ClerkCommandLine {
             return false
         }
 
-        // Otherwise it's a command launch
         return true
     }
 
     /// Reads `arguments`, which exclude the program path.
     public static func parse(_ arguments: [String]) -> ClerkCommandResult {
-        // No arguments: error with help text
         guard !arguments.isEmpty else {
             return ClerkCommandResult(
                 command: nil,
@@ -97,7 +93,6 @@ public enum ClerkCommandLine {
 
         let firstArgument = arguments[0]
 
-        // First argument --help or -h: show help and exit with code 0
         if firstArgument == "--help" || firstArgument == "-h" {
             return ClerkCommandResult(
                 command: nil,
@@ -138,7 +133,6 @@ public enum ClerkCommandLine {
     }
 
     private static func parseRunCommand(_ arguments: [String]) -> ClerkCommandResult {
-        // Only "run": .run(profile: nil)
         if arguments.count == 1 {
             return ClerkCommandResult(
                 command: .run(profile: nil),
@@ -148,7 +142,6 @@ public enum ClerkCommandLine {
             )
         }
 
-        // Second argument --profile
         if arguments.count >= 2 && arguments[1] == "--profile" {
             // No third argument or empty third argument: error
             if arguments.count < 3 || arguments[2].isEmpty {
