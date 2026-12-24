@@ -42,10 +42,11 @@ public enum ClassificationRequest {
         - filing_reason: one sentence that says what the document is about. Do not name a category.
         - subject: a short, generic folder name for the area that the subject belongs to, chosen as if no \
         categories were listed, with no numbers, amounts, or personal names.
-        - listed_category: the listed category whose name is the same area as subject, or a broader name for that \
-        area. null when no listed category is. A category that names a different area is never the answer, also \
-        when it is the only one listed. A broad word in a name, such as Other or Misc, does not make it the same \
-        area. Never a name from Unavailable categories.
+        - listed_category: the listed category for what the document is and what it is for, as subject says. \
+        A category whose name only shares a word or a topic with the document, but is meant for another kind of \
+        document, is not the answer. null when no listed category fits. A category that names a different area is \
+        never the answer, also when it is the only one listed. A broad word in a name, such as Other or Misc, \
+        does not make it fit. Never a name from Unavailable categories.
         - tags: up to 10 short tags.
         Answer the fields in the order of the schema.
         """
