@@ -60,7 +60,8 @@ public enum PDFTagWriter {
         // Merge keywords
         let oldKeywords = PDFFacts.splitKeywords(attributes[PDFDocumentAttribute.keywordsAttribute])
         let mergedKeywords = merge(existing: oldKeywords, tags: tags)
-        attributes[PDFDocumentAttribute.keywordsAttribute] = mergedKeywords.joined(separator: "; ")
+        // A list, not one joined string, so Spotlight and Get Info show each keyword on its own.
+        attributes[PDFDocumentAttribute.keywordsAttribute] = mergedKeywords
 
         do {
             let encoder = JSONEncoder()

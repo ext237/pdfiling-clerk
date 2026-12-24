@@ -17,7 +17,8 @@ import Testing
         return url
     }
 
-    @Test func anExportRestoresTheSameProfilesWithFoldersToChooseAgain() async throws {
+    /// On the same Mac, a restored folder that the app can open keeps its access.
+    @Test func anExportRestoresTheSameProfilesAndKeepsFolderAccessOnThisMac() async throws {
         let container = try Self.folder()
         defer { try? FileManager.default.removeItem(at: container) }
         let id = UUID()
@@ -38,8 +39,8 @@ import Testing
 
         #expect(await model.restore(backup))
         #expect(model.profiles.map(\.profileID) == [id])
-        #expect(model.profiles.first?.ingestAccess == .needsFolderAccess)
-        #expect(try SettingsReader(containerURL: container).profiles().first?.archiveRoot.isEmpty == true)
+        #expect(model.profiles.first?.ingestAccess == .ready)
+        #expect(try SettingsReader(containerURL: container).profiles().first?.archiveRoot == Data([2]))
     }
 
     @Test func aRestoreWaitsForARunAndABadFileSaysWhy() async throws {
