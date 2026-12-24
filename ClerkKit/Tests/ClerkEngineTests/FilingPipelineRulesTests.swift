@@ -72,6 +72,23 @@ import Testing
         #expect(saved.first?.matchTerms == ["Citizens Bank", "Statement"])
     }
 
+    @Test func filedByNamesTheModelOrTheRule() async throws {
+        let setup = try Setup()
+        defer { setup.remove() }
+        let byModel = try await setup.pipeline(modelAnswers: true).process(
+            try setup.scan("a.pdf"), profile: setup.profile(.offline))
+        let byRule = try await setup.pipeline(modelAnswers: false).process(
+            try setup.scan("b.pdf"), profile: setup.profile(.localRules))
+        let noRule = try await setup.pipeline(modelAnswers: false).process(
+            try setup.scan("c.pdf"), profile: PipelineProfile(
+                ingestFolder: setup.ingest, archiveRoot: setup.archive, categories: [setup.banks],
+                otherProfileFolders: [], ocrPageLimit: 25, firstPages: 3, mode: .localRules, ruleOwnerID: UUID()))
+
+        #expect(byModel.filedBy == "mock/model")
+        #expect(byRule.filedBy == "Rule: Citizens Bank Statement")
+        #expect(noRule.filedBy == "Learned rules")
+    }
+
     @Test func localRulesFileWithTheRuleAndNoModel() async throws {
         let setup = try Setup()
         defer { setup.remove() }

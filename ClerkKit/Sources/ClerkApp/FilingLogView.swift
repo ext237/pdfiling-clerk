@@ -43,6 +43,11 @@ public struct FilingLogView: View {
                 Text(Self.outcomeText(entry.outcome))
             }
             .width(min: 80, ideal: 110)
+            TableColumn("Filed by") { entry in
+                Text(entry.filedBy.isEmpty ? "—" : entry.filedBy)
+                    .help(entry.filedBy.isEmpty ? "Nothing sorted this PDF, such as a PDF with no text." : entry.filedBy)
+            }
+            .width(min: 90, ideal: 140)
         }
         .contextMenu(forSelectionType: Int64.self) { ids in
             Button("Show in Finder") { showInFinder(ids) }

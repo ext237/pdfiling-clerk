@@ -13,7 +13,8 @@ extension HistoryEntry {
             newLocation: location(of: result.destination, profile: profile.pipeline),
             path: result.destination.path,
             outcome: result.decision.outcome,
-            reason: result.decision.reason)
+            reason: result.decision.reason,
+            filedBy: result.filedBy)
     }
 
     /// The path of `file` under the archive root, else under the ingest folder, else its name.

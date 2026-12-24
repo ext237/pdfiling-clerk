@@ -35,3 +35,4 @@
 - The model names the subject of a PDF before it looks for a listed folder, and the folder list comes after the document text. With only one folder in the archive, every PDF went into it.
 - The starter folders are now 20, with Checks, Loans, Education, Donations and Travel added. An archive root with no folder gets them again, also after every folder was deleted.
 - New folder names from the model are in Title Case.
+- The Filing Log has a Filed by column: the model name, or "Rule:" and the sorting rule that filed the PDF.
