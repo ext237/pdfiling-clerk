@@ -17,6 +17,7 @@
 - `FilingCategory`: `id: UUID`, `name`, `removed: Bool`.
 - `SortingRule` (in `ClerkModel`) has an init `SortingRule(profileID:issuer:documentType:matchTerms:categoryID:dateMethod:updatedAt:)`; `state` is `.active` and `filedCount` 0 by default. `DateMethod(label: String?, precision: DatePrecision)`.
 - `TextDates` (in `ClerkText`): `find(in:) -> [FoundDate]` (each with `range: Range<String.Index>`, `value`, `precision`) and `date(using: DateMethod, in: String) -> String?`. Both work and are tested.
+- Never write `!` after a value. Use `guard let x = ... else { ... }` or `if let`. `Int(text)` and `firstIndex(of:)` give optionals.
 
 ## Changes
 

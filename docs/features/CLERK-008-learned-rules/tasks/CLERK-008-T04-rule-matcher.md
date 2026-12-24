@@ -17,6 +17,7 @@
 - `FilingCategory`: `id: UUID`, `name`, `removed: Bool`.
 - `TextDates.date(using: DateMethod, in: String) -> String?` (in `ClerkText`) works and is tested.
 - `ClassificationResult` has the init shown in the stub.
+- Never write `!` after a value. Use `guard let x = ... else { ... }` or `if let`. `Int(text)` and `firstIndex(of:)` give optionals.
 
 ## Changes
 

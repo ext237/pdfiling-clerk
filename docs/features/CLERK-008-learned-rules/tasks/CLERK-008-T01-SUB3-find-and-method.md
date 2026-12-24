@@ -13,6 +13,7 @@
 
 - `TextDates.swift`: `numberDates(in:)` and `namedDates(in:)` work and are tested; each gives its dates in no set order, with overlaps. `find` and `date(using:in:)` return empty values. Replace only these two. Add `private static` helpers if needed, each at most 40 lines.
 - `DateMethod` (in `ClerkModel`) has `label: String?` and `precision: DatePrecision`.
+- Never write `!` after a value. Use `guard let x = ... else { ... }` or `if let`. `Int(text)` and `firstIndex(of:)` give optionals.
 
 ## Changes
 

@@ -17,6 +17,7 @@
 - Write each pattern as a Swift raw string, `#"..."#`, exactly as shown. In a raw string, `\#(monthNames)` puts the month names in the pattern.
 - Convert a group with `Int(group)`; skip the match when it gives nil.
 - `value(year:month:day:)` and `monthNumber(_:)` work and are tested: use them.
+- Never write `!` after a value. Use `guard let x = ... else { ... }` or `if let`. `Int(text)` and `firstIndex(of:)` give optionals.
 
 ## Changes
 
