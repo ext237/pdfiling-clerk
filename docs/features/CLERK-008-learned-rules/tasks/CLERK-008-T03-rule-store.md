@@ -1,6 +1,6 @@
 # CLERK-008-T03: Rule store
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-008](../CLERK-008-FEATURE.md)
 **Covers:** CLERK-008-R06, CLERK-008-R07, CLERK-008-R08, CLERK-008-R11, CLERK-008-R14, CLERK-008-R16, CLERK-008-R19, CLERK-008-R22
 **Files:** `ClerkKit/Sources/ClerkIndex/RuleStore.swift`
