@@ -27,6 +27,8 @@ opt_in_rules:
     - first_where
     - contains_over_first_not_nil
     - unowned_variable_capture
+    # Each public item has a /// doc comment.
+    - missing_docs
 
 # Structure limits: 60 lines and 15 branches.
 # The nesting rule counts nested types and functions, not nested if and loop blocks.

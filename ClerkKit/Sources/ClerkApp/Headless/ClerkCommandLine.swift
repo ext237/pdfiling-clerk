@@ -18,10 +18,15 @@ public enum ClerkOutputStream: Sendable {
 
 /// The exit codes of the command-line mode. CLERK-011-R24.
 public enum ClerkExitCode {
+    /// The command did its work.
     public static let success: Int32 = 0
+    /// The command or its arguments are wrong.
     public static let wrongUsage: Int32 = 1
+    /// Another run holds the run lock.
     public static let runLockHeld: Int32 = 2
+    /// The model cannot be reached or is not installed.
     public static let modelNotAvailable: Int32 = 3
+    /// A folder cannot be opened or a log cannot be written.
     public static let folderOrLogFailed: Int32 = 4
 }
 
@@ -42,6 +47,7 @@ public struct ClerkCommandResult: Equatable, Sendable {
 
 /// Reads the arguments of the command-line mode. It prints nothing and never stops the process.
 public enum ClerkCommandLine {
+    /// The text of `clerk --help`.
     public static let helpText = """
         Usage: clerk <command>
 

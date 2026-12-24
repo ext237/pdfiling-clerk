@@ -59,7 +59,7 @@ extension SettingsStore {
         return result.turnedOff
     }
 
-    // Find the position of a profile, or throw when no profile has the ID.
+    /// Find the position of a profile, or throw when no profile has the ID.
     private func indexOfProfile(_ profileID: UUID) throws(SettingsStoreError) -> Int {
         guard let index = profiles.firstIndex(where: { $0.profileID == profileID }) else {
             throw .profileNotFound(profileID)

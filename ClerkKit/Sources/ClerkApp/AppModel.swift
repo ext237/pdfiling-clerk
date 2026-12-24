@@ -37,8 +37,10 @@ extension RunEngine {
         nil
     }
 
+    /// Loads nothing: an engine with no model.
     public func loadModels() async {}
 
+    /// Releases nothing: an engine with no model.
     public func releaseModels() async {}
 }
 
