@@ -1,6 +1,6 @@
 # TIDY-25: comments and doc comments
 
-**Status:** Ready
+**Status:** Done
 **Feature:** milestone 3 review, tidy-up
 **Covers:** code tidiness
 **Files:** `ClerkKit/Sources/ClerkStorage/SettingsBackup.swift`
