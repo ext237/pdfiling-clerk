@@ -12,7 +12,7 @@ public enum ClassificationMode: String, Codable, Equatable, Sendable {
 
 /// Where a filing category came from.
 public enum CategorySource: String, Codable, Equatable, Sendable {
-    /// One of the 15 starter categories.
+    /// One of the starter categories.
     case starter
     /// The user added it.
     case user
@@ -64,21 +64,26 @@ public struct FilingCategory: Codable, Equatable, Sendable {
     /// Where the category came from.
     public var source: CategorySource
 
-    /// The 15 starter categories, in order.
+    /// The 20 starter categories, in order.
     public static let starterCategoryNames: [String] = [
         "Banks",
+        "Checks",
         "Credit Cards",
+        "Loans",
         "Taxes",
         "Investments and Retirement",
-        "Water",
+        "Insurance",
+        "Housing",
         "Electricity",
         "Gas",
+        "Water",
         "Internet and Phone",
-        "Housing",
-        "Insurance",
         "Medical and Dental",
         "Vehicles",
         "Employment and Benefits",
+        "Education",
+        "Donations",
+        "Travel",
         "Receipts and Warranties",
         "Legal and Personal Records",
     ]
@@ -151,7 +156,7 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
         self.categories = categories
     }
 
-    /// The defaults of a new profile, with the 15 starter categories.
+    /// The defaults of a new profile, with the starter categories.
     public static func defaults(profileID: UUID) -> ProfileSettings {
         let categories = FilingCategory.starterCategoryNames.map { name in
             FilingCategory(

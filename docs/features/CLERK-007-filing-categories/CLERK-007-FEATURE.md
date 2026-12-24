@@ -80,7 +80,7 @@ None.
 
 **CLERK-007-R01** The **Settings > Folders** page must show the categories of the profile in one list with no headings, each with a checkmark.
 
-**CLERK-007-R02** When the user creates a profile, the app must add the 15 starter categories, all checked.
+**CLERK-007-R02** When the user creates a profile, the app must add the 20 starter categories, all checked.
 **Why:** Spec section 10, item 2. The owner accepted the list.
 
 - Banks, Credit Cards, Taxes, Investments and Retirement, Water, Electricity, Gas, and Internet and Phone.

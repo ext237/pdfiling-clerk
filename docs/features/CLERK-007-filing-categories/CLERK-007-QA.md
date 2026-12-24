@@ -22,7 +22,7 @@ The acceptance tests for the category list, for the QA agent and the owner.
 1. Create a profile.
 2. Open **Settings > Filing Categories**.
 
-**Expected:** One list with no headings shows the 15 starter categories. Each is checked.
+**Expected:** One list with no headings shows the 20 starter categories. Each is checked.
 
 **CLERK-007-Q02** Folders on first use
 

@@ -13,10 +13,10 @@ import Testing
 @Suite struct SettingsStoreTests {
 
     static let starterNames = [
-        "Banks", "Credit Cards", "Taxes", "Investments and Retirement", "Water",
-        "Electricity", "Gas", "Internet and Phone", "Housing", "Insurance",
-        "Medical and Dental", "Vehicles", "Employment and Benefits",
-        "Receipts and Warranties", "Legal and Personal Records",
+        "Banks", "Checks", "Credit Cards", "Loans", "Taxes", "Investments and Retirement", "Insurance", "Housing",
+        "Electricity", "Gas", "Water", "Internet and Phone", "Medical and Dental", "Vehicles",
+        "Employment and Benefits", "Education", "Donations", "Travel", "Receipts and Warranties",
+        "Legal and Personal Records",
     ]
 
     static func personalDraft() -> ProfileDraft {
