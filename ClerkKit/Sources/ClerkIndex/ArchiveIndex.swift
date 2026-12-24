@@ -10,6 +10,7 @@ public final class ArchiveIndex: @unchecked Sendable {
     /// True when the database was missing or damaged, and is new and empty. Then the index needs a rebuild. CLERK-005-R07.
     public let wasCreated: Bool
 
+    /// The schema and indexes used by the archive database.
     private static let schema = """
         CREATE TABLE IF NOT EXISTS entry (
             id INTEGER PRIMARY KEY,
@@ -32,6 +33,7 @@ public final class ArchiveIndex: @unchecked Sendable {
         CREATE VIRTUAL TABLE IF NOT EXISTS page_text USING fts5 (text, entry_id UNINDEXED, page UNINDEXED);
         """
 
+    /// The columns persisted for each archive entry.
     static let columnList = "profile_id, archive_path, byte_size, modified_at, current_fingerprint, original_fingerprint, original_byte_size, page_count, keywords, tags_written, filing_data, text_read"
 
     /// Opens the index at `url`. A missing file, or a file that fails the check, is made new.
@@ -151,142 +153,16 @@ public final class ArchiveIndex: @unchecked Sendable {
         }
     }
 
-    /// Replaces the page text of the entry at `path`: one string for each page, in page order.
-    /// `nil` removes the text and sets `textRead` to false; a list sets it to true.
-    public func setPageTexts(_ texts: [String]?, profileID: UUID, path: String) throws {
-        guard let id = try entryID(profileID: profileID, path: path) else {
-            return
-        }
-
-        try database.transaction {
-            try database.run("DELETE FROM page_text WHERE rowid BETWEEN ? AND ?", Self.pageRows(of: id))
-
-            if let texts {
-                for (page, text) in texts.prefix(Int(Self.maxPages)).enumerated() {
-                    let number = Int64(page + 1)
-                    try database.run(
-                        "INSERT INTO page_text (rowid, text, entry_id, page) VALUES (?, ?, ?, ?)",
-                        [.integer(Self.pageRow(of: id, page: number)), .text(text), .integer(id), .integer(number)]
-                    )
-                }
-                try database.run("UPDATE entry SET text_read = 1 WHERE id = ?", [.integer(id)])
-            } else {
-                try database.run("UPDATE entry SET text_read = 0 WHERE id = ?", [.integer(id)])
-            }
-        }
-    }
-
-    /// The page text of the entry at `path`, in page order.
-    public func pageTexts(profileID: UUID, path: String) throws -> [String] {
-        guard let id = try entryID(profileID: profileID, path: path) else {
-            return []
-        }
-
-        let rows = try database.query(
-            "SELECT text FROM page_text WHERE rowid BETWEEN ? AND ? ORDER BY rowid",
-            Self.pageRows(of: id)
-        )
-
-        return rows.map { row in
-            if case let .text(text) = row[0] {
-                return text
-            }
-            return ""
-        }
-    }
-
-    static func entry(from row: [SQLiteValue]) -> IndexEntry? {
-        guard row.count >= 12 else {
-            return nil
-        }
-
-        // Extract values from the row
-        let profileID = UUID(uuidString: row[0].asText() ?? "")
-        let archivePath = row[1].asText() ?? ""
-        let byteSize = row[2].asInteger() ?? 0
-        let modifiedAt = row[3].asReal() ?? 0.0
-        let currentFingerprint = row[4].asText() ?? ""
-        let originalFingerprint = row[5].asText()
-        let originalByteSize = row[6].asInteger()
-        let pageCount = Int(row[7].asInteger() ?? 0)
-        let keywordsString = row[8].asText() ?? "[]"
-        let tagsWritten = (row[9].asInteger() ?? 0) != 0
-        let filingDataString = row[10].asText()
-        let textRead = (row[11].asInteger() ?? 0) != 0
-
-        // Decode keywords
-        let keywords: [String]
-        if let data = keywordsString.data(using: .utf8) {
-            do {
-                keywords = try JSONDecoder().decode([String].self, from: data)
-            } catch {
-                keywords = []
-            }
-        } else {
-            keywords = []
-        }
-
-        // Decode filing data
-        let filingData: FilingData?
-        if let data = filingDataString?.data(using: .utf8) {
-            do {
-                filingData = try JSONDecoder().decode(FilingData.self, from: data)
-            } catch {
-                filingData = nil
-            }
-        } else {
-            filingData = nil
-        }
-
-        // A row whose profile ID cannot be read belongs to no profile, so it is skipped.
-        guard let profileID else {
-            return nil
-        }
-        return IndexEntry(
-            profileID: profileID,
-            archivePath: archivePath,
-            byteSize: byteSize,
-            modifiedAt: modifiedAt,
-            currentFingerprint: currentFingerprint,
-            originalFingerprint: originalFingerprint,
-            originalByteSize: originalByteSize,
-            pageCount: pageCount,
-            keywords: keywords,
-            tagsWritten: tagsWritten,
-            filingData: filingData,
-            textRead: textRead
-        )
-    }
-
-    private func entryID(profileID: UUID, path: String) throws -> Int64? {
+    /// Finds the database identifier for an entry.
+    func entryID(profileID: UUID, path: String) throws -> Int64? {
         let rows = try database.query(
             "SELECT id FROM entry WHERE profile_id = ? AND archive_path = ?",
             [.text(profileID.uuidString), .text(path)]
         )
 
-        return rows.first?.first?.asInteger()
-    }
-}
-
-private extension SQLiteValue {
-    func asText() -> String? {
-        if case let .text(text) = self {
-            return text
+        guard let value = rows.first?.first, case let .integer(id) = value else {
+            return nil
         }
-        return nil
-    }
-
-    func asInteger() -> Int64? {
-        if case let .integer(int) = self {
-            return int
-        }
-        return nil
-    }
-
-    func asReal() -> Double? {
-        if case let .real(double) = self {
-            return double
-        }
-        return nil
+        return id
     }
 }

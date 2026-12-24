@@ -16,13 +16,20 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
     public let holder: String
     /// True when the run reads the text of archived PDFs while no PDF waits.
     public let readsIdleText: Bool
+    /// Selects the saved profiles included in a run.
     private let includes: @Sendable (Profile) -> Bool
+    /// Decides whether the run should continue before each PDF.
     private let keepGoing: (@Sendable () async -> Bool)?
-    private let lock = NSLock()
+    /// Protects mutable run state.
+    let lock = NSLock()
+    /// Provides access to the folders used by this run.
     private var session = FolderAccessSession()
+    /// The prepared profiles and folder settings.
     private var setup = RunSetup(profiles: [], ollamaAddresses: [:], needFolderAccess: [])
+    /// The controller for the active run.
     private var controller: ProcessingController?
-    private var keptInPlace = 0
+    /// The number of PDFs kept in place during the active run.
+    var keptInPlace = 0
     /// True when a pause was asked before or during the current run.
     private var pauseAsked = false
     /// The Ollama address and model of each model that `loadModels` loaded.
@@ -86,21 +93,7 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
         let history = try? FilingHistory(url: containerURL.appendingPathComponent(FilingHistory.fileName))
         // CLERK-008-R08: the learned rules in the container. Without them, PDFs are filed and no rule is learned.
         let rules = try? RuleStore(url: containerURL.appendingPathComponent(RuleStore.fileName))
-        let made = ProcessingController(
-            containerURL: containerURL, holder: holder, history: history, pipelineFor: { profile, log in
-            let client = OllamaClient(address: addresses[profile.scan.profileID] ?? fallback)
-            let modelClient = OllamaModelClient(client: client, model: profile.modelName)
-            let classifier = Classifier(client: modelClient)
-
-            return FilingPipeline(
-                preparation: TextPreparation(),
-                classifier: classifier,
-                log: log,
-                index: index,
-                profileID: profile.scan.profileID,
-                rules: rules
-            )
-        })
+        let made = makeController(addresses: addresses, fallback: fallback, index: index, history: history, rules: rules)
 
         let askedEarly = lock.withLock {
             controller = made
@@ -110,20 +103,8 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
             await made.requestPause()
         }
 
-        let container = containerURL
         lock.withLock { keptInPlace = 0 }
-        // CLERK-007-R34: folders made, renamed or deleted in Finder during a run reach the next PDF.
-        let refresh: @Sendable (RunProfile) async -> [FilingCategory]? = { profile in
-            await CategorySync.saveFoundFolders(containerURL: container)
-            guard let saved = try? SettingsReader(containerURL: container).profiles(),
-                  let own = saved.first(where: { $0.profileID == profile.scan.profileID }) else {
-                return nil
-            }
-            let owner = saved.first(where: { $0.profileID == own.linkedProfileID }) ?? own
-            return CategoryScan.scan(
-                archiveRoot: profile.scan.archiveRoot, categories: owner.ownSettings.categories,
-                profileID: profile.scan.profileID).categories
-        }
+        let refresh = refreshCategories()
         // CLERK-005-R02, R25: when no PDF waits, refresh the index once, then read the text of archived PDFs.
         let readsText = readsIdleText
         let idleWork: @Sendable ([RunProfile]) async -> Bool = { profiles in
@@ -133,20 +114,7 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
         let cause = await made.run(
             profiles: current.profiles, watch: watch, refreshCategories: refresh, idleWork: idleWork,
             keepGoing: keepGoing,
-            onEvent: { [weak self] event in
-            switch event {
-            case .newCategory(let name, let profileName):
-                // CLERK-007-R11: the new category is saved at once, so Settings and the next run see it.
-                Task { await CategorySync.saveNewCategory(name, profileName: profileName, containerURL: container) }
-            case .keptInPlace:
-                self?.lock.withLock { self?.keptInPlace += 1 }
-            case .moved:
-                idleIndexWork?.markChanged()
-            default:
-                break
-            }
-            onEvent(event)
-        })
+            onEvent: eventHandler(onEvent: onEvent, idleIndexWork: idleIndexWork))
 
         lock.withLock {
             controller = nil
@@ -209,10 +177,12 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
         return "PDFiling Clerk cannot open the folders of \(names.joined(separator: ", ")). Choose the folders again in Settings."
     }
 
+    /// Adds categories discovered in the archive root to a prepared profile.
     private static func withFoundFolders(_ profile: RunProfile) -> RunProfile {
         let found = CategoryScan.scan(archiveRoot: profile.scan.archiveRoot, categories: profile.pipeline.categories, profileID: profile.scan.profileID)
         var pipeline = profile.pipeline
         pipeline.categories = found.categories
         return RunProfile(name: profile.name, modelName: profile.modelName, scan: profile.scan, pipeline: pipeline)
     }
+
 }
