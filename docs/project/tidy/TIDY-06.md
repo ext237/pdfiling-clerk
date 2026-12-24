@@ -1,6 +1,6 @@
 # TIDY-06: comments and doc comments
 
-**Status:** Ready
+**Status:** Done
 **Feature:** milestone 3 review, tidy-up
 **Covers:** code tidiness
 **Files:** `ClerkKit/Sources/ClerkApp/NewProfileSheet.swift`, `ClerkKit/Sources/ClerkApp/RunStatus.swift`

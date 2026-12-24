@@ -59,7 +59,6 @@ public struct NewProfileSheet: View {
         }
         .onDisappear { model.showsErrorsInline = false }
         .fileImporter(
-            // The picker closes before it calls the completion, so `picking` is cleared one turn later.
             isPresented: Binding(get: { picking != nil }, set: { if !$0 { DispatchQueue.main.async { picking = nil } } }),
             allowedContentTypes: [.folder]
         ) { result in
