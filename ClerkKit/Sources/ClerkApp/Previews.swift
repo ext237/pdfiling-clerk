@@ -17,7 +17,7 @@ struct PreviewRunEngine: RunEngine {
         onEvent(Self.moved("/Archive/Banks/2026-12-20 Chase Statement.pdf", .filed, place: .category("Banks")))
         onEvent(.newCategory("Pets", profileName: "Home"))
         onEvent(.processing(fileName: "scan-0042.pdf", profileName: "Home"))
-        onEvent(Self.moved("/In/needs-review/scan-0042.pdf", .needsReview, place: .reserved("needs-review")))
+        onEvent(Self.moved("/In/Needs Review/scan-0042.pdf", .needsReview, place: .reserved("Needs Review")))
         onEvent(.keptInPlace(fileName: "receipt.pdf", reason: "The PDF changed during the move."))
         onEvent(.processing(fileName: "vet-invoice.pdf", profileName: "Home"))
         try? await Task.sleep(for: .seconds(3600))

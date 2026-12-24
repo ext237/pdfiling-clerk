@@ -98,20 +98,37 @@ import Testing
         let setup = try Setup()
         defer { setup.remove() }
         let source = try setup.scan("Scan 0042.pdf")
-        let taken = setup.ingest.appendingPathComponent("needs-review/Scan 0042.pdf")
+        let taken = setup.ingest.appendingPathComponent("Needs Review/Scan 0042.pdf")
         try FileManager.default.createDirectory(at: taken.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("old".utf8).write(to: taken)
 
         let result = try await setup.pipeline("not json").process(source, profile: setup.profile)
 
-        #expect(result.destination.path == setup.ingest.appendingPathComponent("needs-review/Scan 0042 (2).pdf").path)
+        #expect(result.destination.path == setup.ingest.appendingPathComponent("Needs Review/Scan 0042 (2).pdf").path)
         #expect(result.decision.outcome == .needsReview)
         #expect(try Data(contentsOf: taken) == Data("old".utf8))
 
         let bad = setup.ingest.appendingPathComponent("bad.pdf")
         try Data("%PDF-1.7 broken".utf8).write(to: bad)
         let unreadable = try await setup.pipeline(Self.answer).process(bad, profile: setup.profile)
-        #expect(unreadable.destination.path == setup.ingest.appendingPathComponent("needs-review/bad.pdf").path)
+        #expect(unreadable.destination.path == setup.ingest.appendingPathComponent("Needs Review/bad.pdf").path)
+    }
+
+    // Owner, 2026-12-24: the reserved folders were renamed. An old folder gets the new name and keeps its PDFs.
+    @Test func anOldReservedFolderGetsTheNewName() async throws {
+        let setup = try Setup()
+        defer { setup.remove() }
+        let old = setup.ingest.appendingPathComponent("needs-review/old.pdf")
+        try FileManager.default.createDirectory(at: old.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("old".utf8).write(to: old)
+        let source = try setup.scan("Scan 0042.pdf")
+
+        let result = try await setup.pipeline("not json").process(source, profile: setup.profile)
+
+        let folder = setup.ingest.appendingPathComponent("Needs Review")
+        #expect(result.destination.deletingLastPathComponent().lastPathComponent == "Needs Review")
+        #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("old.pdf").path))
+        #expect(!FileManager.default.fileExists(atPath: old.deletingLastPathComponent().path))
     }
 
     @Test func modelFailureLeavesThePdfInPlace() async throws {

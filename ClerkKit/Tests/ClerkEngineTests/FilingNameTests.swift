@@ -31,9 +31,29 @@ import Testing
         #expect(FilingName.sanitize("Refund $1,204.55") == "Refund [removed]")
         #expect(FilingName.sanitize("   ") == nil)
         #expect(FilingName.sanitize("...") == nil)
-        #expect(FilingName.make(date: "2021", entity: "...", documentType: "Bill") == nil)
-        #expect(FilingName.make(date: "2021", entity: "Acme", documentType: " ") == nil)
+        #expect(FilingName.make(date: "2021", entity: "...", documentType: "Bill") == "2021 - Bill.pdf")
+        #expect(FilingName.make(date: "2021", entity: "Acme", documentType: " ") == "2021 - Acme.pdf")
+        #expect(FilingName.make(date: "2021", entity: "...", documentType: nil) == nil)
         #expect(FilingName.make(date: "2021", entity: "a/b", documentType: "c:d") == "2021 - a-b - c-d.pdf")
+    }
+
+    // Owner, 2026-12-24: a missing part is left out, a missing date is Date Unknown,
+    // and the original name takes the place of a missing issuer and type.
+    @Test func missingPartsAreLeftOut() {
+        #expect(FilingName.make(date: nil, entity: "Citizens Bank", documentType: "Statement")
+            == "Date Unknown - Citizens Bank - Statement.pdf")
+        #expect(FilingName.make(date: "", entity: nil, documentType: "Menu", fallback: "scan 7")
+            == "Date Unknown - Menu.pdf")
+        #expect(FilingName.make(date: "2021-03", entity: "Citizens Bank", documentType: nil)
+            == "2021-03 - Citizens Bank.pdf")
+        #expect(FilingName.make(date: "2021-03-31", entity: nil, documentType: nil, fallback: "Scan 0042")
+            == "2021-03-31 - Scan 0042.pdf")
+        #expect(FilingName.make(date: "2021", entity: nil, documentType: nil, fallback: "Scan", suffix: 3)
+            == "2021 - Scan (3).pdf")
+        #expect(FilingName.make(date: "2021", entity: nil, documentType: nil, fallback: "...") == nil)
+        let long = String(repeating: "x", count: 400)
+        let name = FilingName.make(date: nil, entity: long, documentType: nil)
+        #expect(name.map { $0.utf8.count <= FilingName.maxBytes } == true)
     }
 
     @Test func longNamesStayWithin255Bytes() throws {
@@ -62,6 +82,6 @@ import Testing
             date: "2021-03-31", entity: "Other Bank", documentType: "Statement", exists: { taken.contains($0) })
             == "2021-03-31 - Other Bank - Statement.pdf")
         #expect(FilingName.available(date: "2021", entity: "A", documentType: "B", exists: { _ in true }) == nil)
-        #expect(FilingName.available(date: "2021", entity: "...", documentType: "B", exists: { _ in false }) == nil)
+        #expect(FilingName.available(date: "2021", entity: "...", documentType: nil, exists: { _ in false }) == nil)
     }
 }

@@ -38,6 +38,8 @@ import Testing
         try Self.pdf(".clerk-staging-1.pdf", in: ingest)
         try Self.pdf("needs-review/d.pdf", in: ingest)
         try Self.pdf("Sub/password-protected/e.pdf", in: ingest)
+        try Self.pdf("Needs Review/g.pdf", in: ingest)
+        try Self.pdf("Password Protected/h.pdf", in: ingest)
         try Self.pdf("Skipped/f.pdf", in: ingest)
         let profile = ScanProfile(profileID: UUID(), ingestFolder: ingest, archiveRoot: folder.url.appendingPathComponent("Archive"))
 

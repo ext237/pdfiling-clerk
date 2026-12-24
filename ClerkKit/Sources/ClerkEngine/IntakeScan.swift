@@ -1,4 +1,5 @@
 import Foundation
+import ClerkModel
 
 /// The folders of one enabled profile, for a scan.
 public struct ScanProfile: Equatable, Sendable {
@@ -38,7 +39,7 @@ public struct QueuedPDF: Equatable, Sendable {
 public enum IntakeScan {
 
     /// The reserved folders of an ingest folder. A scan never enters them.
-    public static let reservedFolderNames = ["Possible Duplicates", "password-protected", "needs-review"]
+    public static let reservedFolderNames = CategoryName.reservedNames
 
     /// A PDF whose modification time is newer than this many seconds is still being copied.
     public static let settleSeconds: TimeInterval = 3

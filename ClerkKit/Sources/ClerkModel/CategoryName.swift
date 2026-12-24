@@ -33,7 +33,10 @@ public enum CategoryName {
     public static let maxLength = 60
 
     /// The reserved folder names. No category has one of these names.
-    public static let reservedNames = ["Possible Duplicates", "password-protected", "needs-review"]
+    /// The lowercase names are the old names of the same folders, so an old folder is still skipped.
+    public static let reservedNames = [
+        "Possible Duplicates", "Password Protected", "Needs Review", "password-protected", "needs-review",
+    ]
 
     /// The words that the comparison ignores.
     public static let fillerWords: Set<String> = ["document", "documents", "docs", "files", "papers", "records"]

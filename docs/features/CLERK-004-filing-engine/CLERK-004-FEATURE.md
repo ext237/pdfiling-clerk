@@ -18,7 +18,7 @@ Each PDF moves from an ingest folder to the correct category with a consistent n
 - The engine scans each enabled ingest folder, and skips archive folders, reserved folders, and the folders of other profiles.
 - The engine processes one PDF at a time, oldest first, after the copy into the folder is complete.
 - Order of steps: duplicate check, password check, text, classification, filing.
-- PDFs that need a person go to `Possible Duplicates`, `password-protected`, or `needs-review`.
+- PDFs that need a person go to `Possible Duplicates`, `Password Protected`, or `Needs Review`.
 - Each filed PDF gets the name `YYYY-MM-DD - Entity - Document Type.pdf`, or a shorter date.
 - Each move has an intent record, a staged copy, and a verified publish before the source is removed.
 - After a restart, the engine reconciles each interrupted move.
@@ -123,16 +123,17 @@ None.
 
 | Result | Place |
 | --- | --- |
-| `password_protected` | `password-protected` |
-| `too_many_ocr_pages`, `insufficient_text`, `unreadable`, or `invalid_result` | `needs-review` |
-| `date_precision` is `none`, no `entity`, or no `document_type` | `needs-review` |
-| `no_rule_match` or `rule_conflict` | `needs-review` |
+| `password_protected` | `Password Protected` |
+| `too_many_ocr_pages`, `insufficient_text`, `unreadable`, or `invalid_result` | `Needs Review` |
+| No date, no `entity`, and no `document_type` | `Needs Review` |
+| `no_rule_match` or `rule_conflict` | `Needs Review` |
 | File error | Stays in place (CLERK-004-R34) |
-| Valid result | The category folder |
+| Valid result, also with only one or two of the date, `entity` and `document_type` | The category folder |
 
 **CLERK-004-R14** When a PDF goes to a reserved folder, the engine must use the folder in the top ingest folder, and keep the filename, except as CLERK-004-R39 says.
 
 - The engine creates the folder when it is missing. A PDF from a subfolder also goes there.
+- A folder with the old name, `needs-review` or `password-protected`, gets the new name when no folder has it yet. The old names stay reserved.
 
 **CLERK-004-R38** Each profile must have a **Rename files** setting, on by default. When it is off, the engine must keep the filename of each filed PDF, and add the next free number when the name is taken.
 **Why:** Owner, 2026-12-23: some people do not want their files renamed.
@@ -149,6 +150,8 @@ None.
 - Example: `2021-03-31 - Citizens Bank - Statement.pdf` for `day`.
 - Example: `2021-03 - Citizens Bank - Statement.pdf` for `month`.
 - Example: `2021 - City of Dayton - Tax Bill.pdf` for `year`.
+- A part the model did not find is left out. A missing date is `Date Unknown`. When the entity and the document type are both missing, the original filename without `.pdf` takes their place.
+- Example: `Date Unknown - Menu.pdf`, `2021-03 - Citizens Bank.pdf`, `2021-03-31 - Scan 0042.pdf`.
 
 **CLERK-004-R16** [security] The engine must sanitize each name from the result as one path component.
 
@@ -156,7 +159,7 @@ None.
 - Remove dots at the start of a name.
 - Keep the full filename at 255 bytes or less. Shorten the entity and the document type. Keep the date, the suffix, and `.pdf`.
 - Apply the rule of CLERK-004-R32 to the entity and the document type.
-- If the entity or the document type is empty after these steps, report `invalid_result`.
+- An entity or a document type that is empty after these steps counts as missing (CLERK-004-R15).
 
 **CLERK-004-R17** [security] When the engine plans a move, it must verify that the resolved destination is in an allowed folder.
 
@@ -231,6 +234,7 @@ None.
 | 2026-12-23 | R30: the log moves from the ingest folder to the app's container. | Owner: no visible log file. |
 | 2026-12-23 | Removed the duplicate check from R12 and R13. Retired R39. | Owner removed the duplicate check. |
 | 2026-12-23 | Added CLERK-004-R38 (the Rename files setting) and R39 (a duplicate gets the name of its match). Changed R14 and R15 to match. | Owner request after the duplicate hand test. |
+| 2026-12-24 | R13: a PDF goes to `Needs Review` only when the model found no date, no entity and no document type. R14: the reserved folders are `Needs Review` and `Password Protected`. R15 and R16: a missing part is left out of the name. | Owner: menus and other PDFs with no date went to needs-review. |
 | 2026-12-20 | Necessity review. Retired CLERK-004-R07 and R09. Added CLERK-004-R37. The feature keeps 35 active requirements. | Adopted framework rules. The PDF file test and the 3-second wait were author choices, so the developer chooses them. R37 keeps the owner rule of spec section 5.1, item 6. The other requirements come from the owner spec or protect against data loss. Owner approval: pending. |
 
 ## Related

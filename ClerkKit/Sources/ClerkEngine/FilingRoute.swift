@@ -32,9 +32,11 @@ public struct FilingDecision: Equatable, Sendable {
 public enum FilingRoute {
 
     /// The reserved folder for PDFs that need a password.
-    public static let passwordFolder = "password-protected"
+    public static let passwordFolder = "Password Protected"
     /// The reserved folder for PDFs that need a person.
-    public static let reviewFolder = "needs-review"
+    public static let reviewFolder = "Needs Review"
+    /// The names the reserved folders had before 2026-12-24, by their new names.
+    public static let oldFolderNames = [passwordFolder: "password-protected", reviewFolder: "needs-review"]
 
     /// Returns where the PDF goes. `classification` is nil when the text was not ready.
     public static func decide(
@@ -99,29 +101,23 @@ public enum FilingRoute {
         }
     }
 
-    /// Helper function to check if a classification result has all required information for filing.
+    /// The reason a valid result goes to needs-review, or nil when it is filed.
+    /// A PDF is filed when the model found at least one of the date, the issuer and the document type:
+    /// the filename leaves out the parts it did not find (owner, 2026-12-24).
     private static func checkClassificationResult(_ result: ClassificationResult) -> String? {
-        // Check date
-        if result.datePrecision == .none || result.documentDate == nil {
-            return "The document has no date."
+        if foundParts(result) > 0 {
+            return nil
         }
+        return "The model found no date, issuer or document type. Check for blank pages or a damaged file, "
+            + "or move the PDF by hand."
+    }
 
-        // Check entity
-        if result.entity == nil {
-            return "The document has no issuer."
-        }
-
-        // Check document type
-        if result.documentType == nil {
-            return "The document has no document type."
-        }
-
-        // Check if the name is valid
-        if FilingName.make(date: result.documentDate ?? "", entity: result.entity ?? "", documentType: result.documentType ?? "") == nil {
-            return "The issuer or the document type is not a valid name."
-        }
-
-        // All checks passed
-        return nil
+    /// How many of the date, the issuer and the document type the model found, from 0 to 3.
+    public static func foundParts(_ result: ClassificationResult) -> Int {
+        let hasDate = result.datePrecision != .none
+            && !(result.documentDate?.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
+        let hasEntity = result.entity.flatMap(FilingName.sanitize) != nil
+        let hasType = result.documentType.flatMap(FilingName.sanitize) != nil
+        return [hasDate, hasEntity, hasType].filter { $0 }.count
     }
 }
