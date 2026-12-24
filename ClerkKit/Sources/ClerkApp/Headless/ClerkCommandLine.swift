@@ -18,10 +18,15 @@ public enum ClerkOutputStream: Sendable {
 
 /// The exit codes of the command-line mode. CLERK-011-R24.
 public enum ClerkExitCode {
+    /// The command did its work.
     public static let success: Int32 = 0
+    /// The command or its arguments are wrong.
     public static let wrongUsage: Int32 = 1
+    /// Another run holds the run lock.
     public static let runLockHeld: Int32 = 2
+    /// The model cannot be reached or is not installed.
     public static let modelNotAvailable: Int32 = 3
+    /// A folder cannot be opened or a log cannot be written.
     public static let folderOrLogFailed: Int32 = 4
 }
 
@@ -42,6 +47,7 @@ public struct ClerkCommandResult: Equatable, Sendable {
 
 /// Reads the arguments of the command-line mode. It prints nothing and never stops the process.
 public enum ClerkCommandLine {
+    /// The text of `clerk --help`.
     public static let helpText = """
         Usage: clerk <command>
 
@@ -66,12 +72,10 @@ public enum ClerkCommandLine {
     /// True when the process was started for a command, not to open the windows.
     /// `arguments` excludes the program path.
     public static func isCommandLaunch(_ arguments: [String]) -> Bool {
-        // No arguments means it's not a command launch
         guard !arguments.isEmpty else {
             return false
         }
 
-        // macOS adds these arguments when opening windows, so it's not a command launch
         let firstArgument = arguments[0]
         if firstArgument.hasPrefix("-NS") ||
            firstArgument.hasPrefix("-Apple") ||
@@ -79,13 +83,11 @@ public enum ClerkCommandLine {
             return false
         }
 
-        // Otherwise it's a command launch
         return true
     }
 
     /// Reads `arguments`, which exclude the program path.
     public static func parse(_ arguments: [String]) -> ClerkCommandResult {
-        // No arguments: error with help text
         guard !arguments.isEmpty else {
             return ClerkCommandResult(
                 command: nil,
@@ -97,7 +99,6 @@ public enum ClerkCommandLine {
 
         let firstArgument = arguments[0]
 
-        // First argument --help or -h: show help and exit with code 0
         if firstArgument == "--help" || firstArgument == "-h" {
             return ClerkCommandResult(
                 command: nil,
@@ -138,7 +139,6 @@ public enum ClerkCommandLine {
     }
 
     private static func parseRunCommand(_ arguments: [String]) -> ClerkCommandResult {
-        // Only "run": .run(profile: nil)
         if arguments.count == 1 {
             return ClerkCommandResult(
                 command: .run(profile: nil),
@@ -148,7 +148,6 @@ public enum ClerkCommandLine {
             )
         }
 
-        // Second argument --profile
         if arguments.count >= 2 && arguments[1] == "--profile" {
             // No third argument or empty third argument: error
             if arguments.count < 3 || arguments[2].isEmpty {

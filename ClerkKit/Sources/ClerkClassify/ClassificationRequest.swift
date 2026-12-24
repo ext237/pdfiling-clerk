@@ -77,7 +77,6 @@ public enum ClassificationRequest {
         documentTypes: [String],
         unavailableNames: [String] = []
     ) -> ModelRequest {
-        // Create the input text by joining four blocks
         let categoriesBlock = "Categories:\n" + (categoryNames.isEmpty ? "(none)" : categoryNames.map { "- \($0)" }.joined(separator: "\n"))
 
         let entityNamesBlock = "Known entity names:\n" + (entityNames.isEmpty ? "(none)" : entityNames.map { "- \($0)" }.joined(separator: "\n"))

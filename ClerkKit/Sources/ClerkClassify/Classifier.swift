@@ -59,99 +59,64 @@ public struct Classifier: Sendable {
         filingDate: Date,
         timeZone: TimeZone
     ) async throws -> ClassificationOutcome {
-        let categoryNames = categories
-            .filter { $0.checked && !$0.removed }
-            .map { $0.name }
-        let unavailableNames = categories
-            .filter { !$0.checked && !$0.removed }
-            .map { $0.name }
-
-        let request = ClassificationRequest.build(
+        let request = makeRequest(
             sampleText: sampleText,
-            categoryNames: categoryNames,
-            entityNames: entityNames,
-            documentTypes: documentTypes,
-            unavailableNames: unavailableNames
-        )
-
-        let text = try await client.answer(request)
-
-        struct ModelAnswer: Decodable {
-            let documentDate: String?
-            let datePrecision: DatePrecision
-            let dateEvidence: String?
-            let entity: String?
-            let documentType: String?
-            /// The folder name for the subject, made without the list. A new folder when no listed one fits.
-            let subject: String?
-            /// The listed folder of the same subject, or nil when none is.
-            let listedCategory: String?
-            /// The folder, in answers of the older format.
-            let oldCategory: String?
-            let filingReason: String
-            let tags: [String]
-
-            /// The listed folder, else the subject as a new folder.
-            var category: String? {
-                [listedCategory, subject, oldCategory]
-                    .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
-                    .first { !$0.isEmpty }
-            }
-
-            enum CodingKeys: String, CodingKey {
-                case documentDate = "document_date"
-                case datePrecision = "date_precision"
-                case dateEvidence = "date_evidence"
-                case entity
-                case documentType = "document_type"
-                case subject
-                case listedCategory = "listed_category"
-                case oldCategory = "category"
-                case filingReason = "filing_reason"
-                case tags
-            }
-        }
-
-        guard let data = text.data(using: .utf8) else {
-            return .invalidResult(reason: "The answer is not a valid result.")
-        }
-
-        let answer: ModelAnswer
-        let category: String
-        do {
-            answer = try JSONDecoder().decode(ModelAnswer.self, from: data)
-            guard let named = answer.category else {
-                return .invalidResult(reason: "The answer is not a valid result.")
-            }
-            category = named
-        } catch {
-            return .invalidResult(reason: "The answer is not a valid result.")
-        }
-
-        let result = ClassificationResult(
-            documentDate: answer.documentDate,
-            datePrecision: answer.datePrecision,
-            dateEvidence: answer.dateEvidence,
-            entity: answer.entity,
-            documentType: answer.documentType,
-            category: category,
-            filingReason: answer.filingReason,
-            tags: answer.tags,
-            providerAndModel: client.providerAndModel
-        )
-
-        let validation = ResultValidation.validate(
-            result,
             categories: categories,
-            filingDate: filingDate,
-            timeZone: timeZone
+            entityNames: entityNames,
+            documentTypes: documentTypes
         )
+        let text = try await client.answer(request)
+        return classifyResponse(text, categories: categories, filingDate: filingDate, timeZone: timeZone)
+    }
 
-        switch validation {
-        case .valid(let checked, let isNew):
-            return .classified(checked, newCategory: isNew)
-        case .invalid(let reason):
-            return .invalidResult(reason: reason)
+    /// Builds the classification request from the available category lists.
+    private func makeRequest(sampleText: String, categories: [FilingCategory], entityNames: [String], documentTypes: [String]) -> ModelRequest {
+        let categoryNames = categories.filter { $0.checked && !$0.removed }.map { $0.name }
+        let unavailableNames = categories.filter { !$0.checked && !$0.removed }.map { $0.name }
+        return ClassificationRequest.build(sampleText: sampleText, categoryNames: categoryNames, entityNames: entityNames, documentTypes: documentTypes, unavailableNames: unavailableNames)
+    }
+
+    /// Decodes and validates the model response.
+    private func classifyResponse(_ text: String, categories: [FilingCategory], filingDate: Date, timeZone: TimeZone) -> ClassificationOutcome {
+        guard let data = text.data(using: .utf8), let answer = try? JSONDecoder().decode(ModelAnswer.self, from: data), let category = answer.category else {
+            return .invalidResult(reason: "The answer is not a valid result.")
         }
+        let result = ClassificationResult(documentDate: answer.documentDate, datePrecision: answer.datePrecision, dateEvidence: answer.dateEvidence, entity: answer.entity, documentType: answer.documentType, category: category, filingReason: answer.filingReason, tags: answer.tags, providerAndModel: client.providerAndModel)
+        switch ResultValidation.validate(result, categories: categories, filingDate: filingDate, timeZone: timeZone) {
+        case .valid(let checked, let isNew): return .classified(checked, newCategory: isNew)
+        case .invalid(let reason): return .invalidResult(reason: reason)
+        }
+    }
+}
+
+/// The decoded answer returned by a classification model.
+private struct ModelAnswer: Decodable {
+    /// The document date in the model response.
+    let documentDate: String?
+    /// The precision of the document date.
+    let datePrecision: DatePrecision
+    /// Evidence for the document date.
+    let dateEvidence: String?
+    /// The entity named by the model.
+    let entity: String?
+    /// The document type named by the model.
+    let documentType: String?
+    /// The folder name for the subject, made without the list.
+    let subject: String?
+    /// The listed folder of the same subject.
+    let listedCategory: String?
+    /// The folder in answers of the older format.
+    let oldCategory: String?
+    /// The reason for filing the document.
+    let filingReason: String
+    /// The tags assigned by the model.
+    let tags: [String]
+
+    /// The listed folder, else the subject as a new folder.
+    var category: String? { [listedCategory, subject, oldCategory].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } }
+
+    /// JSON keys used by the model response.
+    enum CodingKeys: String, CodingKey {
+        case documentDate = "document_date", datePrecision = "date_precision", dateEvidence = "date_evidence", entity, documentType = "document_type", subject, listedCategory = "listed_category", oldCategory = "category", filingReason = "filing_reason", tags
     }
 }

@@ -27,27 +27,27 @@ public struct RunSetup: Sendable {
         var needFolderAccess: [String] = []
 
         for profile in saved where profile.enabled {
-            // 1. Open ingest and archive folders
-            // If either folder doesn't open, add to needFolderAccess and continue
+            /// 1. Open ingest and archive folders
+            /// If either folder doesn't open, add to needFolderAccess and continue
             guard let ingest = open(profile.ingestFolder), let archive = open(profile.archiveRoot) else {
                 needFolderAccess.append(profile.name)
                 continue
             }
 
-            // 2. Get effective settings
+            /// 2. Get effective settings
             let settings = ProfileLinks.effectiveSettings(of: profile, in: saved)
 
-            // 3. Build list of other profile folders
+            /// 3. Build list of other profile folders
             var others: [URL] = []
             for other in saved where other.profileID != profile.profileID {
                 others.append(URL(fileURLWithPath: other.ingestFolderPath))
                 others.append(URL(fileURLWithPath: other.archiveRootPath))
             }
 
-            // 4. Create and append RunProfile
+            /// 4. Create and append RunProfile
             let runProfile = RunProfile(
                 name: profile.name,
-                // Local Rules mode uses no model, so none is loaded. CLERK-008-R14.
+                /// Local Rules mode uses no model, so none is loaded. CLERK-008-R14.
                 modelName: settings.mode == .localRules ? "" : settings.ollamaModel ?? "",
                 scan: ScanProfile(profileID: profile.profileID, ingestFolder: ingest, archiveRoot: archive),
                 pipeline: PipelineProfile(
@@ -65,7 +65,7 @@ public struct RunSetup: Sendable {
 
             profiles.append(runProfile)
 
-            // 5. Check and store Ollama address if valid
+            /// 5. Check and store Ollama address if valid
             if let url = OllamaAddress.check(settings.ollamaAddress) {
                 ollamaAddresses[profile.profileID] = url
             }

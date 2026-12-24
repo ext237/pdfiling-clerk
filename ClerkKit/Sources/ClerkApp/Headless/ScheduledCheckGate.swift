@@ -21,33 +21,27 @@ public enum ScheduledCheckGate {
     /// The decision from the shared state and the run lock, before the profiles are read.
     /// Nil means: read the profiles, then call `afterScan`.
     public static func beforeProfiles(appOpen: Bool, state: ProcessingState, lockHolder: RunLockHolder?) -> CheckDecision? {
-        // If the app is open and processing is off or pausing, the check should be skipped
         if appOpen && (state == .off || state == .pausing) {
             return .appIsOff
         }
 
-        // If there's a lock holder, the check should be skipped
         if let holder = lockHolder {
             return .locked(holder: holder.holder)
         }
 
-        // Otherwise, proceed with reading profiles and calling afterScan
         return nil
     }
 
     /// The decision from the count of watched profiles and the count of PDFs that wait in their ingest folders.
     public static func afterScan(watchedProfiles: Int, waitingPDFs: Int) -> CheckDecision {
-        // If no profiles are watching folders, the check should be skipped
         if watchedProfiles == 0 {
             return .nothingWatched
         }
 
-        // If there are watched profiles but no PDFs waiting, the check should be skipped
         if waitingPDFs == 0 {
             return .idle
         }
 
-        // Otherwise, proceed with filing the PDFs
         return .file
     }
 

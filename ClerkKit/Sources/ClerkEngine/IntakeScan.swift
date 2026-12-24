@@ -43,12 +43,12 @@ public enum IntakeScan {
     /// A PDF whose modification time is newer than this many seconds is still being copied.
     public static let settleSeconds: TimeInterval = 3
 
-    /// Returns the PDFs of one profile, in no order. A scan does not enter a folder in `skipFolders`.
     /// The lowercased components of the resolved path. Two folders are the same when their keys are equal.
     private static func key(_ url: URL) -> [String] {
         url.resolvingSymlinksInPath().pathComponents.map { $0.lowercased() }
     }
 
+    /// Returns the PDFs of one profile, in no order. A scan does not enter a folder in `skipFolders`.
     public static func files(of profile: ScanProfile, skipFolders: [URL]) -> [QueuedPDF] {
 
         // Helper function to process a file entry

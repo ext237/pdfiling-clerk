@@ -31,13 +31,11 @@ public enum CategoryScan {
     ) -> CategoryScanResult {
         let entries = (try? FileManager.default.contentsOfDirectory(at: archiveRoot, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey], options: [.skipsHiddenFiles])) ?? []
 
-        // Filter for directories only (not symbolic links)
         let directoryEntries = entries.filter { entry in
             let resourceValues = try? entry.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
             return resourceValues?.isDirectory == true && resourceValues?.isSymbolicLink != true
         }
 
-        // Get last component names and sort them
         let sortedNames = directoryEntries.map { $0.lastPathComponent }.sorted()
 
         var result = categories
@@ -46,20 +44,16 @@ public enum CategoryScan {
         for name in sortedNames {
             let problem = CategoryName.problem(name)
 
-            // Skip if there's a problem and it's not privateData
             if let problem = problem, problem != .privateData {
                 skipped.append(name)
                 continue
             }
 
-            // Check if category with this name already exists (case insensitive)
             let existingCategory = result.first { $0.name.lowercased() == name.lowercased() }
             if existingCategory != nil {
-                // Category already exists, keep its state
                 continue
             }
 
-            // Add new category
             let newCategory = FilingCategory(
                 id: makeID(),
                 profileID: profileID,

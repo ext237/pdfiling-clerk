@@ -106,7 +106,6 @@ public final class RunLock {
             return
         }
 
-        // Remove the holder file
         let holderFileURL = containerURL.appendingPathComponent(Self.holderFileName)
         try? FileManager.default.removeItem(at: holderFileURL)
 

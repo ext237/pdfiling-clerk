@@ -9,10 +9,12 @@ public struct FilingLogView: View {
     @State private var searchText = ""
     @State private var selection: Set<Int64> = []
 
+    /// Initializes the filing log view with a model.
     public init(model: FilingLogModel) {
         self.model = model
     }
 
+    /// The body of the filing log view.
     public var body: some View {
         table
             .overlay { emptyState }
@@ -28,6 +30,7 @@ public struct FilingLogView: View {
             .frame(minWidth: 720, minHeight: 360)
     }
 
+    /// The table view showing the filing log entries.
     private var table: some View {
         Table(model.entries, selection: $selection) {
             TableColumn("Date") { entry in
@@ -58,6 +61,7 @@ public struct FilingLogView: View {
         .accessibilityLabel("Filed PDFs, newest first")
     }
 
+    /// The empty state view when there are no entries.
     @ViewBuilder private var emptyState: some View {
         if model.entries.isEmpty {
             if searchText.isEmpty {
@@ -70,6 +74,7 @@ public struct FilingLogView: View {
         }
     }
 
+    /// The toolbar items for the filing log view.
     @ToolbarContentBuilder private var toolbarItems: some ToolbarContent {
         ToolbarItem {
             Picker("Profile", selection: Binding(get: { model.profileID }, set: { model.setProfile($0) })) {
@@ -100,6 +105,7 @@ public struct FilingLogView: View {
         }
     }
 
+    /// Shows the specified entries in Finder.
     private func showInFinder(_ ids: Set<Int64>) {
         guard ids.count == 1, let entry = model.entries.first(where: { ids.contains($0.entryID) }) else {
             return

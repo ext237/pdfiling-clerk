@@ -38,7 +38,7 @@ public enum CategoryName {
     /// The words that the comparison ignores.
     public static let fillerWords: Set<String> = ["document", "documents", "docs", "files", "papers", "records"]
 
-    // Regular expressions for private data detection
+    /// Regular expressions for private data detection
     private static let sixOrMoreDigitsRegex = try? NSRegularExpression(pattern: #"\d(?:[ -]?\d){5,}"#)
     private static let currencyRegex = try? NSRegularExpression(pattern: #"\p{Sc}\s?\d"#)
     private static let moneyAmountRegex = try? NSRegularExpression(pattern: #"\d[\d,]*\.\d{2}\b"#)

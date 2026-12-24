@@ -198,6 +198,7 @@ public struct PageTriage: Sendable {
         return result
     }
 
+    /// Renders a PDF page to a CGImage.
     private static func render(_ page: PDFPage) -> CGImage? {
         let box = page.bounds(for: .mediaBox)
         // A damaged PDF can have an empty or invalid page box: there is nothing to render.

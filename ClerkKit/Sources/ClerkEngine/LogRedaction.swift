@@ -9,7 +9,6 @@ public enum LogRedaction {
     }
 
     private static func redactMoneyAmounts(_ text: String) -> String {
-        // Build the currency codes pattern
         let currencyCodes = Locale.commonISOCurrencyCodes.joined(separator: "|")
 
         // Pattern 1: Sign form - [$€£¥] ? + NUMBER
@@ -47,20 +46,17 @@ public enum LogRedaction {
 
             for match in matches {
                 let range = match.range
-                // Add the text before this date
                 if range.location > lastEnd {
                     let start = String.Index(utf16Offset: lastEnd, in: text)
                     let end = String.Index(utf16Offset: range.location, in: text)
                     pieces.append(String(text[start..<end]))
                 }
-                // Add the date itself
                 let dateStart = String.Index(utf16Offset: range.location, in: text)
                 let dateEnd = String.Index(utf16Offset: range.location + range.length, in: text)
                 pieces.append(String(text[dateStart..<dateEnd]))
                 lastEnd = range.location + range.length
             }
 
-            // Add the remaining text after the last date
             if lastEnd < text.utf16.count {
                 let start = String.Index(utf16Offset: lastEnd, in: text)
                 pieces.append(String(text[start...]))

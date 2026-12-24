@@ -34,7 +34,6 @@ extension SettingsStore {
         var updated = profiles
         let removed = updated.remove(at: index)
 
-        // Update linked profiles to copy the settings from the removed profile
         for linkedIndex in updated.indices where updated[linkedIndex].linkedProfileID == id {
             updated[linkedIndex].ownSettings = removed.ownSettings
             updated[linkedIndex].linkedProfileID = nil

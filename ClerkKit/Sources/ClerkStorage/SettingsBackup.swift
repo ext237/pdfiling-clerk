@@ -184,16 +184,13 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
         if backup.rules.count > maxRules {
             throw .invalid("the backup has more than 10,000 rules.")
         }
-        // First, check for duplicate profile IDs
         let profileIDs = backup.profiles.map { $0.profileID }
         if Set(profileIDs).count != profileIDs.count {
             throw .invalid("two profiles have the same ID.")
         }
 
-        // Then check each profile individually
         var names: [String] = []
         for profile in backup.profiles {
-            // Check profile name
             do {
                 _ = try ProfileName.validate(profile.name, existingNames: names)
             } catch {
@@ -207,7 +204,6 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
                 }
             }
 
-            // Check linked profile ID
             if let linkedProfileID = profile.linkedProfileID {
                 let hasLinkedProfile = backup.profiles.contains { $0.profileID == linkedProfileID }
                 if !hasLinkedProfile {
@@ -215,14 +211,12 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
                 }
             }
 
-            // Check each category name
             for category in profile.settings.categories {
                 if !category.removed, let problem = CategoryName.problem(category.name) {
                     throw .invalid("the profile \"\(profile.name)\" has a folder named \"\(category.name)\" that is not allowed.")
                 }
             }
 
-            // Add the name to the list for next iteration
             names.append(profile.name)
         }
     }

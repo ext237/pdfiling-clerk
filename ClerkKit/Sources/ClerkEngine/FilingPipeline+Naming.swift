@@ -15,13 +15,11 @@ extension FilingPipeline {
     ) throws -> (folder: URL, name: String) {
         switch decision.place {
         case .category(let categoryName):
-            // Find existing category folder or create new one
             let categoryFolder = findOrCreateCategoryFolder(
                 categoryName: categoryName,
                 archiveRoot: profile.archiveRoot
             )
 
-            // Get the name for the file - we'll let the move operation handle suffixing
             guard let fileName = determineName(for: decision, classification: classification, pdf: pdf, rename: profile.renameFiles, suffix: 1) else {
                 throw StagedMoveError.fileStep(reason: "The filename cannot be made.")
             }
@@ -29,9 +27,7 @@ extension FilingPipeline {
             return (folder: categoryFolder, name: fileName)
 
         case .reserved(let folderName):
-            // Reserved folders are in the ingest folder
             let reservedFolder = profile.ingestFolder.appendingPathComponent(folderName)
-            // For reserved folders, we'll let the move operation handle suffixing properly
             guard let fileName = determineName(for: decision, classification: classification, pdf: pdf, rename: profile.renameFiles, suffix: 1) else {
                 throw StagedMoveError.fileStep(reason: "The filename cannot be made.")
             }
@@ -42,10 +38,8 @@ extension FilingPipeline {
 
     /// Helper to find an existing category folder or create a new one
     func findOrCreateCategoryFolder(categoryName: String, archiveRoot: URL) -> URL {
-        // List all directories in archive root
         let contents = (try? FileManager.default.contentsOfDirectory(atPath: archiveRoot.path)) ?? []
 
-        // Find matching directory (case insensitive)
         let matchingDirectory = contents.first { directoryName in
             directoryName.caseInsensitiveCompare(categoryName) == .orderedSame
         }
@@ -53,7 +47,6 @@ extension FilingPipeline {
         if let matchingDirectory {
             return archiveRoot.appendingPathComponent(matchingDirectory)
         } else {
-            // Create new directory with the category name
             return archiveRoot.appendingPathComponent(categoryName)
         }
     }
@@ -64,11 +57,9 @@ extension FilingPipeline {
     ) -> String? {
         switch decision.place {
         case .category:
-            // CLERK-004-R38: with Rename files off, the PDF keeps its name.
             guard rename else {
                 return Self.numbered(pdf.lastPathComponent, suffix: suffix)
             }
-            // For category files, we need to construct the filename from classification data
             if let classified = classification,
                case .classified(let result, _) = classified {
                 return FilingName.make(
@@ -81,7 +72,6 @@ extension FilingPipeline {
             return nil
 
         case .reserved:
-            // For reserved folders, keep the original filename with suffix handling
             return Self.numbered(pdf.lastPathComponent, suffix: suffix)
         }
     }

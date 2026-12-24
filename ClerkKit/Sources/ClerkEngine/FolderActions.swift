@@ -26,18 +26,7 @@ public enum FolderActions {
         archiveRoot: URL,
         makeID: () -> UUID = UUID.init
     ) throws -> [FilingCategory] {
-        let check = CategoryName.check(name, in: list)
-        let clean: String
-        switch check {
-        case .existing(let other):
-            throw FolderActionError.nameInUse(other.name)
-        case .notAllowed(let other):
-            throw FolderActionError.nameInUse(other.name)
-        case .new(let trimmed):
-            clean = trimmed
-        case .refused(let problem):
-            throw FolderActionError.refused(problem)
-        }
+        let clean = try checkedName(name, excluding: [], from: list)
 
         do {
             try FileManager.default.createDirectory(at: archiveRoot.appendingPathComponent(clean, isDirectory: true), withIntermediateDirectories: false)
@@ -53,78 +42,14 @@ public enum FolderActions {
     public static func rename(_ id: UUID, to newName: String, in list: [FilingCategory], archiveRoots: [URL]) throws -> [FilingCategory] {
         guard let old = list.first(where: { $0.id == id }) else { return list }
 
-        let check = CategoryName.check(newName, in: list.filter { $0.id != id })
-        let clean: String
-        switch check {
-        case .existing(let other):
-            throw FolderActionError.nameInUse(other.name)
-        case .notAllowed(let other):
-            throw FolderActionError.nameInUse(other.name)
-        case .new(let trimmed):
-            clean = trimmed
-        case .refused(let problem):
-            throw FolderActionError.refused(problem)
-        }
+        let clean = try checkedName(newName, excluding: [id], from: list)
 
         let caseOnly = old.name.lowercased() == clean.lowercased()
         let roots = archiveRoots.filter { FileManager.default.fileExists(atPath: $0.appendingPathComponent(old.name).path) }
 
-        // Check if folder already exists with new name (when not a case-only change)
-        if !caseOnly {
-            for root in roots {
-                if FileManager.default.fileExists(atPath: root.appendingPathComponent(clean).path) {
-                    throw FolderActionError.folderExists(clean)
-                }
-            }
-        }
-
-        var doneRoots: [URL] = []
-        do {
-            for root in roots {
-                let oldPath = root.appendingPathComponent(old.name)
-                let newPath = root.appendingPathComponent(clean)
-
-                if caseOnly {
-                    // For case-only changes, first move to a temporary name
-                    let tempName = ".clerk-rename-" + UUID().uuidString
-                    let tempPath = root.appendingPathComponent(tempName)
-                    try FileManager.default.moveItem(at: oldPath, to: tempPath)
-                    do {
-                        try FileManager.default.moveItem(at: tempPath, to: newPath)
-                    } catch {
-                        // Do not leave the folder under its hidden temporary name.
-                        try? FileManager.default.moveItem(at: tempPath, to: oldPath)
-                        throw error
-                    }
-                } else {
-                    try FileManager.default.moveItem(at: oldPath, to: newPath)
-                }
-                doneRoots.append(root)
-            }
-        } catch {
-            // Undo any moves that were successful
-            for root in doneRoots {
-                let oldPath = root.appendingPathComponent(old.name)
-                let newPath = root.appendingPathComponent(clean)
-                try? FileManager.default.moveItem(at: newPath, to: oldPath)
-            }
-            throw FolderActionError.fileStepFailed(error.localizedDescription)
-        }
-
-        return list.map { category in
-            if category.id == id {
-                return FilingCategory(
-                    id: category.id,
-                    profileID: category.profileID,
-                    name: clean,
-                    checked: category.checked,
-                    removed: category.removed,
-                    source: category.source
-                )
-            } else {
-                return category
-            }
-        }
+        try ensureDestinationIsAvailable(clean, in: roots, unless: caseOnly)
+        try moveFolders(named: old.name, to: clean, in: roots, caseOnly: caseOnly)
+        return renamedList(list, id: id, name: clean)
     }
 
     /// Moves the folder of category `id` in `archiveRoot` to the Trash with `trash` when it holds no file,
@@ -140,12 +65,10 @@ public enum FolderActions {
         let folder = archiveRoot.appendingPathComponent(old.name, isDirectory: true)
         let rest = list.filter { $0.id != id }
 
-        // If folder doesn't exist, just return the list without the category
         if !FileManager.default.fileExists(atPath: folder.path) {
             return rest
         }
 
-        // Check if folder has files
         let contents = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
         if !contents.isEmpty {
             throw FolderActionError.hasFiles(old.name)
@@ -158,5 +81,68 @@ public enum FolderActions {
         }
 
         return rest
+    }
+
+    /// Validates and normalizes a folder name against the relevant categories.
+    private static func checkedName(_ name: String, excluding ids: [UUID], from list: [FilingCategory]) throws -> String {
+        let check = CategoryName.check(name, in: list.filter { !ids.contains($0.id) })
+        switch check {
+        case .existing(let other), .notAllowed(let other):
+            throw FolderActionError.nameInUse(other.name)
+        case .new(let trimmed):
+            return trimmed
+        case .refused(let problem):
+            throw FolderActionError.refused(problem)
+        }
+    }
+
+    /// Rejects destinations that would collide with an existing folder.
+    private static func ensureDestinationIsAvailable(_ name: String, in roots: [URL], unless exempt: Bool) throws {
+        guard !exempt else { return }
+        for root in roots where FileManager.default.fileExists(atPath: root.appendingPathComponent(name).path) {
+            throw FolderActionError.folderExists(name)
+        }
+    }
+
+    /// Moves folders and rolls back completed moves when a later move fails.
+    private static func moveFolders(named oldName: String, to newName: String, in roots: [URL], caseOnly: Bool) throws {
+        var doneRoots: [URL] = []
+        do {
+            for root in roots {
+                try moveFolder(named: oldName, to: newName, in: root, caseOnly: caseOnly)
+                doneRoots.append(root)
+            }
+        } catch {
+            for root in doneRoots {
+                try? FileManager.default.moveItem(at: root.appendingPathComponent(newName), to: root.appendingPathComponent(oldName))
+            }
+            throw FolderActionError.fileStepFailed(error.localizedDescription)
+        }
+    }
+
+    /// Moves one folder, using a temporary name for case-only changes.
+    private static func moveFolder(named oldName: String, to newName: String, in root: URL, caseOnly: Bool) throws {
+        let oldPath = root.appendingPathComponent(oldName)
+        let newPath = root.appendingPathComponent(newName)
+        guard caseOnly else {
+            try FileManager.default.moveItem(at: oldPath, to: newPath)
+            return
+        }
+        let tempPath = root.appendingPathComponent(".clerk-rename-" + UUID().uuidString)
+        try FileManager.default.moveItem(at: oldPath, to: tempPath)
+        do {
+            try FileManager.default.moveItem(at: tempPath, to: newPath)
+        } catch {
+            try? FileManager.default.moveItem(at: tempPath, to: oldPath)
+            throw error
+        }
+    }
+
+    /// Returns the category list with one category's name replaced.
+    private static func renamedList(_ list: [FilingCategory], id: UUID, name: String) -> [FilingCategory] {
+        list.map { category in
+            guard category.id == id else { return category }
+            return FilingCategory(id: category.id, profileID: category.profileID, name: name, checked: category.checked, removed: category.removed, source: category.source)
+        }
     }
 }

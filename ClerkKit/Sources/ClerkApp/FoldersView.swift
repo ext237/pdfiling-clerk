@@ -15,10 +15,12 @@ public struct FoldersView: View {
     @State private var renameText = ""
     @State private var removing: FilingCategory?
 
+    /// Initializes the folders view with a settings model.
     public init(model: SettingsModel) {
         self.model = model
     }
 
+    /// The view body that displays the folders interface.
     public var body: some View {
         Form {
             Section("Select a profile") {
@@ -104,6 +106,7 @@ public struct FoldersView: View {
         }
     }
 
+    /// Displays the list of folders for a given profile.
     private func folderList(_ profileID: UUID) -> some View {
         Section {
             let folders = model.folders(of: profileID)
@@ -155,6 +158,7 @@ public struct FoldersView: View {
         }
     }
 
+    /// Adds a row with a text field and button to create a new folder.
     private func addRow(_ profileID: UUID) -> some View {
         Section {
             HStack {
@@ -168,6 +172,7 @@ public struct FoldersView: View {
         }
     }
 
+    /// Adds a new folder with the specified name to the profile.
     private func add(_ profileID: UUID) {
         let name = newName
         Task {

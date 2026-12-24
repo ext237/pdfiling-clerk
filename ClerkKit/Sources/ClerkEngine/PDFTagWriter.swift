@@ -31,7 +31,6 @@ public enum PDFTagWriter {
             return true
         }
 
-        // Check each page for signature fields
         for index in 0..<document.pageCount {
             guard let page = document.page(at: index) else {
                 continue
@@ -63,7 +62,6 @@ public enum PDFTagWriter {
         let mergedKeywords = merge(existing: oldKeywords, tags: tags)
         attributes[PDFDocumentAttribute.keywordsAttribute] = mergedKeywords.joined(separator: "; ")
 
-        // Add app data as JSON string
         do {
             let encoder = JSONEncoder()
             encoder.outputFormatting = .withoutEscapingSlashes
@@ -77,7 +75,6 @@ public enum PDFTagWriter {
         // Apply the updated attributes
         document.documentAttributes = attributes
 
-        // Create temporary file name
         let temporary = url.deletingLastPathComponent().appendingPathComponent(".clerk-tags-\(UUID().uuidString).pdf")
 
         // Write to temporary file

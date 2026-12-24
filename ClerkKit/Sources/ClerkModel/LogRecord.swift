@@ -1,7 +1,5 @@
 import Foundation
 
-// Types of CLERK-004-T01, added by the task author. They are complete. The developer keeps each name.
-
 /// The kind of one record of the filing log. CLERK-004 entity `log_record`.
 public enum LogRecordType: String, Codable, Equatable, Sendable {
     case intent
@@ -73,7 +71,7 @@ public struct LogRecord: Codable, Equatable, Sendable {
         self.tagsWritten = tagsWritten
     }
 
-    // The JSON keys are explicit, as in `Profile`.
+    /// The JSON keys are explicit, as in `Profile`.
     private enum CodingKeys: String, CodingKey {
         case operationID = "operation_id"
         case timestamp

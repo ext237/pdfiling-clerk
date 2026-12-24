@@ -81,6 +81,7 @@ public final class FilingHistory: @unchecked Sendable {
     public init(url: URL) throws {
         let existed = FileManager.default.fileExists(atPath: url.path)
 
+        /// Opens and validates a history database.
         func open(_ url: URL) throws -> SQLiteDatabase {
             let database = try SQLiteDatabase(url: url)
             let rows = try database.query("PRAGMA quick_check")
@@ -155,95 +156,11 @@ public final class FilingHistory: @unchecked Sendable {
     /// Up to `limit` entries, newest first, older than the entry `before` (nil for the first page).
     /// `profileID` nil means each profile. `search` matches the old name or the new location, ignoring case;
     /// an empty `search` matches each entry.
-    public func page(profileID: UUID?, search: String, before: Int64?, limit: Int) throws -> [HistoryEntry] {
-        var whereParts: [String] = []
-        var values: [SQLiteValue] = []
-
-        // Add 'before' condition if provided
-        if let beforeID = before {
-            whereParts.append("id < ?")
-            values.append(.integer(beforeID))
-        }
-
-        // Add profile filter if provided
-        if let profileID = profileID {
-            whereParts.append("profile_id = ?")
-            values.append(.text(profileID.uuidString))
-        }
-
-        // Add search condition if search is not empty
-        if !search.isEmpty {
-            // Escape special characters for LIKE: \, %, _
-            var escapedSearch = ""
-            for char in search {
-                switch char {
-                case "\\", "%", "_":
-                    escapedSearch += "\\\(char)"
-                default:
-                    escapedSearch += String(char)
-                }
-            }
-
-            let pattern = "%\(escapedSearch)%"
-            whereParts.append("(old_name LIKE ? ESCAPE '\\' OR new_location LIKE ? ESCAPE '\\')")
-            values.append(.text(pattern))
-            values.append(.text(pattern))
-        }
-
-        // Build the query
-        var query = "SELECT id, time, profile_id, profile_name, old_name, new_location, path, outcome, reason, filed_by FROM history"
-
-        if !whereParts.isEmpty {
-            query += " WHERE \(whereParts.joined(separator: " AND "))"
-        }
-
-        query += " ORDER BY id DESC LIMIT ?"
-        values.append(.integer(Int64(limit)))
-
-        let rows = try database.query(query, values)
-
-        return try rows.compactMap { row in
-            guard row.count >= 10 else {
-                return nil
-            }
-
-            guard let entryID = row[0].asInteger(),
-                  let time = row[1].asReal(),
-                  let profileIDString = row[2].asText(),
-                  let profileName = row[3].asText(),
-                  let oldName = row[4].asText(),
-                  let newLocation = row[5].asText(),
-                  let path = row[6].asText(),
-                  let outcomeString = row[7].asText(),
-                  let reason = row[8].asText(),
-                  let filedBy = row[9].asText() else {
-                return nil
-            }
-
-            guard let profileID = UUID(uuidString: profileIDString),
-                  let outcome = FilingOutcome(rawValue: outcomeString) else {
-                // Skip rows with invalid profile ID or outcome
-                return nil
-            }
-
-            return HistoryEntry(
-                entryID: entryID,
-                time: time,
-                profileID: profileID,
-                profileName: profileName,
-                oldName: oldName,
-                newLocation: newLocation,
-                path: path,
-                outcome: outcome,
-                reason: reason,
-                filedBy: filedBy
-            )
-        }
-    }
 }
 
 // MARK: - SQLiteValue extensions for extracting values
-private extension SQLiteValue {
+extension SQLiteValue {
+    /// Returns the integer value, if present.
     func asInteger() -> Int64? {
         if case let .integer(int) = self {
             return int
@@ -251,6 +168,7 @@ private extension SQLiteValue {
         return nil
     }
 
+    /// Returns the real value, if present.
     func asReal() -> Double? {
         if case let .real(double) = self {
             return double
@@ -258,6 +176,7 @@ private extension SQLiteValue {
         return nil
     }
 
+    /// Returns the text value, if present.
     func asText() -> String? {
         if case let .text(text) = self {
             return text

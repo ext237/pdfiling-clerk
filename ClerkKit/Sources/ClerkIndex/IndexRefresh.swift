@@ -164,12 +164,10 @@ public enum IndexRefresh {
     /// The PDFs in the category folders of `archiveRoot`: the path below the root, such as `Banks/a.pdf`, and its URL.
     /// Returns nil when the archive root is not a readable folder.
     public static func pdfsOnDisk(archiveRoot: URL, skipping: [URL] = []) -> [String: URL]? {
-        // Helper function to normalize URLs
         func normalized(_ url: URL) -> String {
             url.standardizedFileURL.resolvingSymlinksInPath().path
         }
 
-        // Helper function to check if a URL is skipped
         func isSkipped(_ url: URL, _ skipped: [String]) -> Bool {
             let path = normalized(url)
             for value in skipped {
@@ -180,7 +178,6 @@ public enum IndexRefresh {
             return false
         }
 
-        // Helper function to find PDFs in a folder
         func pdfs(in folder: URL, skipped: [String]) -> [String: URL] {
             var result = [String: URL]()
 
@@ -230,7 +227,6 @@ public enum IndexRefresh {
         var allPDFs = [String: URL]()
 
         for item in items {
-            // Check if it's a directory
             guard let isDirectory = (try? item.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory,
                   isDirectory,
                   !reservedFolderNames.contains(item.lastPathComponent),

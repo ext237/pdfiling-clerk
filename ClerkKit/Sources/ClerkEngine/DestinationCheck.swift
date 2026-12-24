@@ -63,12 +63,10 @@ public enum DestinationCheck {
     ) -> DestinationProblem? {
         let name = destination.lastPathComponent
 
-        // Check if filename starts with "." or doesn't have .pdf extension
         if name.hasPrefix(".") || destination.pathExtension.lowercased() != "pdf" {
             return .outsideAllowedFolders
         }
 
-        // Resolve the folder path
         let folder = resolved(destination.deletingLastPathComponent())
         let folderParts = components(folder)
 
@@ -78,7 +76,6 @@ public enum DestinationCheck {
             return .otherProfile
         }
 
-        // Get parent and folder name
         let parentParts = Array(folderParts.dropLast())
         let folderName = folder.lastPathComponent.lowercased()
 
@@ -90,7 +87,6 @@ public enum DestinationCheck {
             return .outsideAllowedFolders
         }
 
-        // Check if the file already exists (lstat does not follow a link)
         var info = stat()
         if lstat(destination.path, &info) == 0 {
             return .exists
