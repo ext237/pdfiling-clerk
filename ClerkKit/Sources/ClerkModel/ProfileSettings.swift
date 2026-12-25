@@ -133,6 +133,13 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
     public var foldersMade: Bool?
     /// False when filed PDFs keep their filenames. Nil, in settings saved before this setting, means true. CLERK-004-R38.
     public var renameFiles: Bool?
+    /// The compression settings. Nil, in settings saved before CLERK-014, means the defaults.
+    public var compression: CompressionSettings?
+
+    /// The compression settings, or their defaults. CLERK-014-R01.
+    public var compressionSettings: CompressionSettings {
+        compression ?? .defaults
+    }
 
     /// True when filed PDFs get a new filename from their date, issuer and type. CLERK-004-R38.
     public var renamesFiles: Bool {
@@ -189,5 +196,6 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
         case categories
         case foldersMade = "folders_made"
         case renameFiles = "rename_files"
+        case compression
     }
 }
