@@ -56,17 +56,17 @@ public enum HTMLCleaner {
         var elementsToProcess = [XMLElement]()
         elementsToProcess.append(root)
         elementsToProcess.append(contentsOf: allElements.compactMap { $0 as? XMLElement })
-        
+
         // Process each element
         for element in elementsToProcess {
             // Skip elements that are not XMLElement instances
             guard let element = element as? XMLElement else {
                 continue
             }
-            
+
             // Get attribute names
             let names = element.attributes?.compactMap(\.name) ?? []
-            
+
             // Remove unwanted attributes
             for name in names {
                 if shouldRemoveAttribute(named: name) {
@@ -75,16 +75,16 @@ public enum HTMLCleaner {
             }
         }
     }
-    
+
     /// Returns true if the attribute should be removed based on its name.
     private static func shouldRemoveAttribute(named name: String) -> Bool {
         let lowercasedName = name.lowercased()
-        
+
         // Remove attributes that start with "on"
         if lowercasedName.hasPrefix("on") {
             return true
         }
-        
+
         // Remove specific attribute names
         switch lowercasedName {
         case "srcset", "background", "poster", "lowsrc", "dynsrc":
@@ -107,7 +107,7 @@ public enum HTMLCleaner {
                 styleAttribute.stringValue = newValue
             }
         }
-        
+
         // Clean style elements
         let styleElements = (try? root.nodes(forXPath: ".//style")) ?? []
         for node in styleElements {
@@ -116,7 +116,7 @@ public enum HTMLCleaner {
             }
         }
     }
-    
+
     /// Cleans CSS by removing @import rules and replacing non-data urls with "none"
     private static func cleanStyle(_ css: String) -> String {
         // Remove every @import rule
@@ -124,13 +124,13 @@ public enum HTMLCleaner {
             return css
         }
         var result = regex1.stringByReplacingMatches(in: css, range: NSRange(css.startIndex..., in: css), withTemplate: "")
-        
+
         // Replace every url(...) that is not data: with none
         guard let regex2 = try? NSRegularExpression(pattern: #"url\(\s*['"]?(?!data:)[^)]*\)"#, options: .caseInsensitive) else {
             return result
         }
         result = regex2.stringByReplacingMatches(in: result, range: NSRange(result.startIndex..., in: result), withTemplate: "none")
-        
+
         return result
     }
 }

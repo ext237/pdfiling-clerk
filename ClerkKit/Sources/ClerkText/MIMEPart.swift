@@ -33,7 +33,7 @@ public struct MIMEPart: Sendable {
     /// part. Text before the first boundary and after the last is skipped.
     public static func parse(_ data: Data) -> MIMEPart {
         let text = String(data: data, encoding: .isoLatin1) ?? ""
-        
+
         // Find the end of the header block
         let headerEnd: String.Index
         if let range = text.range(of: "\r\n\r\n") {
@@ -44,12 +44,12 @@ public struct MIMEPart: Sendable {
             // No header separator found, treat the whole text as headers
             return MIMEPart(headers: [], body: Data(), parts: [])
         }
-        
+
         let headerText = String(text[..<headerEnd])
         let bodyText = String(text[headerEnd...])
-        
+
         let headers = MIMEHeaders.parse(headerText)
-        
+
         // Check if this is a multipart part
         let contentTypeValue = MIMEHeaders.value("Content-Type", in: headers)
         if let contentTypeValue = contentTypeValue, contentTypeValue.hasPrefix("multipart/") {
@@ -57,11 +57,11 @@ public struct MIMEPart: Sendable {
                 return parseMultipart(bodyText, boundary: boundary, headers: headers)
             }
         }
-        
+
         // Regular part - decode the body
         let bodyBytes = bodyText.data(using: .isoLatin1) ?? Data()
         let decodedBody = MIMEDecoding.decode(bodyBytes, transferEncoding: MIMEHeaders.value("Content-Transfer-Encoding", in: headers))
-        
+
         return MIMEPart(headers: headers, body: decodedBody, parts: [])
     }
 }
@@ -70,22 +70,22 @@ private func parseMultipart(_ bodyText: String, boundary: String, headers: [MIME
     // Create the boundary patterns we're looking for
     let boundaryLine = "--" + boundary
     let endBoundaryLine = "--" + boundary + "--"
-    
+
     // Split by lines to process them
     var lines = bodyText.components(separatedBy: .newlines)
-    
+
     // Handle CRLF line endings properly
     if bodyText.contains("\r\n") && !bodyText.contains("\n") {
         lines = bodyText.components(separatedBy: "\r\n")
     }
-    
+
     var children: [MIMEPart] = []
     var currentPiece = ""
     var inPiece = false
-    
+
     for line in lines {
         let trimmedLine = line.trimmingCharacters(in: .whitespacesAndNewlines)
-        
+
         // Check if this is a boundary line
         if line.hasPrefix("--") && trimmedLine == boundaryLine {
             if inPiece {
@@ -107,6 +107,6 @@ private func parseMultipart(_ bodyText: String, boundary: String, headers: [MIME
             currentPiece += line + "\n"
         }
     }
-    
+
     return MIMEPart(headers: headers, body: Data(), parts: children)
 }
