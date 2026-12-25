@@ -17,7 +17,7 @@ public struct SettingsRoot: View {
             Tab("Folders", systemImage: "folder") {
                 FoldersView(model: model).settingsPauseNotice()
             }
-            Tab("Compression", systemImage: "arrow.down.right.and.arrow.up.left") {
+            Tab("Convert & Compress", systemImage: "arrow.down.right.and.arrow.up.left") {
                 CompressionView(model: model).settingsPauseNotice()
             }
             Tab("Sorting Rules", systemImage: "list.bullet.rectangle") {

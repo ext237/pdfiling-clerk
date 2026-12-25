@@ -57,11 +57,14 @@ public struct RunSetup: Sendable {
                 ruleOwnerID: profile.linkedProfileID ?? profile.profileID
             )
             pipelineProfile.compression = settings.compressionSettings
+            pipelineProfile.conversion = settings.conversionSettings
             let runProfile = RunProfile(
                 name: profile.name,
                 // Local Rules mode uses no model, so none is loaded. CLERK-008-R14.
                 modelName: settings.mode == .localRules ? "" : settings.ollamaModel ?? "",
-                scan: ScanProfile(profileID: profile.profileID, ingestFolder: ingest, archiveRoot: archive),
+                scan: ScanProfile(
+                    profileID: profile.profileID, ingestFolder: ingest, archiveRoot: archive,
+                    extensions: settings.conversionSettings.extensions.union(["pdf"])),
                 pipeline: pipelineProfile
             )
 

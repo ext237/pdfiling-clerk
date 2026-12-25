@@ -135,6 +135,13 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
     public var renameFiles: Bool?
     /// The compression settings. Nil, in settings saved before CLERK-014, means the defaults.
     public var compression: CompressionSettings?
+    /// The Convert to PDF settings. Nil, in settings saved before CLERK-015, means nothing is converted.
+    public var conversion: ConversionSettings?
+
+    /// The Convert to PDF settings, or their defaults. CLERK-015-R01.
+    public var conversionSettings: ConversionSettings {
+        conversion ?? .off
+    }
 
     /// The compression settings, or their defaults. CLERK-014-R01.
     public var compressionSettings: CompressionSettings {
@@ -197,5 +204,6 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
         case foldersMade = "folders_made"
         case renameFiles = "rename_files"
         case compression
+        case conversion
     }
 }
