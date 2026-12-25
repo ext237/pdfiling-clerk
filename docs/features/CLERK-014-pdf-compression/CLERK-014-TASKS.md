@@ -2,7 +2,7 @@
 
 | Task | Title | Result | Covers | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| CLERK-014-T01 | Bundled qpdf | A static qpdf in the app's Resources, signed with the app, and a Swift call that runs it with a time limit. | R06, R14 | — | To do |
+| CLERK-014-T01 | Bundled qpdf | qpdf in the app's Helpers folder, signed with the app, and a Swift call that runs it with a time limit. | R06, R14 | — | Done |
 | CLERK-014-T02 | Settings | The R01 settings in the profile model, the Compression page, and the searchable checkbox. | R01, R02 | — | To do |
 | CLERK-014-T03 | Page check | Which pages are scanned, their image dpi, and whether they have colour. | R03, R04 | — | To do |
 | CLERK-014-T04 | Word places | The OCR keeps where each line was read on the page. | R05 | — | To do |

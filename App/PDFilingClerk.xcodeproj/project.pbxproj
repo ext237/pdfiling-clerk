@@ -131,17 +131,23 @@
 			);
 			inputPaths = (
 				"$(SRCROOT)/scripts/add-background-job.sh",
+				"$(SRCROOT)/scripts/add-qpdf.sh",
+				"$(SRCROOT)/../Vendor/qpdf/qpdf",
+				"$(SRCROOT)/../Vendor/qpdf/libqpdf.30.dylib",
 			);
-			name = "Add background job";
+			name = "Add background job and qpdf";
 			outputFileListPaths = (
 			);
 			outputPaths = (
 				"$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Library/LaunchAgents/app.pdfilingclerk.check.plist",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/clerk",
+				"$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/qpdf",
+				"$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/libqpdf.30.dylib",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Credits.html",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "exec \"$SRCROOT/scripts/add-background-job.sh\"\n";
+			shellScript = "\"$SRCROOT/scripts/add-background-job.sh\"\nexec \"$SRCROOT/scripts/add-qpdf.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

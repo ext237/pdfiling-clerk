@@ -50,3 +50,4 @@
 - The model names the business in a document's heading as its issuer, and gives a document type unless it cannot tell what kind of document it is.
 - Each Settings page says at the top that sorting is paused while Settings is open. Closing Settings turns Start on again when it was on.
 - The + button in Settings shows an empty profile in the page, in place of a separate window. Add Profile needs a name, both folders, a Sort with choice and, for the Ollama model, a model, so a new profile can no longer be left without one.
+- The app carries qpdf 12.4.4 (qpdf's own macOS builds, in `Contents/Helpers`), for making PDFs smaller without quality loss. Its notices are in the About window.
