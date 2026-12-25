@@ -70,8 +70,10 @@ public struct CompressionView: View {
             }
             .disabled(!settings.compressImages)
             Text(Self.levelText(settings.level)).font(.callout).foregroundStyle(.secondary)
-            Toggle("Convert scanned pages to grayscale", isOn: binding(profile, \.grayscale))
-                .disabled(!settings.compressImages)
+            Toggle(isOn: binding(profile, \.grayscale)) {
+                Text("Convert scanned pages to grayscale")
+                Text("Removes the colour from scanned pages. On its own, it keeps their resolution.")
+            }
         }
         Section("Original file") {
             Picker("After a PDF is made smaller", selection: binding(profile, \.original)) {
@@ -80,7 +82,9 @@ public struct CompressionView: View {
                 Text("Delete").tag(OriginalHandling.delete)
             }
             .pickerStyle(.radioGroup)
+            .disabled(!settings.changesFiles)
             Text(Self.originalText(settings.original)).font(.callout).foregroundStyle(.secondary)
+                .opacity(settings.changesFiles ? 1 : 0.5)
         }
     }
 

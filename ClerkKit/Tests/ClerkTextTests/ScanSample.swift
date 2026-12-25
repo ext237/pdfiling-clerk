@@ -37,7 +37,8 @@ enum ScanSample {
     /// Writes a PDF whose pages are scans: one JPEG image (quality 0.95) drawn in `imageRect` of each page.
     static func writeScan(
         to url: URL, pages: Int = 1, dpi: Double = 300, color: Bool = true,
-        lines: [String] = ["Citizens Bank", "Statement of account"], imageRect: CGRect = page
+        lines: [String] = ["Citizens Bank", "Statement of account"], imageRect: CGRect = page,
+        textLayer: String? = nil
     ) throws {
         var box = page
         guard let pdf = CGContext(url as CFURL, mediaBox: &box, nil) else { throw WriteError() }
@@ -45,6 +46,13 @@ enum ScanSample {
         for _ in 0..<pages {
             pdf.beginPDFPage(nil)
             pdf.draw(jpeg, in: imageRect)
+            if let textLayer {
+                let font = CTFontCreateWithName("Helvetica" as CFString, 18, nil)
+                let attributes = [NSAttributedString.Key(kCTFontAttributeName as String): font]
+                pdf.setTextDrawingMode(.invisible)
+                pdf.textPosition = CGPoint(x: 72, y: 700)
+                CTLineDraw(CTLineCreateWithAttributedString(NSAttributedString(string: textLayer, attributes: attributes)), pdf)
+            }
             pdf.endPDFPage()
         }
         pdf.closePDF()
