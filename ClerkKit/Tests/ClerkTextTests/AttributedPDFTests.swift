@@ -34,11 +34,10 @@ import Testing
     }
 
     @Test func aPictureInTheTextIsDrawn() throws {
-        let image = NSImage(size: CGSize(width: 40, height: 40), flipped: false) { rect in
-            NSColor.systemRed.setFill()
-            rect.fill()
-            return true
-        }
+        // A bitmap picture, as in a document or an email; a picture drawn by code may be drawn as shapes.
+        let pixels = try #require(Data(base64Encoded: EmailSample.pixel))
+        let image = try #require(NSImage(data: pixels))
+        image.size = CGSize(width: 40, height: 40)
         let attachment = NSTextAttachment()
         attachment.image = image
         let text = NSMutableAttributedString(string: "Logo: ")

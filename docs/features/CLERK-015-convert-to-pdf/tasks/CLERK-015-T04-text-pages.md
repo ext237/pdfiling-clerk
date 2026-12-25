@@ -1,6 +1,6 @@
 # CLERK-015-T04: Text on PDF pages
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-015](../CLERK-015-FEATURE.md)
 **Covers:** CLERK-015-R05, CLERK-015-R06
 **Files:** `ClerkKit/Sources/ClerkText/AttributedPDF.swift`
