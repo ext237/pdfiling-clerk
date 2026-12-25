@@ -37,8 +37,9 @@ struct PDFilingClerkApp: App {
         .keyboardShortcut("f", modifiers: [.command, .shift])
         Settings {
             SettingsRoot(model: settingsModel)
-                // Opening Settings turns Start off; the user turns it on again after the changes.
-                .onAppear { model.setStart(false) }
+                // Opening Settings turns Start off; closing it turns Start on again when it was on.
+                .onAppear { model.settingsOpened() }
+                .onDisappear { model.settingsClosed() }
         }
         .windowResizability(.contentSize)
     }

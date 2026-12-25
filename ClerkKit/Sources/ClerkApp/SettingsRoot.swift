@@ -12,10 +12,13 @@ public struct SettingsRoot: View {
     public var body: some View {
         TabView {
             SettingsView(model: model)
+                .settingsPauseNotice()
                 .tabItem { Label("Profiles", systemImage: "person.2") }
             FoldersView(model: model)
+                .settingsPauseNotice()
                 .tabItem { Label("Folders", systemImage: "folder") }
             SortingRulesView(containerURL: model.containerURL)
+                .settingsPauseNotice()
                 .tabItem { Label("Sorting Rules", systemImage: "list.bullet.rectangle") }
         }
         .alert(

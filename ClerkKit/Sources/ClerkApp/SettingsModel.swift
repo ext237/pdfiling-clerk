@@ -147,15 +147,25 @@ public final class SettingsModel {
             ollamaStatus = nil
             return
         }
-        ollamaAddress = settings.ollamaAddress
-        guard let address = OllamaAddress.check(settings.ollamaAddress) else {
+        await checkModels(address: settings.ollamaAddress, selected: settings.ollamaModel)
+    }
+
+    /// Lists the models at the default Ollama address, for a profile that is not created yet.
+    public func refreshModelsForNewProfile() async {
+        await checkModels(address: ProfileSettings.defaultOllamaAddress, selected: nil)
+    }
+
+    /// Lists the models at `text` and sets the status line.
+    private func checkModels(address text: String, selected: String?) async {
+        ollamaAddress = text
+        guard let address = OllamaAddress.check(text) else {
             installedModels = []
             ollamaStatus = OllamaStatus.notLocal
             return
         }
         let models = await listModels(address)?.sorted()
         installedModels = models ?? []
-        ollamaStatus = OllamaStatus.line(address: settings.ollamaAddress, models: models, selected: settings.ollamaModel)
+        ollamaStatus = OllamaStatus.line(address: text, models: models, selected: selected)
     }
 
     /// Saves the Ollama address of a profile that has no link, then checks it. An address that is not on this Mac
