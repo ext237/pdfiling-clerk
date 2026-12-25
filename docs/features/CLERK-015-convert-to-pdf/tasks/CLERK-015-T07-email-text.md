@@ -1,6 +1,6 @@
 # CLERK-015-T07: Email text
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-015](../CLERK-015-FEATURE.md)
 **Covers:** CLERK-015-R06, CLERK-015-R07
 **Files:** `ClerkKit/Sources/ClerkText/EmailText.swift`

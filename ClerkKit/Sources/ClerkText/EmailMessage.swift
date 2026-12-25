@@ -44,42 +44,42 @@ public struct EmailMessage: Sendable {
     /// Content-ID. An attachment's name is that file name, or "Unnamed attachment".
     public static func read(_ data: Data) -> EmailMessage? {
         let root = MIMEPart.parse(data)
-        
+
         // Return nil when From and Subject headers are both missing
-        guard 
-            MIMEHeaders.value("From", in: root.headers) != nil || 
-            MIMEHeaders.value("Subject", in: root.headers) != nil 
+        guard
+            MIMEHeaders.value("From", in: root.headers) != nil ||
+            MIMEHeaders.value("Subject", in: root.headers) != nil
         else {
             return nil
         }
-        
+
         let from = MIMEHeaders.decodeWords(MIMEHeaders.value("From", in: root.headers) ?? "")
         let to = MIMEHeaders.decodeWords(MIMEHeaders.value("To", in: root.headers) ?? "")
         let cc = MIMEHeaders.decodeWords(MIMEHeaders.value("Cc", in: root.headers) ?? "")
         let date = MIMEHeaders.value("Date", in: root.headers) ?? ""
         let subject = MIMEHeaders.decodeWords(MIMEHeaders.value("Subject", in: root.headers) ?? "")
-        
+
         var html: String? = nil
         var text: String? = nil
         var pictures: [InlinePicture] = []
         var attachments: [String] = []
-        
+
         // Collect leaf parts - either from root.parts or the root itself if it's a leaf
         let leafParts = collectLeafParts(root.parts.isEmpty ? [root] : root.parts)
-        
+
         for leaf in leafParts {
             let disposition = MIMEHeaders.value("Content-Disposition", in: leaf.headers) ?? ""
             let typeValue = MIMEHeaders.value("Content-Type", in: leaf.headers) ?? ""
             let contentID = MIMEHeaders.value("Content-ID", in: leaf.headers)?.trimmingCharacters(in: CharacterSet(charactersIn: "<>")) ?? ""
-            
+
             // Determine file name
             let fileName = MIMEHeaders.parameter("filename", in: disposition) ??
                 MIMEHeaders.parameter("name", in: typeValue)
-            
+
             // Check if it's an attachment
             let isAttachment = disposition.lowercased().starts(with: "attachment") ||
                 (fileName != nil && contentID.isEmpty)
-            
+
             if isAttachment {
                 let name = fileName.map { MIMEHeaders.decodeWords($0) } ?? "Unnamed attachment"
                 attachments.append(name)
@@ -94,7 +94,7 @@ public struct EmailMessage: Sendable {
                 text = MIMEDecoding.string(leaf.body, charset: MIMEHeaders.parameter("charset", in: typeValue))
             }
         }
-        
+
         return EmailMessage(
             from: from,
             to: to,
@@ -107,11 +107,11 @@ public struct EmailMessage: Sendable {
             attachments: attachments
         )
     }
-    
+
     /// Collects all leaf parts (parts with no children) in depth-first order.
     private static func collectLeafParts(_ parts: [MIMEPart]) -> [MIMEPart] {
         var result: [MIMEPart] = []
-        
+
         for part in parts {
             if part.parts.isEmpty {
                 result.append(part)
@@ -119,7 +119,7 @@ public struct EmailMessage: Sendable {
                 result.append(contentsOf: collectLeafParts(part.parts))
             }
         }
-        
+
         return result
     }
 }
