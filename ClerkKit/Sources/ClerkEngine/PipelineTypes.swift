@@ -23,6 +23,8 @@ public struct PipelineProfile: Sendable {
     public var ruleOwnerID: UUID?
     /// The compression settings. CLERK-014-R01. Off unless the run setup gives the profile's settings.
     public var compression: CompressionSettings = .off
+    /// The Convert to PDF settings. CLERK-015-R08.
+    public var conversion: ConversionSettings = .off
 
     /// Makes a pipeline profile.
     public init(

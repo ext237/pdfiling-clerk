@@ -9,12 +9,15 @@ public struct ScanProfile: Equatable, Sendable {
     public let ingestFolder: URL
     /// The archive root. It can be the same folder as `ingestFolder`.
     public let archiveRoot: URL
+    /// The file extensions that the scan queues, in lowercase: `pdf`, and the CLERK-015 kinds that are on.
+    public let extensions: Set<String>
 
     /// Makes a scan profile.
-    public init(profileID: UUID, ingestFolder: URL, archiveRoot: URL) {
+    public init(profileID: UUID, ingestFolder: URL, archiveRoot: URL, extensions: Set<String> = ["pdf"]) {
         self.profileID = profileID
         self.ingestFolder = ingestFolder
         self.archiveRoot = archiveRoot
+        self.extensions = extensions
     }
 }
 
@@ -60,7 +63,7 @@ public enum IntakeScan {
                 guard values.isRegularFile == true,
                       values.isSymbolicLink != true,
                       values.isAliasFile != true,
-                      url.pathExtension.lowercased() == "pdf" else {
+                      profile.extensions.contains(url.pathExtension.lowercased()) else {
                     return nil
                 }
 
