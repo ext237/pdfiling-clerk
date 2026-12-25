@@ -1,6 +1,6 @@
 # CLERK-014-T05-SUB2: Invisible text
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-014](../CLERK-014-FEATURE.md)
 **Covers:** CLERK-014-R05
 **Files:** `ClerkKit/Sources/ClerkText/RebuildParts.swift`

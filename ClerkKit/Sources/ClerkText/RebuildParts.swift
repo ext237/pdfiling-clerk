@@ -54,5 +54,26 @@ public enum RebuildParts {
     }
 
     /// Draws each line as invisible text at its place in `box` of `context`.
-    public static func drawInvisible(_ lines: [RecognizedLine], in box: CGRect, context: CGContext) {}
+    public static func drawInvisible(_ lines: [RecognizedLine], in box: CGRect, context: CGContext) {
+        for line in lines {
+            let place = CGRect(x: box.minX + line.box.minX * box.width, y: box.minY + line.box.minY * box.height, width: line.box.width * box.width, height: line.box.height * box.height)
+            
+            let font = CTFontCreateWithName("Helvetica" as CFString, place.height, nil)
+            let attributes: [NSAttributedString.Key: Any] = [NSAttributedString.Key(kCTFontAttributeName as String): font]
+            let ctLine = CTLineCreateWithAttributedString(NSAttributedString(string: line.text, attributes: attributes))
+            
+            let width = CTLineGetTypographicBounds(ctLine, nil, nil, nil)
+            if width <= 0 {
+                continue
+            }
+            
+            context.saveGState()
+            context.setTextDrawingMode(.invisible)
+            context.translateBy(x: place.minX, y: place.minY + place.height * 0.2)
+            context.scaleBy(x: place.width / width, y: 1)
+            context.textPosition = .zero
+            CTLineDraw(ctLine, context)
+            context.restoreGState()
+        }
+    }
 }
