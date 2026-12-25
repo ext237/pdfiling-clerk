@@ -97,5 +97,40 @@ public enum HTMLCleaner {
     /// In every `style` attribute and `style` element of `root`, puts `none` in place of each `url(...)` that
     /// is not `data:`, and removes each `@import` line.
     public static func cleanStyles(in root: XMLElement) {
+        // Clean style attributes
+        let styleNodes = (try? root.nodes(forXPath: ".//*[@style]")) ?? []
+        for node in styleNodes {
+            if let element = node as? XMLElement,
+               let styleAttribute = element.attribute(forName: "style"),
+               let oldValue = styleAttribute.stringValue {
+                let newValue = cleanStyle(oldValue)
+                styleAttribute.stringValue = newValue
+            }
+        }
+        
+        // Clean style elements
+        let styleElements = (try? root.nodes(forXPath: ".//style")) ?? []
+        for node in styleElements {
+            if let stringValue = node.stringValue {
+                node.stringValue = cleanStyle(stringValue)
+            }
+        }
+    }
+    
+    /// Cleans CSS by removing @import rules and replacing non-data urls with "none"
+    private static func cleanStyle(_ css: String) -> String {
+        // Remove every @import rule
+        guard let regex1 = try? NSRegularExpression(pattern: "@import[^;]*;?", options: .caseInsensitive) else {
+            return css
+        }
+        var result = regex1.stringByReplacingMatches(in: css, range: NSRange(css.startIndex..., in: css), withTemplate: "")
+        
+        // Replace every url(...) that is not data: with none
+        guard let regex2 = try? NSRegularExpression(pattern: #"url\(\s*['"]?(?!data:)[^)]*\)"#, options: .caseInsensitive) else {
+            return result
+        }
+        result = regex2.stringByReplacingMatches(in: result, range: NSRange(result.startIndex..., in: result), withTemplate: "none")
+        
+        return result
     }
 }
