@@ -33,7 +33,62 @@ public enum ScannedPageParts {
     /// The part of `box`, from 0 to 1, that the images of `pageRef` cover where its content draws them.
     /// Nil when the page draws no image.
     public static func imageCoverage(of pageRef: CGPDFPage, box: CGRect) -> Double? {
-        nil
+        let state = CoverageState()
+        
+        guard let table = CGPDFOperatorTableCreate() else { return nil }
+        
+        // Set up callbacks
+        CGPDFOperatorTableSetCallback(table, "q") { scanner, info in
+            guard let state = CoverageState.from(info) else { return }
+            let last = state.stack.last ?? .identity
+            state.stack.append(last)
+        }
+        
+        CGPDFOperatorTableSetCallback(table, "Q") { scanner, info in
+            guard let state = CoverageState.from(info) else { return }
+            if state.stack.count > 1 {
+                state.stack.removeLast()
+            }
+        }
+        
+        CGPDFOperatorTableSetCallback(table, "cm") { scanner, info in
+            guard let state = CoverageState.from(info) else { return }
+            var values: [CGPDFReal] = Array(repeating: 0, count: 6)
+            for index in 0..<6 {
+                if !CGPDFScannerPopNumber(scanner, &values[5 - index]) {
+                    return
+                }
+            }
+            let matrixA = values[0], matrixB = values[1], matrixC = values[2], matrixD = values[3], matrixE = values[4], matrixF = values[5]
+            let matrix = CGAffineTransform(a: matrixA, b: matrixB, c: matrixC, d: matrixD, tx: matrixE, ty: matrixF)
+            let last = state.stack.last ?? .identity
+            state.stack[state.stack.count - 1] = matrix.concatenating(last)
+        }
+        
+        CGPDFOperatorTableSetCallback(table, "Do") { scanner, info in
+            guard let state = CoverageState.from(info) else { return }
+            let last = state.stack.last ?? .identity
+            let rect = CGRect(x: 0, y: 0, width: 1, height: 1).applying(last)
+            state.drawn.append(rect)
+        }
+        
+        let stream = CGPDFContentStreamCreateWithPage(pageRef)
+        let scanner = CGPDFScannerCreate(stream, table, Unmanaged.passUnretained(state).toOpaque())
+        CGPDFScannerScan(scanner)
+        CGPDFScannerRelease(scanner)
+        CGPDFContentStreamRelease(stream)
+        CGPDFOperatorTableRelease(table)
+        
+        guard !state.drawn.isEmpty else { return nil }
+        
+        var totalArea: CGFloat = 0
+        for rect in state.drawn {
+            let intersection = rect.intersection(box)
+            totalArea += intersection.width * intersection.height
+        }
+        
+        let boxArea = box.width * box.height
+        return Double(totalArea / boxArea)
     }
 
     /// True when `pageRef`, drawn small, has a pixel whose colour channels differ by more than 24.
@@ -86,6 +141,14 @@ public enum ScannedPageParts {
         }
         
         return false
+    }
+}
+
+private final class CoverageState {
+    var stack: [CGAffineTransform] = [.identity]
+    var drawn: [CGRect] = []
+    static func from(_ info: UnsafeMutableRawPointer?) -> CoverageState? {
+        info.map { Unmanaged<CoverageState>.fromOpaque($0).takeUnretainedValue() }
     }
 }
 
