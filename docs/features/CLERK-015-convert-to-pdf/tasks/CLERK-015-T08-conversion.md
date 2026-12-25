@@ -1,6 +1,6 @@
 # CLERK-015-T08: Conversion
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-015](../CLERK-015-FEATURE.md)
 **Covers:** CLERK-015-R04, CLERK-015-R05, CLERK-015-R06, CLERK-015-R09
 **Files:** `ClerkKit/Sources/ClerkText/FileConversion.swift`

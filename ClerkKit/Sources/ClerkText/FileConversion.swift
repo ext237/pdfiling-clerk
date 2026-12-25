@@ -29,6 +29,51 @@ public enum FileConversion {
     /// `EmailText` and `AttributedPDF`. Text pages have `paper` with 72-point margins.
     /// Throws `ConversionError.tooLarge` for a file over `sizeLimit` and `.unreadable` when it cannot be read.
     public static func convert(_ file: URL, kind: ConvertibleKind, paper: CGSize, into folder: URL) throws -> URL {
-        throw ConversionError.unreadable
+        let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        if size > sizeLimit {
+            throw ConversionError.tooLarge
+        }
+        
+        let pdfData: Data
+        
+        switch kind {
+        case .image:
+            guard let data = ImagePDF.make(from: file, paper: paper) else {
+                throw ConversionError.unreadable
+            }
+            pdfData = data
+            
+        case .document:
+            guard let attributedText = DocumentText.read(file) else {
+                throw ConversionError.unreadable
+            }
+            guard let data = AttributedPDF.render(attributedText, paper: paper) else {
+                throw ConversionError.unreadable
+            }
+            pdfData = data
+            
+        case .email:
+            guard let emailData = try? Data(contentsOf: file) else {
+                throw ConversionError.unreadable
+            }
+            guard let emailMessage = EmailMessage.read(emailData) else {
+                throw ConversionError.unreadable
+            }
+            let attributedText = EmailText.attributed(emailMessage)
+            guard let data = AttributedPDF.render(attributedText, paper: paper) else {
+                throw ConversionError.unreadable
+            }
+            pdfData = data
+        }
+        
+        let outputFile = folder.appendingPathComponent(file.deletingPathExtension().lastPathComponent).appendingPathExtension("pdf")
+        
+        do {
+            try pdfData.write(to: outputFile)
+        } catch {
+            throw ConversionError.unreadable
+        }
+        
+        return outputFile
     }
 }
