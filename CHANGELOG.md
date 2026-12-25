@@ -51,3 +51,7 @@
 - Each Settings page says at the top that sorting is paused while Settings is open. Closing Settings turns Start on again when it was on.
 - The + button in Settings shows an empty profile in the page, in place of a separate window. Add Profile needs a name, both folders, a Sort with choice and, for the Ollama model, a model, so a new profile can no longer be left without one.
 - The app carries qpdf 12.4.4 (qpdf's own macOS builds, in `Contents/Helpers`), for making PDFs smaller without quality loss. Its notices are in the About window.
+- Settings has a Compression page for each profile. Make PDFs smaller without quality loss is on by default. Compress scanned page images is off by default, with four levels from High (300 dpi) to Smallest (150 dpi), and an option for grayscale. Pages with no colour become grayscale on their own.
+- Make scanned pages searchable (Settings > Profile, on by default) adds the text read from scanned pages to the PDF as invisible text, so Spotlight and Preview can find it.
+- A PDF that the app changed carries a mark and is never compressed again, also when it is sorted again. The Filing Log reason ends with the sizes, such as "Made smaller: 8.7 MB to 3.7 MB."
+- The original of a changed PDF goes to the Trash (default), to the Original Copies folder of the ingest folder, or is deleted. Signed and locked PDFs are never changed.

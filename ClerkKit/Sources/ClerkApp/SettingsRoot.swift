@@ -17,6 +17,9 @@ public struct SettingsRoot: View {
             FoldersView(model: model)
                 .settingsPauseNotice()
                 .tabItem { Label("Folders", systemImage: "folder") }
+            CompressionView(model: model)
+                .settingsPauseNotice()
+                .tabItem { Label("Compression", systemImage: "arrow.down.right.and.arrow.up.left") }
             SortingRulesView(containerURL: model.containerURL)
                 .settingsPauseNotice()
                 .tabItem { Label("Sorting Rules", systemImage: "list.bullet.rectangle") }
