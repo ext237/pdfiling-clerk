@@ -19,6 +19,18 @@ import Testing
         return try #require(CGPDFDocument(provider)?.page(at: 1))
     }
 
+    private static func pdfSize(_ image: CGImage) throws -> Int {
+        let data = NSMutableData()
+        let consumer = try #require(CGDataConsumer(data: data as CFMutableData))
+        var box = ScanSample.page
+        let context = try #require(CGContext(consumer: consumer, mediaBox: &box, nil))
+        context.beginPDFPage(nil)
+        context.draw(image, in: box)
+        context.endPDFPage()
+        context.closePDF()
+        return data.length
+    }
+
     @Test func thePageImageHasTheSizeOfItsDpi() throws {
         let colour = try #require(RebuildParts.pageImage(try Self.pageRef(), box: ScanSample.page, dpi: 150, gray: false))
         #expect(colour.width == 1275 && colour.height == 1650)
@@ -33,8 +45,9 @@ import Testing
         let high = try #require(RebuildParts.jpeg(image, quality: 0.9))
         let low = try #require(RebuildParts.jpeg(image, quality: 0.3))
         #expect(high.width == 1275 && high.height == 1650)
-        let highSize = try #require(high.dataProvider?.data.map { CFDataGetLength($0) })
-        let lowSize = try #require(low.dataProvider?.data.map { CFDataGetLength($0) })
+        // A PDF keeps a JPEG image as JPEG bytes, so its size shows the size of the JPEG.
+        let highSize = try Self.pdfSize(high)
+        let lowSize = try Self.pdfSize(low)
         #expect(lowSize < highSize)
         #expect(highSize < 1275 * 1650 * 3 / 4)
     }

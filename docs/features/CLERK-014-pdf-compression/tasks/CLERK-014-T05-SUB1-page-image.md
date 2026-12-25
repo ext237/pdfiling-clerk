@@ -1,6 +1,6 @@
 # CLERK-014-T05-SUB1: Page image
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-014](../CLERK-014-FEATURE.md)
 **Covers:** CLERK-014-R04
 **Files:** `ClerkKit/Sources/ClerkText/RebuildParts.swift`
