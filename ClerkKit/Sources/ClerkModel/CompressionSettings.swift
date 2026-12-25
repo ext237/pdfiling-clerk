@@ -79,7 +79,7 @@ public struct CompressionSettings: Codable, Equatable, Sendable {
 
     /// True when any step can change a PDF.
     public var changesFiles: Bool {
-        lossless || compressImages || searchable
+        lossless || compressImages || grayscale || searchable
     }
 
     private enum CodingKeys: String, CodingKey {

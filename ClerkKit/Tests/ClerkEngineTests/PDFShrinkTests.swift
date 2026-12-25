@@ -19,16 +19,31 @@ import Testing
 enum EngineScanPdf {
     struct WriteError: Error {}
 
-    static func write(to url: URL, pages: Int = 2) throws {
+    /// The words of the invisible text layer that `write(to:pages:textLayer:)` adds.
+    static let layerText = "Scanner layer words"
+
+    static func write(to url: URL, pages: Int = 2, textLayer: Bool = false) throws {
         var box = CGRect(x: 0, y: 0, width: 612, height: 792)
         guard let pdf = CGContext(url as CFURL, mediaBox: &box, nil) else { throw WriteError() }
         let image = try jpeg()
         for _ in 0..<pages {
             pdf.beginPDFPage(nil)
             pdf.draw(image, in: box)
+            if textLayer { drawTextLayer(layerText, in: pdf) }
             pdf.endPDFPage()
         }
         pdf.closePDF()
+    }
+
+    /// Draws `text` as an invisible line near the top of the page, as a scanner's text layer does.
+    static func drawTextLayer(_ text: String, in pdf: CGContext) {
+        let font = CTFontCreateWithName("Helvetica" as CFString, 18, nil)
+        let attributes = [NSAttributedString.Key(kCTFontAttributeName as String): font]
+        pdf.saveGState()
+        pdf.setTextDrawingMode(.invisible)
+        pdf.textPosition = CGPoint(x: 72, y: 700)
+        CTLineDraw(CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes)), pdf)
+        pdf.restoreGState()
     }
 
     private static func jpeg() throws -> CGImage {
@@ -100,6 +115,44 @@ struct EngineFixedLines: PageLineRecognizer {
         #expect(mark.sizeBefore == result.sizeBefore)
         #expect(PDFFacts.read(result.file).keywords.contains("bank"))
         #expect(result.reasonSuffix.hasPrefix("Made smaller: "))
+    }
+
+    @Test func aScanWithATextLayerIsSmallerAndKeepsItsText() async throws {
+        let folder = try EngineTestFolder()
+        defer { folder.remove() }
+        let source = folder.url.appendingPathComponent("scan.pdf")
+        try EngineScanPdf.write(to: source, textLayer: true)
+        let settings = CompressionSettings(
+            lossless: false, compressImages: true, level: .balanced, grayscale: false, searchable: true,
+            original: .keepCopy)
+
+        let result = try #require(await PDFShrink.shrink(
+            source, settings: settings, tags: [], appData: Self.appData(), qpdf: nil, recognizer: EngineFixedLines()))
+
+        #expect(result.sizeAfter < result.sizeBefore)
+        let document = try #require(PDFDocument(url: result.file))
+        #expect(document.page(at: 1)?.string?.contains(EngineScanPdf.layerText) == true)
+        // The page already had text, so no OCR text was added.
+        #expect(document.page(at: 1)?.string?.contains("Citizens Bank") == false)
+        #expect(PDFFacts.read(result.file).appData?.compression?.steps == ["images"])
+    }
+
+    @Test func grayscaleAloneRedrawsAColourScan() async throws {
+        let folder = try EngineTestFolder()
+        defer { folder.remove() }
+        let source = folder.url.appendingPathComponent("scan.pdf")
+        try EngineScanPdf.write(to: source)
+        let settings = CompressionSettings(
+            lossless: false, compressImages: false, level: .small, grayscale: true, searchable: false,
+            original: .keepCopy)
+
+        let result = try #require(await PDFShrink.shrink(
+            source, settings: settings, tags: [], appData: Self.appData(), qpdf: nil, recognizer: EngineFixedLines()))
+
+        #expect(result.sizeAfter < result.sizeBefore)
+        let mark = try #require(PDFFacts.read(result.file).appData?.compression)
+        #expect(mark.steps == ["grayscale"])
+        #expect(mark.level == nil)
     }
 
     @Test func aMarkedPdfIsNeverShrunkAgain() async throws {

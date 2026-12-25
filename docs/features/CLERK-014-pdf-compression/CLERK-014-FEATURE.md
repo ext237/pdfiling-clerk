@@ -52,11 +52,15 @@ None.
 
 **CLERK-014-R02** Settings must have a **Compression** page with a profile picker and every setting of R01 except **Make scanned pages searchable**, which is in Settings > Profile under Rename files.
 
-- Image quality and Convert to grayscale are turned off while Compress scanned page images is off.
+- Image quality is turned off while Compress scanned page images is off. Convert to grayscale stays on, because it works alone (R04).
+- The Original file choices are turned off while no setting changes files.
 - The page explains each level in one line, such as "Balanced: 200 dpi, 80% JPEG. Good for most scans."
 - **Delete** says "The original cannot be got back."
 
-**CLERK-014-R03** The engine must treat a page as scanned when it has no embedded text and one image that covers at least 90% of the page.
+**CLERK-014-R03** The engine must treat a page as scanned when it has one image that covers at least 90% of the page, with or without embedded text.
+**Why:** Many scanners add an invisible text layer. Owner's test scan had one and was not made smaller.
+
+- A redrawn page that had embedded text keeps that text as invisible lines at the same places. R05 adds OCR text only to pages without text.
 
 - The engine reads the image from the page itself, and reads its text again with OCR when it adds the text of R05, so pages that the first read skipped are searchable too.
 
@@ -64,6 +68,7 @@ None.
 **Why:** The resolution saves more space than the JPEG quality, so each level sets both. Owner: "about 80% for images is a good start".
 
 - A page whose image has no colour becomes grayscale. With Convert scanned pages to grayscale on, each scanned page becomes grayscale.
+- With Convert scanned pages to grayscale on and Compress scanned page images off, the engine draws each colour scanned page again in grayscale at its own dpi, at most 300, with 90% JPEG. Owner: someone "may want to maintain the quality, but remove the color to save space".
 
 **CLERK-014-R05** When Make scanned pages searchable is on, the engine must add the OCR text of each scanned page as invisible text at the place where it was read.
 
@@ -99,6 +104,7 @@ None.
 | --- | --- | --- |
 | 2026-12-24 | First version. | Owner request. |
 | 2026-12-24 | R10: the mark holds the size before; the size after is in the Filing Log. R03: the rebuild reads the page with OCR itself. | Found while building. |
+| 2026-12-25 | R03: scanned pages may have a text layer, which a redrawn page keeps. R04: grayscale works alone. R02: Original file choices are off while nothing changes files. | Owner's hand test: a 2.4 MB scan was not made smaller. |
 
 ## Related
 

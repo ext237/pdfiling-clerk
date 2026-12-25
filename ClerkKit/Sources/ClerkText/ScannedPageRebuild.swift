@@ -13,13 +13,16 @@ public struct RebuildOptions: Equatable, Sendable {
     public let grayscale: Bool
     /// Add the OCR lines as invisible text.
     public let searchable: Bool
+    /// The dpi of the new image, when it is not the level's dpi.
+    public let dpi: Double?
 
     /// Makes the options.
-    public init(compress: Bool, level: ImageLevel, grayscale: Bool, searchable: Bool) {
+    public init(compress: Bool, level: ImageLevel, grayscale: Bool, searchable: Bool, dpi: Double? = nil) {
         self.compress = compress
         self.level = level
         self.grayscale = grayscale
         self.searchable = searchable
+        self.dpi = dpi
     }
 }
 
@@ -54,7 +57,7 @@ public enum ScannedPageRebuild {
             context.drawPDFPage(pageRef)
         } else {
             let gray = options.grayscale || !facts.hasColor
-            guard let image = RebuildParts.pageImage(pageRef, box: box, dpi: options.level.dpi, gray: gray),
+            guard let image = RebuildParts.pageImage(pageRef, box: box, dpi: options.dpi ?? options.level.dpi, gray: gray),
                   let jpegImage = RebuildParts.jpeg(image, quality: options.level.quality) else {
                 return nil
             }
@@ -62,8 +65,10 @@ public enum ScannedPageRebuild {
             pageImage = image
         }
 
-        // Draw the text, read from the page image when there is one
-        if options.searchable {
+        // A redrawn page keeps its own text layer; a page without one gets OCR text when asked
+        if options.compress, facts.hasText {
+            RebuildParts.drawInvisible(PageTextLines.lines(of: page, box: box), in: box, context: context)
+        } else if options.searchable, !facts.hasText {
             guard let image = pageImage ?? RebuildParts.pageImage(pageRef, box: box, dpi: 300, gray: false) else {
                 return nil
             }

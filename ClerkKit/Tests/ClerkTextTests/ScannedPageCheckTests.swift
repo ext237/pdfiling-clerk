@@ -34,6 +34,13 @@ import Testing
         #expect(!facts.hasColor)
     }
 
+    @Test func aScanWithATextLayerIsAScanWithText() throws {
+        let page = try Self.firstPage { try ScanSample.writeScan(to: $0, textLayer: "Scanner layer words") }
+        let facts = try #require(ScannedPageCheck.facts(of: page))
+        #expect(facts.hasText)
+        #expect(abs(facts.imageDPI - 300) < 2)
+    }
+
     @Test func aPageWithTextIsNotAScan() throws {
         let page = try Self.firstPage { try ScanSample.writeText(to: $0) }
         #expect(ScannedPageCheck.facts(of: page) == nil)

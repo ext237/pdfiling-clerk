@@ -8,23 +8,23 @@ public struct ScannedPageFacts: Equatable, Sendable {
     public let imageDPI: Double
     /// True when the page image has colour.
     public let hasColor: Bool
+    /// True when the page already has embedded text, such as a text layer that the scanner added.
+    public let hasText: Bool
 
     /// Makes the facts.
-    public init(imageDPI: Double, hasColor: Bool) {
+    public init(imageDPI: Double, hasColor: Bool, hasText: Bool = false) {
         self.imageDPI = imageDPI
         self.hasColor = hasColor
+        self.hasText = hasText
     }
 }
 
-/// Finds scanned pages: no embedded text, and one image that covers the page. CLERK-014-R03.
+/// Finds scanned pages: one image that covers the page, with or without a text layer. CLERK-014-R03.
 public enum ScannedPageCheck {
     /// Returns the facts of `page` when it is a scanned page, or nil when it is not.
     public static func facts(of page: PDFPage) -> ScannedPageFacts? {
-        // 1. If page.string, with whitespace and newlines trimmed, is not empty, return nil
-        // A page with no text at all gives nil.
-        if let pageString = page.string, !pageString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return nil
-        }
+        // 1. Scanners often add a text layer, so text does not rule a page out
+        let hasText = !(page.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 
         // 2. Get page.pageRef (a CGPDFPage). Return nil when it is nil
         guard let pageRef = page.pageRef else {
@@ -57,7 +57,7 @@ public enum ScannedPageCheck {
         let hasColor = ScannedPageParts.hasColor(pageRef, box: box)
         
         // 9. Return the facts
-        return ScannedPageFacts(imageDPI: imageDPI, hasColor: hasColor)
+        return ScannedPageFacts(imageDPI: imageDPI, hasColor: hasColor, hasText: hasText)
     }
     
     private static func getMatchingImageDimensions(_ imageSize: CGSize, box: CGRect, rotation: Int) -> (Double, Double) {

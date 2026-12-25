@@ -81,23 +81,31 @@ public enum PDFShrink {
     private static func rebuildPages(
         _ document: PDFDocument, settings: CompressionSettings, recognizer: any PageLineRecognizer, deadline: Date
     ) -> (steps: [String], changed: Int)? {
-        guard settings.compressImages || settings.searchable else { return ([], 0) }
+        guard settings.compressImages || settings.grayscale || settings.searchable else { return ([], 0) }
         var steps: Set<String> = []
         var changed = 0
         for index in 0..<document.pageCount {
             guard Date() < deadline else { return nil }
             guard let page = document.page(at: index), let facts = ScannedPageCheck.facts(of: page) else { continue }
             // CLERK-014-R04: a page at or below the level's resolution keeps its image.
-            let compress = settings.compressImages && facts.imageDPI > settings.level.dpi + 1
-            guard compress || settings.searchable else { continue }
+            let shrinkImage = settings.compressImages && facts.imageDPI > settings.level.dpi + 1
+            // Grayscale on its own redraws a colour page at its own resolution, up to the level's.
+            let grayOnly = !shrinkImage && settings.grayscale && facts.hasColor
+            let compress = shrinkImage || grayOnly
+            let level = settings.compressImages ? settings.level : .high
+            // A page that already has text is searchable; it is only redrawn to make it smaller.
+            let addText = settings.searchable && !facts.hasText
+            guard compress || addText else { continue }
             let options = RebuildOptions(
-                compress: compress, level: settings.level, grayscale: settings.grayscale, searchable: settings.searchable)
+                compress: compress, level: level, grayscale: settings.grayscale, searchable: addText,
+                dpi: grayOnly ? min(facts.imageDPI, level.dpi) : nil)
             guard let data = ScannedPageRebuild.rebuild(page, facts: facts, options: options, recognizer: recognizer),
                   let newPage = PDFDocument(data: data)?.page(at: 0) else { continue }
             document.removePage(at: index)
             document.insert(newPage, at: index)
-            if compress { steps.insert("images") }
-            if settings.searchable { steps.insert("searchable") }
+            if shrinkImage { steps.insert("images") }
+            if grayOnly { steps.insert("grayscale") }
+            if addText { steps.insert("searchable") }
             changed += 1
         }
         return (steps.sorted(), changed)
