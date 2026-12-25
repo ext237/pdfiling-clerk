@@ -108,6 +108,7 @@ The attackers and the input sources that the feature SEC documents use. A featur
 | 11 | [CLERK-011](../features/CLERK-011-cli-and-background/) | Command-line tool and background watching | CLERK-G01, CLERK-C02 | CLERK-006 | Milestone 3 |
 | 12 | [CLERK-012](../features/CLERK-012-settings-backup/) | Settings backup and restore | CLERK-G01 | CLERK-001, CLERK-007, CLERK-008 | Milestone 3 |
 | 13 | [CLERK-013](../features/CLERK-013-ollama-connection/) | Ollama address and connection status | CLERK-G01 | CLERK-003 | Milestone 3 |
+| 14 | [CLERK-014](../features/CLERK-014-pdf-compression/) | Smaller PDFs and searchable scans | CLERK-G01 | CLERK-002, CLERK-004 | Milestone 4 |
 
 ## Scope baseline
 
@@ -252,5 +253,6 @@ Milestone 3 holds the archive index with tags (CLERK-005, done), the Filing Log 
 | 2026-12-23 | CLERK-005 moves to milestone 3. Milestone 2 is CLERK-007 only. | Owner decision after the milestone 2 review. | ext237 |
 | 2026-12-23 | New requirements CLERK-004-R38, R39 and CLERK-001-R36: a Rename files setting for each profile, and a duplicate gets the name of its match. Built first in milestone 3. | Owner request after the duplicate hand test. | ext237 |
 | 2026-12-23 | New feature CLERK-013: the Ollama address field and the connection status in Settings. Built in milestone 3, after the Rename files setting. | Owner request: Ollama settings must be discoverable, not hard coded. | ext237 |
+| 2026-12-24 | New feature CLERK-014: smaller PDFs, searchable scans, and the Original Copies folder. Milestone 4. | Owner request. | ext237 |
 | 2026-12-23 | The duplicate check is removed (CLERK-005-R17 to R21, R10, R03; CLERK-004-R39). The index stays for tags and search, and refreshes when no PDF waits. | Owner: it missed duplicates whose bytes differ, and a list of hashes of thousands of PDFs is not wanted. Revisit with a better method. | ext237 |
 | 2026-12-23 | CLERK-009 becomes the Filing Log only: undo, holds and review actions are removed. The log of each profile moves from the ingest folder to the app's container (CLERK-004-R30). | Owner: keep it simple and fast with thousands of entries. | ext237 |
