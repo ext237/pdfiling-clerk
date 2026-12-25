@@ -45,13 +45,18 @@ public enum ScannedPageCheck {
             return nil
         }
         
-        // 6. Calculate DPI
+        // 6. Check image coverage - must cover at least 90% of the page
+        guard let coverage = ScannedPageParts.imageCoverage(of: pageRef, box: box), coverage >= 0.9 else {
+            return nil
+        }
+        
+        // 7. Calculate DPI
         let imageDPI = calculateImageDPI(imageWidth, imageHeight, box: box)
         
-        // 7. Check if image has color
+        // 8. Check if image has color
         let hasColor = ScannedPageParts.hasColor(pageRef, box: box)
         
-        // 8. Return the facts
+        // 9. Return the facts
         return ScannedPageFacts(imageDPI: imageDPI, hasColor: hasColor)
     }
     

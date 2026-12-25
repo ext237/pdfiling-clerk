@@ -1,6 +1,6 @@
 # CLERK-014-T03-SUB4: Use the coverage
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-014](../CLERK-014-FEATURE.md)
 **Covers:** CLERK-014-R03
 **Files:** `ClerkKit/Sources/ClerkText/ScannedPageCheck.swift`
