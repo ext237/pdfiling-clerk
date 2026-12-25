@@ -1,6 +1,6 @@
 # CLERK-015-T03-SUB2: Attributes
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-015](../CLERK-015-FEATURE.md)
 **Covers:** CLERK-015-R07
 **Files:** `ClerkKit/Sources/ClerkText/HTMLCleaner.swift`

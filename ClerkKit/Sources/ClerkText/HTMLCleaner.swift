@@ -51,6 +51,47 @@ public enum HTMLCleaner {
     /// Removes from every element of `root` the event attributes (`on...`) and the `srcset`, `background`,
     /// `poster`, `lowsrc` and `dynsrc` attributes.
     public static func removeAttributes(in root: XMLElement) {
+        // Get all elements including root itself
+        let allElements = (try? root.nodes(forXPath: ".//*")) ?? []
+        var elementsToProcess = [XMLElement]()
+        elementsToProcess.append(root)
+        elementsToProcess.append(contentsOf: allElements.compactMap { $0 as? XMLElement })
+        
+        // Process each element
+        for element in elementsToProcess {
+            // Skip elements that are not XMLElement instances
+            guard let element = element as? XMLElement else {
+                continue
+            }
+            
+            // Get attribute names
+            let names = element.attributes?.compactMap(\.name) ?? []
+            
+            // Remove unwanted attributes
+            for name in names {
+                if shouldRemoveAttribute(named: name) {
+                    element.removeAttribute(forName: name)
+                }
+            }
+        }
+    }
+    
+    /// Returns true if the attribute should be removed based on its name.
+    private static func shouldRemoveAttribute(named name: String) -> Bool {
+        let lowercasedName = name.lowercased()
+        
+        // Remove attributes that start with "on"
+        if lowercasedName.hasPrefix("on") {
+            return true
+        }
+        
+        // Remove specific attribute names
+        switch lowercasedName {
+        case "srcset", "background", "poster", "lowsrc", "dynsrc":
+            return true
+        default:
+            return false
+        }
     }
 
     /// In every `style` attribute and `style` element of `root`, puts `none` in place of each `url(...)` that
