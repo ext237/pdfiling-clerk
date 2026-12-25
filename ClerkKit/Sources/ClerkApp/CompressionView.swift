@@ -2,7 +2,7 @@ import ClerkModel
 import ClerkStorage
 import SwiftUI
 
-/// The Compression page of Settings. CLERK-014-R02.
+/// The Convert & Compress page of Settings. CLERK-014-R02, CLERK-015-R01.
 public struct CompressionView: View {
     /// The model of the window.
     public let model: SettingsModel
@@ -48,6 +48,8 @@ public struct CompressionView: View {
     @ViewBuilder
     private func sections(_ profile: Profile) -> some View {
         let settings = profile.ownSettings.compressionSettings
+        let changesFiles = settings.changesFiles || profile.ownSettings.conversionSettings.anyOn
+        ConversionSection(model: model, profile: profile)
         Section("Smaller files") {
             Toggle(isOn: binding(profile, \.lossless)) {
                 Text("Make PDFs smaller without quality loss")
@@ -74,8 +76,8 @@ public struct CompressionView: View {
         }
         Section("Original file") {
             // The label is a row of its own, so the choices get the whole row and stack vertically.
-            Text("After PDF Compression")
-            Picker("After PDF Compression", selection: binding(profile, \.original)) {
+            Text("After PDF Conversion or Compression")
+            Picker("After PDF Conversion or Compression", selection: binding(profile, \.original)) {
                 Text("Move to Trash").tag(OriginalHandling.trash)
                 Text("Keep a copy in the Original Copies folder").tag(OriginalHandling.keepCopy)
                 Text("Delete").tag(OriginalHandling.delete)
@@ -84,9 +86,9 @@ public struct CompressionView: View {
             .labelsHidden()
             .padding(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .disabled(!settings.changesFiles)
+            .disabled(!changesFiles)
             Text(Self.originalText(settings.original)).font(.callout)
-                .foregroundStyle(settings.changesFiles ? .secondary : .tertiary)
+                .foregroundStyle(changesFiles ? .secondary : .tertiary)
         }
     }
 

@@ -33,16 +33,16 @@ public enum FileConversion {
         if size > sizeLimit {
             throw ConversionError.tooLarge
         }
-        
+
         let pdfData: Data
-        
+
         switch kind {
         case .image:
             guard let data = ImagePDF.make(from: file, paper: paper) else {
                 throw ConversionError.unreadable
             }
             pdfData = data
-            
+
         case .document:
             guard let attributedText = DocumentText.read(file) else {
                 throw ConversionError.unreadable
@@ -51,7 +51,7 @@ public enum FileConversion {
                 throw ConversionError.unreadable
             }
             pdfData = data
-            
+
         case .email:
             guard let emailData = try? Data(contentsOf: file) else {
                 throw ConversionError.unreadable
@@ -65,15 +65,15 @@ public enum FileConversion {
             }
             pdfData = data
         }
-        
+
         let outputFile = folder.appendingPathComponent(file.deletingPathExtension().lastPathComponent).appendingPathExtension("pdf")
-        
+
         do {
             try pdfData.write(to: outputFile)
         } catch {
             throw ConversionError.unreadable
         }
-        
+
         return outputFile
     }
 }

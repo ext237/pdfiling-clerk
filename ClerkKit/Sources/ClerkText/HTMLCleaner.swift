@@ -52,26 +52,12 @@ public enum HTMLCleaner {
     /// `poster`, `lowsrc` and `dynsrc` attributes.
     public static func removeAttributes(in root: XMLElement) {
         // Get all elements including root itself
-        let allElements = (try? root.nodes(forXPath: ".//*")) ?? []
-        var elementsToProcess = [XMLElement]()
-        elementsToProcess.append(root)
-        elementsToProcess.append(contentsOf: allElements.compactMap { $0 as? XMLElement })
-
-        // Process each element
-        for element in elementsToProcess {
-            // Skip elements that are not XMLElement instances
-            guard let element = element as? XMLElement else {
-                continue
-            }
-
-            // Get attribute names
+        let descendants = ((try? root.nodes(forXPath: ".//*")) ?? []).compactMap { $0 as? XMLElement }
+        for element in [root] + descendants {
             let names = element.attributes?.compactMap(\.name) ?? []
 
-            // Remove unwanted attributes
-            for name in names {
-                if shouldRemoveAttribute(named: name) {
-                    element.removeAttribute(forName: name)
-                }
+            for name in names where shouldRemoveAttribute(named: name) {
+                element.removeAttribute(forName: name)
             }
         }
     }

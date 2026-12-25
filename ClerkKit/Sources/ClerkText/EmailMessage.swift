@@ -59,8 +59,8 @@ public struct EmailMessage: Sendable {
         let date = MIMEHeaders.value("Date", in: root.headers) ?? ""
         let subject = MIMEHeaders.decodeWords(MIMEHeaders.value("Subject", in: root.headers) ?? "")
 
-        var html: String? = nil
-        var text: String? = nil
+        var html: String?
+        var text: String?
         var pictures: [InlinePicture] = []
         var attachments: [String] = []
 
