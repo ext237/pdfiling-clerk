@@ -1,6 +1,6 @@
 # CLERK-014-T03: Page check
 
-**Status:** Ready (SUB3: the parts are done)
+**Status:** Done
 **Feature:** [CLERK-014](../CLERK-014-FEATURE.md)
 **Covers:** CLERK-014-R03, CLERK-014-R04
 **Files:** `ClerkKit/Sources/ClerkText/ScannedPageCheck.swift`
