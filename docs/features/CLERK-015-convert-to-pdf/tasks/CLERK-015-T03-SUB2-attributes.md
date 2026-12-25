@@ -16,7 +16,9 @@ Fill in `removeAttributes(in:)`.
 
 ## Changes
 
-1. Get every element with `(try? root.nodes(forXPath: "//*")) ?? []`, and add `root` itself to the list. Skip a node that is not an `XMLElement`.
+Search with a path that starts with `.//`, never `//`: the element may no longer belong to its parsed document, and a `//` search then finds nothing.
+
+1. Get every element with `(try? root.nodes(forXPath: ".//*")) ?? []`, and add `root` itself to the list. Skip a node that is not an `XMLElement`.
 2. For each element, read the attribute names first: `let names = element.attributes?.compactMap(\.name) ?? []`.
 3. Then, for each name: when `name.lowercased()` starts with `"on"`, or is one of `"srcset"`, `"background"`, `"poster"`, `"lowsrc"`, `"dynsrc"`, call `element.removeAttribute(forName: name)`.
 

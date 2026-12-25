@@ -5,7 +5,7 @@
 | CLERK-015-T01 | Settings model | `ConversionSettings`, `ConvertibleKind`, the profile field, the scan extensions, the pipeline field, the paper size. | R01, R03 | — | Done (supervisor) |
 | CLERK-015-T02 | Image to PDF | `ImagePDF.make`: one page per image, upright, fitted to the paper. | R04 | — | Ready |
 | CLERK-015-T03 | HTML cleaner | `HTMLCleaner.clean`: nothing left that loads from outside. | R07 | — | Split |
-| CLERK-015-T03-SUB1 | Elements and pictures | `removeElements`, `removePictures`. | R07 | — | Ready |
+| CLERK-015-T03-SUB1 | Elements and pictures | `removeElements`, `removePictures`. | R07 | — | Done |
 | CLERK-015-T03-SUB2 | Attributes | `removeAttributes`. | R07 | — | Ready |
 | CLERK-015-T03-SUB3 | Styles | `cleanStyles`. | R07 | — | Ready |
 | CLERK-015-T04 | Text on pages | `AttributedPDF.render`: styled text and pictures on pages with margins. | R05, R06 | — | Ready |

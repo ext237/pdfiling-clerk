@@ -29,10 +29,23 @@ public enum HTMLCleaner {
 
     /// Removes every element named in `removedElements` from `root`, with all it holds.
     public static func removeElements(in root: XMLElement) {
+        for name in removedElements {
+            let nodes = (try? root.nodes(forXPath: ".//\(name)")) ?? []
+            for node in nodes {
+                node.detach()
+            }
+        }
     }
 
     /// Removes every `img` element of `root` whose `src` does not start with `data:`.
     public static func removePictures(in root: XMLElement) {
+        let nodes = (try? root.nodes(forXPath: ".//img")) ?? []
+        for node in nodes {
+            let src = (node as? XMLElement)?.attribute(forName: "src")?.stringValue ?? ""
+            if !src.lowercased().hasPrefix("data:") {
+                node.detach()
+            }
+        }
     }
 
     /// Removes from every element of `root` the event attributes (`on...`) and the `srcset`, `background`,
