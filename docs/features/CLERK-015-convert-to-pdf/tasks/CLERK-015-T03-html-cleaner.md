@@ -1,6 +1,6 @@
 # CLERK-015-T03: HTML cleaner
 
-**Status:** Ready
+**Status:** Split into SUB1 (elements), SUB2 (attributes), SUB3 (styles)
 **Feature:** [CLERK-015](../CLERK-015-FEATURE.md)
 **Covers:** CLERK-015-R07
 **Files:** `ClerkKit/Sources/ClerkText/HTMLCleaner.swift`
