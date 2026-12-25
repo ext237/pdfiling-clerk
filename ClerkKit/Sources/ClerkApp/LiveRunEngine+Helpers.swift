@@ -14,8 +14,11 @@ extension LiveRunEngine {
         ProcessingController(containerURL: containerURL, holder: holder, history: history) { profile, log in
             let client = OllamaClient(address: addresses[profile.scan.profileID] ?? fallback)
             let modelClient = OllamaModelClient(client: client, model: profile.modelName)
-            return FilingPipeline(preparation: TextPreparation(), classifier: Classifier(client: modelClient), log: log,
-                                  index: index, profileID: profile.scan.profileID, rules: rules)
+            var pipeline = FilingPipeline(
+                preparation: TextPreparation(), classifier: Classifier(client: modelClient), log: log,
+                index: index, profileID: profile.scan.profileID, rules: rules)
+            pipeline.qpdf = BundledQPDF.inApp()
+            return pipeline
         }
     }
 

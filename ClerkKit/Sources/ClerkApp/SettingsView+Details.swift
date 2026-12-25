@@ -34,6 +34,15 @@ extension SettingsView {
                 Text(Self.renameExample(profile.ownSettings.renamesFiles))
             }.disabled(profile.linkedProfileID != nil)
                 .help(profile.linkedProfileID != nil ? "This profile uses the settings of the profile it is linked to." : "Give each filed PDF a name made of its date, issuer and document type.")
+            // CLERK-014-R02: searchable scans, with the other settings that change filed files.
+            Toggle(isOn: Binding(get: { profile.ownSettings.compressionSettings.searchable }, set: { value in
+                var compression = profile.ownSettings.compressionSettings
+                compression.searchable = value
+                Task { await model.setCompression(profile.profileID, compression) }
+            })) {
+                Text("Make scanned pages searchable")
+                Text("Adds the text read from scanned pages to the PDF, so Spotlight and Preview can find it.")
+            }.disabled(profile.linkedProfileID != nil)
             WatchToggle(model: model, profile: profile)
         }.onChange(of: profile.profileID, initial: true) {
             draftName = profile.name

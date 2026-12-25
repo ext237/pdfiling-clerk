@@ -27,13 +27,15 @@ public struct MovePlan: Sendable {
     /// The outcome of the result record when the move succeeds.
     public let outcome: FilingOutcome
     /// The reason of the result record when the move succeeds.
-    public let reason: String
+    public var reason: String
     /// The provider and the model, for a filing by a model.
     public let providerAndModel: String?
     /// The search tags to merge into the keywords of the staged copy.
     public let tags: [String]
     /// The app data for the staged copy. Nil writes no tags, as for a PDF bound for a reserved folder. CLERK-005-R13.
     public let appData: ClerkAppData?
+    /// A smaller file to publish in place of a copy of the source. CLERK-014.
+    public var replacement: MoveReplacement?
 
     /// Makes a plan.
     public init(
@@ -45,7 +47,8 @@ public struct MovePlan: Sendable {
         reason: String,
         providerAndModel: String?,
         tags: [String] = [],
-        appData: ClerkAppData? = nil
+        appData: ClerkAppData? = nil,
+        replacement: MoveReplacement? = nil
     ) {
         self.operationID = operationID
         self.source = source
@@ -56,6 +59,24 @@ public struct MovePlan: Sendable {
         self.providerAndModel = providerAndModel
         self.tags = tags
         self.appData = appData
+        self.replacement = replacement
+    }
+}
+
+/// A new file to publish in place of a copy of the source, and what happens to the source. CLERK-014-R11.
+public struct MoveReplacement: Sendable {
+    /// The new file. It already holds the tags and the app data.
+    public let file: URL
+    /// What happens to the source after the new file is published.
+    public let original: OriginalHandling
+    /// The Original Copies folder of the top ingest folder.
+    public let originalCopies: URL
+
+    /// Makes a replacement.
+    public init(file: URL, original: OriginalHandling, originalCopies: URL) {
+        self.file = file
+        self.original = original
+        self.originalCopies = originalCopies
     }
 }
 
@@ -159,21 +180,26 @@ public struct StagedMove: Sendable {
             folderCreated = true
         }
 
-        try FileManager.default.copyItem(at: plan.source, to: staged)
+        // CLERK-014: a smaller file, made from the source, is published in place of a copy of the source.
+        let copied = plan.replacement?.file ?? plan.source
+        let copiedFingerprint = plan.replacement == nil ? plan.sourceFingerprint : FileSteps.sha256(of: copied)
+        try FileManager.default.copyItem(at: copied, to: staged)
 
         // A damaged or locked PDF (bound for a reserved folder) does not open: then the
         // fingerprint alone verifies the copy. A PDF that opens must keep its page count.
         let sourcePageCount = FileSteps.pageCount(of: plan.source)
-        guard FileSteps.sha256(of: staged) == plan.sourceFingerprint,
+        guard copiedFingerprint != nil, FileSteps.sha256(of: staged) == copiedFingerprint,
               sourcePageCount == nil || FileSteps.pageCount(of: staged) == sourcePageCount
         else {
             throw StepFailure(reason: "The staged copy did not verify.")
         }
 
         // CLERK-005-R11 to R16: the tags and the app data go into the staged copy. A PDF that cannot take
-        // them keeps its original bytes, and `tags_written` is false.
-        var stagedFingerprint = plan.sourceFingerprint
-        if let appData = plan.appData {
+        // them keeps its original bytes, and `tags_written` is false. A replacement already holds them.
+        var stagedFingerprint = copiedFingerprint ?? plan.sourceFingerprint
+        if plan.replacement != nil {
+            tagsWritten = true
+        } else if let appData = plan.appData {
             let written = PDFTagWriter.write(tags: plan.tags, appData: appData, to: staged)
             tagsWritten = written
             if written {
@@ -213,12 +239,12 @@ public struct StagedMove: Sendable {
             throw StagedMoveError.sourceChanged
         }
 
-        try FileManager.default.removeItem(at: plan.source)
+        let note = try OriginalFile.remove(plan.source, as: plan.replacement)
 
         var done = record(plan, type: .result)
         done.finalDestination = published.path
         done.outcome = plan.outcome
-        done.reason = plan.reason
+        done.reason = [plan.reason, note].compactMap { $0 }.joined(separator: " ")
         done.folderCreated = folderCreated
         done.providerAndModel = plan.providerAndModel
         done.tagsWritten = tagsWritten

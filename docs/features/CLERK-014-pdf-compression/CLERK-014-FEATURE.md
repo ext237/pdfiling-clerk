@@ -2,7 +2,7 @@
 
 When the app files a PDF, it can make the file smaller and put the text it read from scanned pages into the PDF, so Spotlight and Preview can search it.
 
-**Status:** Approved
+**Status:** Built, waiting for the owner's hand test
 **Approved by:** ext237, 2026-12-24 (decisions in the conversation of that day)
 **Sources:** Owner request, 2026-12-24: "I want to be able to reduce the size of PDFs, especially image-heavy PDFs. And for PDFs that are not large with images, to at least compress slightly even PDFs that are just text." "I never want to squash a file twice." "Delete", "Move to Trash", "Keep a copy in the Original Copies Folder".
 **Goals:** CLERK-G01
@@ -58,6 +58,8 @@ None.
 
 **CLERK-014-R03** The engine must treat a page as scanned when it has no embedded text and one image that covers at least 90% of the page.
 
+- The engine reads the image from the page itself, and reads its text again with OCR when it adds the text of R05, so pages that the first read skipped are searchable too.
+
 **CLERK-014-R04** When Compress scanned page images is on, the engine must draw each scanned page again as one JPEG image at the dpi and quality of the level, unless the page image is already at or below that dpi.
 **Why:** The resolution saves more space than the JPEG quality, so each level sets both. Owner: "about 80% for images is a good start".
 
@@ -75,7 +77,7 @@ None.
 
 **CLERK-014-R09** [data loss] Before a changed file replaces the original, the engine must check that it opens, has the same number of pages, and keeps the embedded text of each page. If a check fails, the original is filed unchanged and the Filing Log reason says so.
 
-**CLERK-014-R10** When the engine changes a PDF, it must write a mark in the app data of the PDF (CLERK-004 tags) with the date, the steps, the level, and the sizes before and after. The engine must not run R04 to R06 on a PDF that has the mark.
+**CLERK-014-R10** When the engine changes a PDF, it must write a mark in the app data of the PDF (CLERK-004 tags) with the date, the steps, the level, and the size before. The size after is in the Filing Log reason (R13), because the lossless step runs after the mark is written. The engine must not run R04 to R06 on a PDF that has the mark.
 **Why:** Owner: "I never want to squash a file twice."
 
 **CLERK-014-R11** When the filed PDF was changed by R04 to R06, the engine must handle the original as the Original file setting says.
@@ -96,6 +98,7 @@ None.
 | Date | Change | Reason |
 | --- | --- | --- |
 | 2026-12-24 | First version. | Owner request. |
+| 2026-12-24 | R10: the mark holds the size before; the size after is in the Filing Log. R03: the rebuild reads the page with OCR itself. | Found while building. |
 
 ## Related
 

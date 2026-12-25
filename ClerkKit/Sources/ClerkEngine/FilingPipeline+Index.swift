@@ -78,9 +78,11 @@ extension FilingPipeline {
         var appData: ClerkAppData?
         if case .category(let category) = decision.place,
            let size = (try? pdf.resourceValues(forKeys: [.fileSizeKey]))?.fileSize {
+            // CLERK-014-R10: a PDF that the app made smaller before keeps its mark, so it is not made smaller again.
             appData = ClerkAppData(
                 originalFingerprint: fingerprint, originalByteSize: Int64(size),
-                filingData: filingData(source: pdf, filedName: nil, category: category, classification: classification))
+                filingData: filingData(source: pdf, filedName: nil, category: category, classification: classification),
+                compression: PDFFacts.read(pdf).appData?.compression)
         }
         return MovePlan(
             operationID: UUID(), source: pdf, sourceFingerprint: fingerprint, folder: folder,

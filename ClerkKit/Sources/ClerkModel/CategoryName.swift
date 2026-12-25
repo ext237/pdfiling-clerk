@@ -35,7 +35,8 @@ public enum CategoryName {
     /// The reserved folder names. No category has one of these names.
     /// The lowercase names are the old names of the same folders, so an old folder is still skipped.
     public static let reservedNames = [
-        "Possible Duplicates", "Password Protected", "Needs Review", "password-protected", "needs-review",
+        "Possible Duplicates", "Password Protected", "Needs Review", "Original Copies",
+        "password-protected", "needs-review",
     ]
 
     /// The words that the comparison ignores.

@@ -1,6 +1,6 @@
 # CLERK-014-T06: Filing step
 
-**Status:** To do (supervisor)
+**Status:** Done (supervisor)
 **Feature:** [CLERK-014](../CLERK-014-FEATURE.md)
 **Covers:** CLERK-014-R07, R08, R09, R10, R13, R14
 

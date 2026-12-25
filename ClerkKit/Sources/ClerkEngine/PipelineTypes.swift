@@ -21,6 +21,8 @@ public struct PipelineProfile: Sendable {
     public var mode: ClassificationMode
     /// The profile whose rules this profile uses: itself, or the profile it is linked to. Nil: the pipeline's profile.
     public var ruleOwnerID: UUID?
+    /// The compression settings. CLERK-014-R01. Off unless the run setup gives the profile's settings.
+    public var compression: CompressionSettings = .off
 
     /// Makes a pipeline profile.
     public init(

@@ -95,3 +95,44 @@ import Testing
         #expect(engine.runCount == 0)
     }
 }
+
+/// The compression settings of a profile. CLERK-014-T02.
+@MainActor
+@Suite struct CompressionSettingsTests {
+
+    @Test func aNewProfileHasTheDefaultsAndSavesAChange() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("CompressionSettingsTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let container = root.appendingPathComponent("Container")
+        try FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)
+        let model = SettingsModel(containerURL: container, listModels: { _ in [] })
+        await model.load()
+        var draft = NewProfileDraft()
+        draft.name = "Home"
+        draft.ingest = root.appendingPathComponent("In")
+        draft.archive = root.appendingPathComponent("Archive")
+        try FileManager.default.createDirectory(at: try #require(draft.ingest), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: try #require(draft.archive), withIntermediateDirectories: true)
+        draft.mode = .localRules
+        let made = try #require(await model.addProfile(draft))
+
+        let first = try #require(model.profiles.first { $0.profileID == made })
+        #expect(first.ownSettings.compressionSettings == .defaults)
+        #expect(CompressionSettings.defaults.lossless && CompressionSettings.defaults.searchable)
+        #expect(!CompressionSettings.defaults.compressImages && CompressionSettings.defaults.original == .trash)
+
+        var changed = CompressionSettings.defaults
+        changed.compressImages = true
+        changed.level = .small
+        changed.original = .keepCopy
+        await model.setCompression(made, changed)
+        #expect(model.profiles.first { $0.profileID == made }?.ownSettings.compressionSettings == changed)
+    }
+
+    @Test func theCompressionPageBuildsItsBody() {
+        let model = SettingsModel(
+            containerURL: FileManager.default.temporaryDirectory.appendingPathComponent("CompressionView-\(UUID().uuidString)"),
+            listModels: { _ in [] })
+        _ = CompressionView(model: model).body
+    }
+}

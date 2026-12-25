@@ -1,6 +1,6 @@
 # CLERK-014-T07: Original file
 
-**Status:** To do (supervisor)
+**Status:** Done (supervisor)
 **Feature:** [CLERK-014](../CLERK-014-FEATURE.md)
 **Covers:** CLERK-014-R11, CLERK-014-R12
 

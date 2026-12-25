@@ -21,6 +21,8 @@ public struct FilingPipeline: Sendable {
     public let profileID: UUID?
     /// The learned rules, or nil to file with no rules. CLERK-008.
     public let rules: RuleStore?
+    /// The bundled qpdf for the lossless step, or nil, as in tests. CLERK-014-R06.
+    public var qpdf: BundledQPDF?
 
     /// Makes a pipeline.
     public init(
@@ -57,7 +59,9 @@ public struct FilingPipeline: Sendable {
         let folder = try checkedFolder(
             for: decision, classification: classification, profile: profile, pdf: pdf, newCategory: newCategory)
 
-        let plan = movePlan(pdf, fingerprint: fingerprint, folder: folder, decision: decision, classification: classification)
+        var plan = movePlan(pdf, fingerprint: fingerprint, folder: folder, decision: decision, classification: classification)
+        let shrunk = await shrink(pdf, plan: &plan, profile: profile)
+        defer { if let shrunk { try? FileManager.default.removeItem(at: shrunk.file.deletingLastPathComponent()) } }
         let destination = try StagedMove(log: log).move(plan, name: { suffix in
             determineName(for: decision, classification: classification, pdf: pdf, rename: profile.renameFiles, suffix: suffix)
         })
@@ -68,8 +72,9 @@ public struct FilingPipeline: Sendable {
                        prepared: prepared, classification: classification, profile: profile)
         }
         learn(from: classified, prepared: prepared, profile: profile)
+        let logged = FilingDecision(place: decision.place, outcome: decision.outcome, reason: plan.reason)
         return PipelineResult(
-            destination: destination, decision: decision, newCategory: newCategory, filedBy: classified.filedBy)
+            destination: destination, decision: logged, newCategory: newCategory, filedBy: classified.filedBy)
     }
 
     /// Classifies the text sample, or returns nil when the text is not ready.

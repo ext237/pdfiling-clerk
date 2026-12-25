@@ -49,40 +49,28 @@ public enum ScannedPageRebuild {
         context.beginPDFPage(nil)
         
         // Draw the page picture
+        var pageImage: CGImage?
         if !options.compress {
             context.drawPDFPage(pageRef)
         } else {
             let gray = options.grayscale || !facts.hasColor
-            guard let image = RebuildParts.pageImage(pageRef, box: box, dpi: options.level.dpi, gray: gray) else {
+            guard let image = RebuildParts.pageImage(pageRef, box: box, dpi: options.level.dpi, gray: gray),
+                  let jpegImage = RebuildParts.jpeg(image, quality: options.level.quality) else {
                 return nil
             }
-            
-            guard let jpegImage = RebuildParts.jpeg(image, quality: options.level.quality) else {
-                return nil
-            }
-            
             context.draw(jpegImage, in: box)
+            pageImage = image
         }
-        
-        // Draw the text
+
+        // Draw the text, read from the page image when there is one
         if options.searchable {
-            let ocrImage: CGImage?
-            if options.compress {
-                // Use the image from step 3 (the JPEG)
-                ocrImage = RebuildParts.pageImage(pageRef, box: box, dpi: options.level.dpi, gray: false)
-            } else {
-                // Use the original page as OCR image
-                ocrImage = RebuildParts.pageImage(pageRef, box: box, dpi: 300, gray: false)
-            }
-            
-            guard let image = ocrImage else {
+            guard let image = pageImage ?? RebuildParts.pageImage(pageRef, box: box, dpi: 300, gray: false) else {
                 return nil
             }
-            
             let lines = (try? recognizer.recognizeLines(in: image)) ?? []
             RebuildParts.drawInvisible(lines, in: box, context: context)
         }
-        
+
         context.endPDFPage()
         context.closePDF()
         

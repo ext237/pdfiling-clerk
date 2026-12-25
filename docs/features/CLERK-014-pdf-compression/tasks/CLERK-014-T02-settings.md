@@ -1,6 +1,6 @@
 # CLERK-014-T02: Settings
 
-**Status:** In progress (supervisor)
+**Status:** Done (supervisor)
 **Feature:** [CLERK-014](../CLERK-014-FEATURE.md)
 **Covers:** CLERK-014-R01, CLERK-014-R02
 

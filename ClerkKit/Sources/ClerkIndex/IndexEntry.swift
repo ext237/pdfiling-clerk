@@ -60,18 +60,51 @@ public struct ClerkAppData: Codable, Equatable, Sendable {
     public var originalByteSize: Int64
     /// How the PDF was filed.
     public var filingData: FilingData
+    /// The mark of CLERK-014-R10, when the app made the PDF smaller or searchable.
+    public var compression: CompressionMark?
 
     /// Makes app data.
-    public init(originalFingerprint: String, originalByteSize: Int64, filingData: FilingData) {
+    public init(
+        originalFingerprint: String, originalByteSize: Int64, filingData: FilingData, compression: CompressionMark? = nil
+    ) {
         self.originalFingerprint = originalFingerprint
         self.originalByteSize = originalByteSize
         self.filingData = filingData
+        self.compression = compression
     }
 
     private enum CodingKeys: String, CodingKey {
         case originalFingerprint = "original_fingerprint"
         case originalByteSize = "original_byte_size"
         case filingData = "filing_data"
+        case compression
+    }
+}
+
+/// The mark of a PDF that the app made smaller or searchable. A PDF with it is never changed again. CLERK-014-R10.
+public struct CompressionMark: Codable, Equatable, Sendable {
+    /// When the PDF was changed, as an ISO 8601 date.
+    public var date: String
+    /// The steps that ran: `lossless`, `images`, `searchable`.
+    public var steps: [String]
+    /// The image level, when images were compressed.
+    public var level: String?
+    /// The byte size before the change.
+    public var sizeBefore: Int64
+
+    /// Makes a mark.
+    public init(date: String, steps: [String], level: String?, sizeBefore: Int64) {
+        self.date = date
+        self.steps = steps
+        self.level = level
+        self.sizeBefore = sizeBefore
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case date
+        case steps
+        case level
+        case sizeBefore = "size_before"
     }
 }
 

@@ -60,6 +60,10 @@ public struct CompressionSettings: Codable, Equatable, Sendable {
     public static let defaults = CompressionSettings(
         lossless: true, compressImages: false, level: .balanced, grayscale: false, searchable: true, original: .trash)
 
+    /// No step: the PDF is filed as it is.
+    public static let off = CompressionSettings(
+        lossless: false, compressImages: false, level: .balanced, grayscale: false, searchable: false, original: .trash)
+
     /// Makes compression settings.
     public init(
         lossless: Bool, compressImages: Bool, level: ImageLevel, grayscale: Bool, searchable: Bool,
