@@ -19,6 +19,11 @@ public final class SettingsModel {
     public private(set) var ollamaAddress = "http://localhost:11434"
     /// The message of the last action that failed, or nil.
     public var errorMessage: String?
+    /// True while a new profile is being made. It stays while other Settings pages are shown, and ends when
+    /// the Settings window closes. CLERK-001-R02.
+    public var isAddingProfile = false
+    /// The values of the profile being made.
+    public var newProfile = NewProfileDraft()
     /// True while the New Profile sheet is open: it shows `errorMessage` itself.
     public var showsErrorsInline = false
     /// The state of the background job after the last change of a watch setting. CLERK-011-R07.

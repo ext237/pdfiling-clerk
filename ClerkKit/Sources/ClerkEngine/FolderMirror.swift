@@ -6,13 +6,23 @@ public enum FolderMirror {
 
     /// The names of the top-level folders of `archiveRoot` that a category may use, sorted with `sorted()`.
     /// Skips hidden entries, files, symbolic links, and names that break CLERK-007-R12 or R14.
-    public static func folderNames(in archiveRoot: URL) -> [String] {
-        readableFolderNames(in: archiveRoot) ?? []
+    public static func folderNames(in archiveRoot: URL, excluding ingestFolder: URL? = nil) -> [String] {
+        readableFolderNames(in: archiveRoot, excluding: ingestFolder) ?? []
+    }
+
+    /// True when `first` and `second` are the same folder, after symbolic links, ignoring case.
+    public static func isSameFolder(_ first: URL, _ second: URL) -> Bool {
+        func key(_ url: URL) -> String {
+            url.standardizedFileURL.resolvingSymlinksInPath().path.lowercased()
+        }
+        return key(first) == key(second)
     }
 
     /// The names of `folderNames(in:)`, or nil when the archive root cannot be read. A list must not be
     /// emptied because of a read error: the unchecked state of each folder would be lost. CLERK-007-R20.
-    public static func readableFolderNames(in archiveRoot: URL) -> [String]? {
+    /// The ingest folder, when it is inside the archive root, is never a filing folder: a PDF filed there
+    /// would be sorted again. CLERK-007-R39.
+    public static func readableFolderNames(in archiveRoot: URL, excluding ingestFolder: URL? = nil) -> [String]? {
         guard let entries = try? FileManager.default.contentsOfDirectory(
             at: archiveRoot, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey], options: [.skipsHiddenFiles]) else {
             return nil
@@ -25,6 +35,9 @@ public enum FolderMirror {
                 let isSymbolicLink = resourceValues?.isSymbolicLink ?? false
 
                 guard isDirectory && !isSymbolicLink else {
+                    return nil
+                }
+                if let ingestFolder, isSameFolder(entry, ingestFolder) {
                     return nil
                 }
 

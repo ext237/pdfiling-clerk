@@ -80,8 +80,10 @@ public enum DestinationCheck {
         let parentParts = Array(folderParts.dropLast())
         let folderName = folder.lastPathComponent.lowercased()
 
+        // CLERK-007-R39: the ingest folder is never a filing folder, also when it is inside the archive root.
         let isCategoryFolder = parentParts == components(resolved(archiveRoot))
             && categoryNames.map { $0.lowercased() }.contains(folderName)
+            && folderParts != components(resolved(ingestFolder))
         let isReservedFolder = parentParts == components(resolved(ingestFolder))
             && reservedFolderNames.map { $0.lowercased() }.contains(folderName)
         guard isCategoryFolder || isReservedFolder else {

@@ -179,7 +179,9 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
 
     /// Adds categories discovered in the archive root to a prepared profile.
     private static func withFoundFolders(_ profile: RunProfile) -> RunProfile {
-        let found = CategoryScan.scan(archiveRoot: profile.scan.archiveRoot, categories: profile.pipeline.categories, profileID: profile.scan.profileID)
+        let found = CategoryScan.scan(
+            archiveRoot: profile.scan.archiveRoot, categories: profile.pipeline.categories,
+            profileID: profile.scan.profileID, excluding: profile.scan.ingestFolder)
         var pipeline = profile.pipeline
         pipeline.categories = found.categories
         return RunProfile(name: profile.name, modelName: profile.modelName, scan: profile.scan, pipeline: pipeline)

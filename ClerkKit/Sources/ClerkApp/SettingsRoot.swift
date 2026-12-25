@@ -11,19 +11,21 @@ public struct SettingsRoot: View {
 
     public var body: some View {
         TabView {
-            SettingsView(model: model)
-                .settingsPauseNotice()
-                .tabItem { Label("Profiles", systemImage: "person.2") }
-            FoldersView(model: model)
-                .settingsPauseNotice()
-                .tabItem { Label("Folders", systemImage: "folder") }
-            CompressionView(model: model)
-                .settingsPauseNotice()
-                .tabItem { Label("Compression", systemImage: "arrow.down.right.and.arrow.up.left") }
-            SortingRulesView(containerURL: model.containerURL)
-                .settingsPauseNotice()
-                .tabItem { Label("Sorting Rules", systemImage: "list.bullet.rectangle") }
+            Tab("Profiles", systemImage: "person.2") {
+                SettingsView(model: model).settingsPauseNotice()
+            }
+            Tab("Folders", systemImage: "folder") {
+                FoldersView(model: model).settingsPauseNotice()
+            }
+            Tab("Compression", systemImage: "arrow.down.right.and.arrow.up.left") {
+                CompressionView(model: model).settingsPauseNotice()
+            }
+            Tab("Sorting Rules", systemImage: "list.bullet.rectangle") {
+                SortingRulesView(containerURL: model.containerURL).settingsPauseNotice()
+            }
         }
+        // A profile still being made is dropped when the Settings window closes.
+        .onDisappear { model.isAddingProfile = false }
         .alert(
             model.errorMessage ?? "",
             isPresented: Binding(

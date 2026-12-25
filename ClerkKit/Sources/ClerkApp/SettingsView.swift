@@ -12,14 +12,14 @@ public struct SettingsView: View {
 
     /// The selected profile identifier.
     @State private var selection: UUID?
-    /// The profile being made, shown in place of the selected profile. Nil when none is being made.
-    @State private var draft: NewProfileDraft?
     /// The profile pending removal confirmation.
     @State private var removing: Profile?
     /// The edited profile name.
     @State var draftName = ""
     /// The edited Ollama address.
     @State var draftAddress = ""
+    /// The text field being edited. Leaving a field saves it.
+    @FocusState var editing: EditedField?
     /// The folder currently being selected.
     @State var picking: ClerkStorage.ProfileFolder?
 
@@ -42,12 +42,25 @@ public struct SettingsView: View {
         .frame(minWidth: 520)
         .safeAreaInset(edge: .bottom) {
             HStack {
-                SettingsBackupMenu(model: model)
-                Spacer()
-                Button("Done") {
-                    NSApplication.shared.keyWindow?.close()
+                if model.isAddingProfile {
+                    // CLERK-001-R02: while a profile is made, the bar says what is missing and holds its buttons.
+                    Text(model.newProfile.missingText ?? "Ready to add the profile.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Cancel") { model.isAddingProfile = false }
+                        .keyboardShortcut(.cancelAction)
+                    Button("Add Profile", action: addNewProfile)
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(!model.newProfile.isComplete)
+                } else {
+                    SettingsBackupMenu(model: model)
+                    Spacer()
+                    Button("Done") {
+                        NSApplication.shared.keyWindow?.close()
+                    }
+                    .keyboardShortcut(.cancelAction)
                 }
-                .keyboardShortcut(.cancelAction)
             }
             .padding([.horizontal, .bottom])
         }
@@ -58,8 +71,10 @@ public struct SettingsView: View {
             }
         }
         .task { await model.load() }
-        // A new profile that was not added is dropped when the window closes.
-        .onDisappear { draft = nil }
+        .onDisappear {
+            // Done, closing the window and showing another page save a name or address still being typed.
+            if let selected { saveEdits(selected) }
+        }
         .confirmationDialog(
             Self.removeQuestion(removing?.name ?? ""),
             item: $removing
@@ -74,8 +89,8 @@ public struct SettingsView: View {
             allowedContentTypes: [.folder]
         ) { result in
             if case .success(let url) = result, let folder = picking {
-                if draft != nil {
-                    draft?.set(folder, to: url)
+                if model.isAddingProfile {
+                    model.newProfile.set(folder, to: url)
                 } else if let profileID = selected?.profileID {
                     Task { await model.chooseFolder(profileID, folder, url: url) }
                 }
@@ -89,12 +104,10 @@ public struct SettingsView: View {
     private var settingsContent: some View {
         Form {
             Section("Select a profile") {
-                HStack {
-                    Text("Profile")
-                    if draft != nil {
+                LabeledContent("Profile") {
+                    if model.isAddingProfile {
                         Text("New Profile")
                             .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
                     } else {
                         Picker("Profile", selection: $selection) {
                             if model.profiles.isEmpty {
@@ -105,7 +118,7 @@ public struct SettingsView: View {
                             }
                         }
                         .labelsHidden()
-                        .frame(maxWidth: .infinity)
+                        .fixedSize()
                         .disabled(model.profiles.isEmpty)
                     }
 
@@ -113,21 +126,20 @@ public struct SettingsView: View {
                         Button("Add Profile", systemImage: "plus", action: startNewProfile)
                             .labelStyle(.iconOnly)
                             .help("Add a profile")
+                            .disabled(model.isAddingProfile)
 
                         Button("Remove Profile", systemImage: "minus") { removing = selected }
                             .labelStyle(.iconOnly)
                             .help("Remove the selected profile")
-                        .disabled(selected == nil || draft != nil)
+                        .disabled(selected == nil || model.isAddingProfile)
                     }
                     .fixedSize()
                 }
+                .labeledContentStyle(.settingsRow)
             }
 
-            if let binding = Binding($draft) {
-                NewProfileForm(model: model, draft: binding, picking: $picking) { made in
-                    draft = nil
-                    if let made { selection = made }
-                }
+            if model.isAddingProfile {
+                NewProfileForm(model: model, draft: Bindable(model).newProfile, picking: $picking)
             } else if let selected {
                 detail(selected)
             } else {
@@ -139,10 +151,22 @@ public struct SettingsView: View {
         }
     }
 
+    /// Saves the new profile and selects it. On an error, the form stays open with the error shown.
+    private func addNewProfile() {
+        let made = model.newProfile
+        Task {
+            if let id = await model.addProfile(made) {
+                model.isAddingProfile = false
+                selection = id
+            }
+        }
+    }
+
     /// Shows an empty profile form in the page.
     private func startNewProfile() {
         model.errorMessage = nil
-        draft = NewProfileDraft()
+        model.newProfile = NewProfileDraft()
+        model.isAddingProfile = true
     }
 
     /// The question before a removal. CLERK-001-R16.

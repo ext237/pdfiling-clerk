@@ -104,6 +104,7 @@ None.
 | --- | --- | --- |
 | 2026-12-24 | First version. | Owner request. |
 | 2026-12-24 | R10: the mark holds the size before; the size after is in the Filing Log. R03: the rebuild reads the page with OCR itself. | Found while building. |
+| 2026-12-25 | R02: the Original file choice is titled "After PDF Compression", with the choices stacked. | Owner request. |
 | 2026-12-25 | R03: scanned pages may have a text layer, which a redrawn page keeps. R04: grayscale works alone. R02: Original file choices are off while nothing changes files. | Owner's hand test: a 2.4 MB scan was not made smaller. |
 
 ## Related

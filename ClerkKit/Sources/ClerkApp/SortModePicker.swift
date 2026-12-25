@@ -21,6 +21,7 @@ struct SortModePicker: View {
         .help(profile.linkedProfileID != nil
             ? "This profile uses the settings of the profile it is linked to."
             : "Learned rules only files PDFs with the rules in Sorting Rules, with no model. A PDF that no rule matches goes to the Needs Review folder.")
+        .settingsRow("Sort with")
     }
 }
 

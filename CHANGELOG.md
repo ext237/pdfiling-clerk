@@ -53,6 +53,8 @@
 - The app carries qpdf 12.4.4 (qpdf's own macOS builds, in `Contents/Helpers`), for making PDFs smaller without quality loss. Its notices are in the About window.
 - Settings has a Compression page for each profile. Make PDFs smaller without quality loss is on by default. Compress scanned page images is off by default, with four levels from High (300 dpi) to Smallest (150 dpi), and an option for grayscale. Pages with no colour become grayscale on their own.
 - Make scanned pages searchable (Settings > Profile, on by default) adds the text read from scanned pages to the PDF as invisible text, so Spotlight and Preview can find it.
+- Settings: a new profile shows Cancel and Add Profile in the bottom bar with what is still missing, and stays while other pages are shown. The profile name and Ollama address save without Return. Folder rows say what each folder is for. Labels sit at the left with their controls just after them. "Backup" is now "Settings Backup". Fixed a crash when a new profile was added or cancelled.
+- The ingest folder is never listed or used as a filing folder when it is inside the archive root.
 - Scanned pages with a scanner's text layer are compressed too, and keep their text. Convert to grayscale works without Compress scanned page images. The Original file choices are turned off while no setting changes files.
 - A PDF that the app changed carries a mark and is never compressed again, also when it is sorted again. The Filing Log reason ends with the sizes, such as "Made smaller: 8.7 MB to 3.7 MB."
 - The original of a changed PDF goes to the Trash (default), to the Original Copies folder of the ingest folder, or is deleted. Signed and locked PDFs are never changed.
