@@ -156,6 +156,9 @@ None.
 **CLERK-006-R23** While the app processes a PDF, the main window must continue to respond to user input.
 **Why:** Quality target CLERK-N03.
 
+**CLERK-006-R28** When Settings opens, the app must turn Start off, show at the top of each Settings page that sorting is paused, and turn Start on again when Settings closes if Start was on as it opened.
+**Why:** Owner, 2026-12-24: the pause was not visible, and the user had to remember to turn Start on again.
+
 **CLERK-006-R24** [security] The app must keep the Recent Activity events only in its own data container, and must never send them off the Mac.
 **Why:** The events hold family filenames. Constraint CLERK-C04.
 
@@ -166,6 +169,7 @@ None.
 | 2026-12-19 | First version. | New feature. |
 | 2026-12-19 | The feature keeps 24 requirements. | The main window shows the processing state and its results together. |
 | 2026-12-19 | Clarity check fixes. Changed the Digest, the Data section, R03, R07, R10, R15, R17, R18, and R20. Added R25 to R27. The feature keeps 27 requirements. | Clarity check. |
+| 2026-12-24 | Added CLERK-006-R28: the pause notice in Settings, and Start on again when Settings closes. | Owner request. |
 
 ## Related
 

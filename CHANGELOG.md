@@ -48,3 +48,5 @@
 - A filed PDF with a missing part is read again, as a PDF headed for Needs Review was, and the second answer is used when it finds more.
 - In the Filing Log, a PDF that was not filed shows a warning icon and its outcome in orange. Hover over the outcome to see the reason.
 - The model names the business in a document's heading as its issuer, and gives a document type unless it cannot tell what kind of document it is.
+- Each Settings page says at the top that sorting is paused while Settings is open. Closing Settings turns Start on again when it was on.
+- The + button in Settings shows an empty profile in the page, in place of a separate window. Add Profile needs a name, both folders, a Sort with choice and, for the Ollama model, a model, so a new profile can no longer be left without one.

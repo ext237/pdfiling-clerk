@@ -12,8 +12,8 @@ public struct SettingsView: View {
 
     /// The selected profile identifier.
     @State private var selection: UUID?
-    /// Whether the new-profile sheet is visible.
-    @State private var showsNewProfile = false
+    /// The profile being made, shown in place of the selected profile. Nil when none is being made.
+    @State private var draft: NewProfileDraft?
     /// The profile pending removal confirmation.
     @State private var removing: Profile? = nil
     /// The edited profile name.
@@ -58,9 +58,8 @@ public struct SettingsView: View {
             }
         }
         .task { await model.load() }
-        .sheet(isPresented: $showsNewProfile) {
-            NewProfileSheet(model: model, close: { showsNewProfile = false })
-        }
+        // A new profile that was not added is dropped when the window closes.
+        .onDisappear { draft = nil }
         .confirmationDialog(
             Self.removeQuestion(removing?.name ?? ""),
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { DispatchQueue.main.async { removing = nil } } })
@@ -77,8 +76,12 @@ public struct SettingsView: View {
             isPresented: Binding(get: { picking != nil }, set: { if !$0 { DispatchQueue.main.async { picking = nil } } }),
             allowedContentTypes: [.folder]
         ) { result in
-            if case .success(let url) = result, let folder = picking, let profileID = selected?.profileID {
-                Task { await model.chooseFolder(profileID, folder, url: url) }
+            if case .success(let url) = result, let folder = picking {
+                if draft != nil {
+                    draft?.set(folder, to: url)
+                } else if let profileID = selected?.profileID {
+                    Task { await model.chooseFolder(profileID, folder, url: url) }
+                }
             }
             picking = nil
         }
@@ -91,21 +94,28 @@ public struct SettingsView: View {
             Section("Select a profile") {
                 HStack {
                     Text("Profile")
-                    Picker("Profile", selection: $selection) {
-                        if model.profiles.isEmpty {
-                            Text("No profiles").tag(UUID?.none)
+                    if draft != nil {
+                        Text("New Profile")
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        Picker("Profile", selection: $selection) {
+                            if model.profiles.isEmpty {
+                                Text("No profiles").tag(UUID?.none)
+                            }
+                            ForEach(model.profiles, id: \.profileID) { profile in
+                                Text(profile.name).tag(UUID?.some(profile.profileID))
+                            }
                         }
-                        ForEach(model.profiles, id: \.profileID) { profile in
-                            Text(profile.name).tag(UUID?.some(profile.profileID))
-                        }
+                        .labelsHidden()
+                        .frame(maxWidth: .infinity)
+                        .disabled(model.profiles.isEmpty)
                     }
-                    .labelsHidden()
-                    .frame(maxWidth: .infinity)
-                    .disabled(model.profiles.isEmpty)
 
                     ControlGroup {
                         Button {
-                            showsNewProfile = true
+                            model.errorMessage = nil
+                            draft = NewProfileDraft()
                         } label: {
                             Image(systemName: "plus")
                         }
@@ -119,13 +129,18 @@ public struct SettingsView: View {
                         }
                         .accessibilityLabel("Remove profile")
                         .help("Remove the selected profile")
-                        .disabled(selected == nil)
+                        .disabled(selected == nil || draft != nil)
                     }
                     .fixedSize()
                 }
             }
 
-            if let selected {
+            if let binding = Binding($draft) {
+                NewProfileForm(model: model, draft: binding, picking: $picking) { made in
+                    draft = nil
+                    if let made { selection = made }
+                }
+            } else if let selected {
                 detail(selected)
             } else {
                 Section {

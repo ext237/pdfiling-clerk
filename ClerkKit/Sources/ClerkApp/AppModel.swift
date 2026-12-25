@@ -84,6 +84,28 @@ public final class AppModel {
         }
     }
 
+    /// True when Start was on as Settings opened, so closing Settings turns it on again.
+    private var resumeAfterSettings = false
+
+    /// Settings opened: Start turns off, and turns on again when Settings closes if it was on.
+    public func settingsOpened() {
+        resumeAfterSettings = isOn && !isPausing
+        setStart(false)
+    }
+
+    /// Settings closed: Start turns on again when it was on as Settings opened.
+    public func settingsClosed() {
+        guard resumeAfterSettings else { return }
+        resumeAfterSettings = false
+        if isOn && isPausing {
+            // The pause has not ended yet: start a new run with the new settings when it does.
+            isPausing = false
+            isRestarting = true
+        } else {
+            setStart(true)
+        }
+    }
+
     /// Restarts a run that is on, so it reads the changed settings. A run that is off stays off.
     public func settingsChanged() {
         guard isOn, !isPausing, !isRestarting else { return }

@@ -19,16 +19,29 @@ import Testing
             listModels: { _ in [] })
     }
 
-    @Test func addNeedsANameAndTwoFolders() {
+    // Owner, 2026-12-24: a new profile is made in the Settings page, and needs a Sort with choice and a model.
+    @Test func addNeedsANameTwoFoldersAndASortChoice() {
         let folder = URL(fileURLWithPath: "/tmp")
-        #expect(NewProfileSheet.canAdd(name: "Home", ingest: folder, archive: folder))
-        #expect(!NewProfileSheet.canAdd(name: "  ", ingest: folder, archive: folder))
-        #expect(!NewProfileSheet.canAdd(name: "Home", ingest: nil, archive: folder))
-        #expect(!NewProfileSheet.canAdd(name: "Home", ingest: folder, archive: nil))
+        var draft = NewProfileDraft()
+        #expect(draft.missing == ["a name", "an ingest folder", "an archive root", "a Sort with choice"])
+        draft.name = "Home"
+        draft.ingest = folder
+        draft.archive = folder
+        draft.mode = .offline
+        #expect(draft.missing == ["a model"])
+        #expect(draft.missingText == "To add the profile, choose a model.")
+        draft.ollamaModel = "qwen3:8b"
+        #expect(draft.isComplete)
+        #expect(draft.missingText == nil)
+        draft.ollamaModel = nil
+        draft.mode = .localRules
+        #expect(draft.isComplete)
+        draft.name = "  "
+        #expect(!draft.isComplete)
     }
 
-    @Test func theSheetBuildsItsBody() {
-        _ = NewProfileSheet(model: Self.model(), close: {}).body
+    @Test func theSettingsPageBuildsItsBody() {
+        _ = SettingsView(model: Self.model()).body
     }
 
     @Test func removeAsksAndSaysTheFilesStay() {

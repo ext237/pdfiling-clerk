@@ -171,11 +171,14 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
         return ProfileSettings(
             text: .defaults,
             mode: .offline,
-            ollamaAddress: "http://localhost:11434",
+            ollamaAddress: defaultOllamaAddress,
             watchInBackground: false,
             categories: categories
         )
     }
+
+    /// The Ollama address of a new profile.
+    public static let defaultOllamaAddress = "http://localhost:11434"
 
     private enum CodingKeys: String, CodingKey {
         case text
