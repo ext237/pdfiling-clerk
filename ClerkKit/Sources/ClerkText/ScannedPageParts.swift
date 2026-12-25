@@ -32,7 +32,54 @@ public enum ScannedPageParts {
 
     /// True when `pageRef`, drawn small, has a pixel whose colour channels differ by more than 24.
     public static func hasColor(_ pageRef: CGPDFPage, box: CGRect) -> Bool {
-        false
+        let width = 64
+        let height = max(1, Int((64 * box.height / box.width).rounded()))
+        
+        guard let context = CGContext(data: nil,
+                                      width: width,
+                                      height: height,
+                                      bitsPerComponent: 8,
+                                      bytesPerRow: width * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
+            return false
+        }
+        
+        context.setFillColor(CGColor.white)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        
+        let scaleX = CGFloat(width) / box.width
+        let scaleY = CGFloat(height) / box.height
+        
+        context.saveGState()
+        context.scaleBy(x: scaleX, y: scaleY)
+        context.translateBy(x: -box.minX, y: -box.minY)
+        context.drawPDFPage(pageRef)
+        context.restoreGState()
+        
+        guard let data = context.data else {
+            return false
+        }
+        
+        let bytes = data.bindMemory(to: UInt8.self, capacity: width * height * 4)
+        
+        for pixelY in 0..<height {
+            for pixelX in 0..<width {
+                let pixelOffset = (pixelY * width + pixelX) * 4
+                let red = Int(bytes[pixelOffset])
+                let green = Int(bytes[pixelOffset + 1])
+                let blue = Int(bytes[pixelOffset + 2])
+                
+                let maxChannel = max(red, green, blue)
+                let minChannel = min(red, green, blue)
+                
+                if maxChannel - minChannel > 24 {
+                    return true
+                }
+            }
+        }
+        
+        return false
     }
 }
 
