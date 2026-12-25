@@ -70,7 +70,7 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
             ollamaAddresses: all.ollamaAddresses, needFolderAccess: all.needFolderAccess.filter(names.contains))
         let profiles = made.profiles.map(Self.withFoundFolders)
 
-        let waiting = IntakeScan.scan(profiles.map(\.scan), skipPaths: [], now: Date()).count
+        let waiting = IntakeScan.scan(profiles.map(\.scan), skipPaths: [], now: .now).count
 
         lock.withLock {
             setup = RunSetup(profiles: profiles, ollamaAddresses: made.ollamaAddresses, needFolderAccess: made.needFolderAccess)
@@ -129,7 +129,7 @@ public final class LiveRunEngine: RunEngine, @unchecked Sendable {
     /// PDFs dropped in during a run are counted.
     public func waitingCount() async -> Int? {
         let (profiles, kept) = lock.withLock { (setup.profiles, keptInPlace) }
-        let queued = IntakeScan.scan(profiles.map(\.scan), skipPaths: [], now: Date()).count
+        let queued = IntakeScan.scan(profiles.map(\.scan), skipPaths: [], now: .now).count
         return max(0, queued - kept)
     }
 

@@ -18,7 +18,7 @@ public enum RuleMatcher {
     public static func match(_ rules: [SortingRule], text: String, categories: [FilingCategory]) -> RuleMatch {
         let validRules = rules.filter { rule in
             rule.state == .active &&
-            categories.first(where: { $0.id == rule.categoryID && !$0.removed }) != nil
+            categories.contains(where: { $0.id == rule.categoryID && !$0.removed })
         }
 
         var matches: [(rule: SortingRule, date: String)] = []

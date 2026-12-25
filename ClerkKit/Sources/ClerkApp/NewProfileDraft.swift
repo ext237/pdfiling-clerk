@@ -35,6 +35,6 @@ public struct NewProfileDraft: Equatable, Sendable {
     /// One line that says what is missing, or nil when nothing is.
     public var missingText: String? {
         guard !missing.isEmpty else { return nil }
-        return "To add the profile, choose " + ListFormatter.localizedString(byJoining: missing) + "."
+        return "To add the profile, choose \(missing.formatted())."
     }
 }

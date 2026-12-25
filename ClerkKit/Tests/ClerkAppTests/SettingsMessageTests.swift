@@ -15,7 +15,7 @@ import Testing
     @Test func eachErrorHasAMessage() {
         let other = UUID()
         #expect(SettingsModel.message(for: .missingFields([.name, .ingestFolder, .archiveRoot]))
-            == "Choose a name, an ingest folder, an archive root.")
+            == "Choose a name, an ingest folder, and an archive root.")
         #expect(SettingsModel.message(for: .missingFields([.archiveRoot])) == "Choose an archive root.")
         #expect(SettingsModel.message(for: .invalidName(.empty)) == ProfileNameError.empty.message)
         #expect(SettingsModel.message(for: .profileNotFound(other)) == "The profile no longer exists.")

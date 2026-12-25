@@ -43,7 +43,6 @@ public struct FilingPipeline: Sendable {
         self.profileID = profileID
     }
 
-
     /// Processes the PDF at `pdf` for `profile`, and returns where it went.
     /// Throws `StagedMoveError` when the PDF stays in place, and a model error (such as `OllamaError`) as it is.
     public func process(_ pdf: URL, profile: PipelineProfile) async throws -> PipelineResult {

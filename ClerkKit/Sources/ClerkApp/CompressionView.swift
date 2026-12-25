@@ -83,8 +83,8 @@ public struct CompressionView: View {
             }
             .pickerStyle(.radioGroup)
             .disabled(!settings.changesFiles)
-            Text(Self.originalText(settings.original)).font(.callout).foregroundStyle(.secondary)
-                .opacity(settings.changesFiles ? 1 : 0.5)
+            Text(Self.originalText(settings.original)).font(.callout)
+                .foregroundStyle(settings.changesFiles ? .secondary : .tertiary)
         }
     }
 

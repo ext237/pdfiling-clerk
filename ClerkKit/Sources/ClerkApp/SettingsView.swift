@@ -15,13 +15,13 @@ public struct SettingsView: View {
     /// The profile being made, shown in place of the selected profile. Nil when none is being made.
     @State private var draft: NewProfileDraft?
     /// The profile pending removal confirmation.
-    @State private var removing: Profile? = nil
+    @State private var removing: Profile?
     /// The edited profile name.
     @State var draftName = ""
     /// The edited Ollama address.
     @State var draftAddress = ""
     /// The folder currently being selected.
-    @State var picking: ClerkStorage.ProfileFolder? = nil
+    @State var picking: ClerkStorage.ProfileFolder?
 
     /// Creates the settings view for a model.
     public init(model: SettingsModel) {
@@ -62,18 +62,15 @@ public struct SettingsView: View {
         .onDisappear { draft = nil }
         .confirmationDialog(
             Self.removeQuestion(removing?.name ?? ""),
-            isPresented: Binding(get: { removing != nil }, set: { if !$0 { DispatchQueue.main.async { removing = nil } } })
-        ) {
+            item: $removing
+        ) { profile in
             Button("Remove", role: .destructive) {
-                if let profile = removing {
-                    Task { await model.remove(profile.profileID) }
-                }
-                removing = nil
+                Task { await model.remove(profile.profileID) }
             }
         }
         .fileImporter(
             // The picker closes before it calls the completion, so `picking` is cleared one turn later.
-            isPresented: Binding(get: { picking != nil }, set: { if !$0 { DispatchQueue.main.async { picking = nil } } }),
+            isPresented: Binding(get: { picking != nil }, set: { if !$0 { Task { picking = nil } } }),
             allowedContentTypes: [.folder]
         ) { result in
             if case .success(let url) = result, let folder = picking {
@@ -113,22 +110,13 @@ public struct SettingsView: View {
                     }
 
                     ControlGroup {
-                        Button {
-                            model.errorMessage = nil
-                            draft = NewProfileDraft()
-                        } label: {
-                            Image(systemName: "plus")
-                        }
-                        .accessibilityLabel("Add profile")
-                        .help("Add a profile")
+                        Button("Add Profile", systemImage: "plus", action: startNewProfile)
+                            .labelStyle(.iconOnly)
+                            .help("Add a profile")
 
-                        Button {
-                            removing = selected
-                        } label: {
-                            Image(systemName: "minus")
-                        }
-                        .accessibilityLabel("Remove profile")
-                        .help("Remove the selected profile")
+                        Button("Remove Profile", systemImage: "minus") { removing = selected }
+                            .labelStyle(.iconOnly)
+                            .help("Remove the selected profile")
                         .disabled(selected == nil || draft != nil)
                     }
                     .fixedSize()
@@ -149,6 +137,12 @@ public struct SettingsView: View {
             }
 
         }
+    }
+
+    /// Shows an empty profile form in the page.
+    private func startNewProfile() {
+        model.errorMessage = nil
+        draft = NewProfileDraft()
     }
 
     /// The question before a removal. CLERK-001-R16.

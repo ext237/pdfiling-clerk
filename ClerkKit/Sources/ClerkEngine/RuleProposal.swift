@@ -104,14 +104,14 @@ public enum RuleProposal {
         // Pattern 1: currency symbol followed by optional space and digits
         let currencyPattern = #"[$€£]\s?\d"#
         let currencyRegex = try? NSRegularExpression(pattern: currencyPattern)
-        if let _ = currencyRegex?.firstMatch(in: term, range: NSRange(location: 0, length: term.utf16.count)) {
+        if currencyRegex?.firstMatch(in: term, range: NSRange(location: 0, length: term.utf16.count)) != nil {
             return false
         }
 
         // Pattern 2: digits with commas and decimal point (like 1,234.56)
         let moneyPattern = #"\d[\d,]*\.\d{2}\b"#
         let moneyRegex = try? NSRegularExpression(pattern: moneyPattern)
-        if let _ = moneyRegex?.firstMatch(in: term, range: NSRange(location: 0, length: term.utf16.count)) {
+        if moneyRegex?.firstMatch(in: term, range: NSRange(location: 0, length: term.utf16.count)) != nil {
             return false
         }
 

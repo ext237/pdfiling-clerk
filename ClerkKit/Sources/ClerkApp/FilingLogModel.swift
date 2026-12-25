@@ -2,19 +2,6 @@ import ClerkIndex
 import Foundation
 import Observation
 
-/// One choice of the profile filter of the Filing Log.
-public struct ProfileChoice: Equatable, Identifiable, Sendable {
-    /// The profile ID.
-    public let id: UUID
-    /// The profile name.
-    public let name: String
-
-    public init(id: UUID, name: String) {
-        self.id = id
-        self.name = name
-    }
-}
-
 /// The model of the Filing Log window. CLERK-009-R32, R33, R34, R35.
 @MainActor @Observable
 public final class FilingLogModel {

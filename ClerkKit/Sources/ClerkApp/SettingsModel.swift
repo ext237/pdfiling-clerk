@@ -206,7 +206,7 @@ public final class SettingsModel {
                     return "an archive root"
                 }
             }
-            return "Choose " + fieldNames.joined(separator: ", ") + "."
+            return "Choose \(fieldNames.formatted())."
         case .invalidName(let nameError):
             return nameError.message
         case .profileNotFound:

@@ -16,7 +16,7 @@ extension SettingsModel {
     /// Writes a backup of the saved profiles to `url` in one step, so a failure leaves no partial file.
     public func exportBackup(to url: URL) -> Bool {
         do {
-            var backup = SettingsBackup.make(from: profiles, now: Date())
+            var backup = SettingsBackup.make(from: profiles, now: .now)
             backup.rules = (try? rulesStore().rules(profileID: nil)) ?? []
             let data = try backup.encoded()
             try data.write(to: url, options: .atomic)

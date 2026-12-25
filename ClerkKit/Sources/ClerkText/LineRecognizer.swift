@@ -29,27 +29,27 @@ public struct VisionLineRecognizer: PageLineRecognizer {
 
     /// Returns the lines that Vision finds in `image`.
     public func recognizeLines(in image: CGImage) throws -> [RecognizedLine] {
-        let request = VNRecognizeTextRequest { (request, error) in
+        let request = VNRecognizeTextRequest { (_, _) in
             // Handle results or error
         }
-        
+
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true
-        
+
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
         try handler.perform([request])
-        
+
         var lines: [RecognizedLine] = []
-        
+
         for observation in request.results ?? [] {
             guard let text = observation.topCandidates(1).first?.string,
                   !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 continue
             }
-            
+
             lines.append(RecognizedLine(text: text, box: observation.boundingBox))
         }
-        
+
         // Sort from top to bottom: higher maxY comes first; when same maxY, lower minX comes first
         lines.sort { (line1, line2) in
             if line1.box.maxY != line2.box.maxY {
@@ -58,7 +58,7 @@ public struct VisionLineRecognizer: PageLineRecognizer {
                 return line1.box.minX < line2.box.minX
             }
         }
-        
+
         return lines
     }
 }

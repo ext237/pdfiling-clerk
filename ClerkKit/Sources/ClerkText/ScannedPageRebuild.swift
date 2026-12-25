@@ -36,21 +36,21 @@ public enum ScannedPageRebuild {
         guard let pageRef = page.pageRef else {
             return nil
         }
-        
+
         let box = page.bounds(for: .mediaBox)
         let data = NSMutableData()
         guard let consumer = CGDataConsumer(data: data as CFMutableData) else {
             return nil
         }
-        
+
         var mediaBox = box
-        
+
         guard let context = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else {
             return nil
         }
-        
+
         context.beginPDFPage(nil)
-        
+
         // Draw the page picture
         var pageImage: CGImage?
         if !options.compress {
@@ -78,14 +78,14 @@ public enum ScannedPageRebuild {
 
         context.endPDFPage()
         context.closePDF()
-        
+
         // Keep the page's rotation
         guard let document = PDFDocument(data: data as Data) else {
             return nil
         }
-        
+
         document.page(at: 0)?.rotation = page.rotation
-        
+
         return document.dataRepresentation()
     }
 }

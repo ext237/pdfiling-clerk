@@ -17,7 +17,7 @@ public enum OllamaStatus {
 
         if models.isEmpty {
             var result = "Ollama is running, but no model is installed. Install one with Ollama, then select Refresh."
-            if let selected = selected, !models.contains(selected) {
+            if let selected, !models.contains(selected) {
                 result += " \(selected) is not installed at this address."
             }
             return result
@@ -25,7 +25,7 @@ public enum OllamaStatus {
 
         let count = models.count
         var result = "Ollama is running. \(count) model\(count == 1 ? " is" : "s are") installed."
-        if let selected = selected, !models.contains(selected) {
+        if let selected, !models.contains(selected) {
             result += " \(selected) is not installed at this address."
         }
         return result
