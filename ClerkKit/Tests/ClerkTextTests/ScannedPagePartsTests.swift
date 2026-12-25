@@ -38,4 +38,13 @@ import Testing
         let plain = try Self.pageRef { try ScanSample.writeScan(to: $0, dpi: 100, color: false) }
         #expect(!ScannedPageParts.hasColor(plain, box: ScanSample.page))
     }
+
+    @Test func theCoverageIsWhereTheImageIsDrawn() throws {
+        let whole = try Self.pageRef { try ScanSample.writeScan(to: $0, dpi: 72) }
+        #expect(abs((ScannedPageParts.imageCoverage(of: whole, box: ScanSample.page) ?? 0) - 1) < 0.01)
+        let half = try Self.pageRef { try ScanSample.writeScan(to: $0, dpi: 72, imageRect: CGRect(x: 0, y: 0, width: 612, height: 396)) }
+        #expect(abs((ScannedPageParts.imageCoverage(of: half, box: ScanSample.page) ?? 0) - 0.5) < 0.01)
+        let text = try Self.pageRef { try ScanSample.writeText(to: $0) }
+        #expect(ScannedPageParts.imageCoverage(of: text, box: ScanSample.page) == nil)
+    }
 }

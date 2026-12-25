@@ -30,6 +30,12 @@ public enum ScannedPageParts {
         return found.sizes.count == 1 ? found.sizes[0] : nil
     }
 
+    /// The part of `box`, from 0 to 1, that the images of `pageRef` cover where its content draws them.
+    /// Nil when the page draws no image.
+    public static func imageCoverage(of pageRef: CGPDFPage, box: CGRect) -> Double? {
+        nil
+    }
+
     /// True when `pageRef`, drawn small, has a pixel whose colour channels differ by more than 24.
     public static func hasColor(_ pageRef: CGPDFPage, box: CGRect) -> Bool {
         let width = 64
