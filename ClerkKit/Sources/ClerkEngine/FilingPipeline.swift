@@ -46,6 +46,9 @@ public struct FilingPipeline: Sendable {
     /// Processes the PDF at `pdf` for `profile`, and returns where it went.
     /// Throws `StagedMoveError` when the PDF stays in place, and a model error (such as `OllamaError`) as it is.
     public func process(_ pdf: URL, profile: PipelineProfile) async throws -> PipelineResult {
+        if let kind = ConvertibleKind.kind(ofExtension: pdf.pathExtension), profile.conversion.isOn(kind) {
+            return try await processConverted(pdf, kind: kind, profile: profile)
+        }
         guard let fingerprint = FileSteps.sha256(of: pdf) else {
             throw StagedMoveError.fileStep(reason: "The PDF cannot be read.")
         }
