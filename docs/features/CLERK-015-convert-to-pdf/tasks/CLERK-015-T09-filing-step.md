@@ -1,6 +1,6 @@
 # CLERK-015-T09: Filing step
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-015](../CLERK-015-FEATURE.md)
 **Covers:** CLERK-015-R08, CLERK-015-R09
 **Files:** `ClerkKit/Sources/ClerkEngine/FilingPipeline+Convert.swift`
