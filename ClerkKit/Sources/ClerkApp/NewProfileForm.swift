@@ -11,14 +11,13 @@ struct NewProfileForm: View {
     @Binding var draft: NewProfileDraft
     /// The folder that the folder picker chooses.
     @Binding var picking: ClerkStorage.ProfileFolder?
-    /// Called with the new profile, or with nil when the user cancels.
-    let finish: (UUID?) -> Void
 
     var body: some View {
         Section("New Profile") {
             TextField("Name", text: $draft.name, prompt: Text("Home"))
                 .textFieldStyle(.roundedBorder)
                 .accessibilityLabel("Profile name")
+                .settingsRow("Name", fill: true)
         }
         Section("Folders") {
             folderRow(.ingestFolder, title: "Ingest folder", url: draft.ingest)
@@ -30,42 +29,34 @@ struct NewProfileForm: View {
                 Text("Ollama model").tag(ClassificationMode?.some(.offline))
                 Text("Learned rules only").tag(ClassificationMode?.some(.localRules))
             }
-            HStack {
-                Text("Available Models")
+            .settingsRow("Sort with")
+            LabeledContent("Available Models") {
                 Picker("Available Models", selection: $draft.ollamaModel) {
                     Text("None").tag(String?.none)
                     ForEach(model.installedModels, id: \.self) { name in Text(name).tag(String?.some(name)) }
                 }
                 .labelsHidden()
-                .frame(maxWidth: .infinity)
+                .fixedSize()
                 Button("Refresh") { Task { await model.refreshModelsForNewProfile() } }
             }
+            .labeledContentStyle(.settingsRow)
             .disabled(draft.mode != .offline)
             if let status = model.ollamaStatus, draft.mode == .offline {
                 Text(status).font(.callout).foregroundStyle(.secondary)
             }
         }
-        Section {
-            HStack {
-                if let text = draft.missingText {
-                    Text(text).font(.callout).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button("Cancel") { finish(nil) }
-                Button("Add Profile") {
-                    Task { finish(await model.addProfile(draft)) }
-                }
-                .keyboardShortcut(.defaultAction)
-                .disabled(!draft.isComplete)
-            }
+        // The Cancel and Add Profile buttons are in the bar at the bottom of the window, so they are always seen.
+        // Ollama is asked for its models only when it sorts this profile.
+        .task(id: draft.mode) {
+            if draft.mode == .offline { await model.refreshModelsForNewProfile() }
         }
-        .task { await model.refreshModelsForNewProfile() }
     }
 
     /// A folder row with Choose… and drag and drop.
     private func folderRow(_ folder: ClerkStorage.ProfileFolder, title: String, url: URL?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
+            Text(folder.hint).font(.callout).foregroundStyle(.secondary)
             HStack {
                 Text(url?.path ?? "Not chosen").lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
                 Spacer()

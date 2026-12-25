@@ -17,18 +17,14 @@ public struct CompressionView: View {
     public var body: some View {
         Form {
             Section("Select a profile") {
-                HStack {
-                    Text("Profile")
-                    Picker("Profile", selection: $selection) {
-                        if model.profiles.isEmpty { Text("No profiles").tag(UUID?.none) }
-                        ForEach(model.profiles, id: \.profileID) { profile in
-                            Text(profile.name).tag(UUID?.some(profile.profileID))
-                        }
+                Picker("Profile", selection: $selection) {
+                    if model.profiles.isEmpty { Text("No profiles").tag(UUID?.none) }
+                    ForEach(model.profiles, id: \.profileID) { profile in
+                        Text(profile.name).tag(UUID?.some(profile.profileID))
                     }
-                    .labelsHidden()
-                    .frame(maxWidth: .infinity)
-                    .disabled(model.profiles.isEmpty)
                 }
+                .disabled(model.profiles.isEmpty)
+                .settingsRow("Profile")
             }
             if let selection, let owner = model.folderOwner(of: selection) {
                 if owner.profileID != selection {
@@ -69,6 +65,7 @@ public struct CompressionView: View {
                 }
             }
             .disabled(!settings.compressImages)
+            .settingsRow("Image quality")
             Text(Self.levelText(settings.level)).font(.callout).foregroundStyle(.secondary)
             Toggle(isOn: binding(profile, \.grayscale)) {
                 Text("Convert scanned pages to grayscale")
@@ -76,12 +73,17 @@ public struct CompressionView: View {
             }
         }
         Section("Original file") {
-            Picker("After a PDF is made smaller", selection: binding(profile, \.original)) {
+            // The label is a row of its own, so the choices get the whole row and stack vertically.
+            Text("After PDF Compression")
+            Picker("After PDF Compression", selection: binding(profile, \.original)) {
                 Text("Move to Trash").tag(OriginalHandling.trash)
                 Text("Keep a copy in the Original Copies folder").tag(OriginalHandling.keepCopy)
                 Text("Delete").tag(OriginalHandling.delete)
             }
             .pickerStyle(.radioGroup)
+            .labelsHidden()
+            .padding(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .disabled(!settings.changesFiles)
             Text(Self.originalText(settings.original)).font(.callout)
                 .foregroundStyle(settings.changesFiles ? .secondary : .tertiary)

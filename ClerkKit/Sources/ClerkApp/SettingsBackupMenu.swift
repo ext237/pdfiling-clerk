@@ -7,7 +7,7 @@ struct SettingsBackupMenu: View {
     @State private var restoring: SettingsBackup?
 
     var body: some View {
-        Menu("Backup") {
+        Menu("Settings Backup") {
             Button("Export Settings Backup…") {
                 model.chooseExportLocation()
             }

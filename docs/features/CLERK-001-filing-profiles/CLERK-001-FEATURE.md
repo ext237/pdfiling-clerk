@@ -97,6 +97,8 @@ The user sets up each filing profile one time, with its own ingest folder and ar
 **CLERK-001-R02** When the user saves a new profile, the app must require a name, an ingest folder, an archive root, and a Sort with choice, and a model when the choice is the Ollama model.
 
 - The + button shows the Settings page with these values empty, in place of a separate window. Nothing is saved until Add Profile, and closing Settings drops the new profile.
+- While a profile is made, the bar at the bottom of the window shows Cancel and Add Profile in place of Done, with one line that names what is missing. Add Profile stays off until nothing is missing. The new profile stays while other Settings pages are shown.
+- Each folder row says what the folder is for. The name and the Ollama address are saved when the user leaves the field, shows another profile or page, or closes Settings.
 
 **CLERK-001-R03** The app must limit `name` to 1 to 40 characters, unique among profiles, ignoring case.
 **Why:** The name shows in Settings, the Recent Activity list, and the Filing Log, where a long name does not fit. Author default.
@@ -223,6 +225,7 @@ The app compares the folder paths after it resolves symbolic links and firmlinks
 | 2026-12-20 | Necessity review. Replaced the Folder layout table with CLERK-001-R36. Retired CLERK-001-R10, R22, R33, and R35. Removed a Folder layout row that the owner did not approve. | Adopted framework rules. Write one rule sentence in place of a table of cases. Each requirement needs an owner sentence, a security control, or a data-loss risk. R36 also covers R22 and R33. The index feature (CLERK-005) owns index entries (R35). Owner approval: pending. |
 | 2026-12-23 | Added CLERK-001-R36, the Rename files checkbox. | Owner request. |
 | 2026-12-24 | R02: a new profile also needs a Sort with choice and a model, and is made in the Settings page. | Owner: a profile with no model gave an error, and the separate window repeated the folder choices. |
+| 2026-12-25 | R02: Cancel and Add Profile in the bottom bar with the missing values; the new profile survives other pages; folder hints; the name and address save without Return. | Owner hand test: typing a name and clicking Done saved nothing, and the buttons were out of sight. |
 
 ## Related
 

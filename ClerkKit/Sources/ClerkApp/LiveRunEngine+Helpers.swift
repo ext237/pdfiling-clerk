@@ -31,7 +31,7 @@ extension LiveRunEngine {
                   let own = saved.first(where: { $0.profileID == profile.scan.profileID }) else { return nil }
             let owner = saved.first(where: { $0.profileID == own.linkedProfileID }) ?? own
             return CategoryScan.scan(archiveRoot: profile.scan.archiveRoot, categories: owner.ownSettings.categories,
-                                     profileID: profile.scan.profileID).categories
+                                     profileID: profile.scan.profileID, excluding: profile.scan.ingestFolder).categories
         }
     }
 

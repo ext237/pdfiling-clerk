@@ -23,22 +23,30 @@ public enum CategoryScan {
     ///   - categories: the categories of the profile, in any state.
     ///   - profileID: the profile of the new categories.
     ///   - makeID: makes the ID of each new category.
+    ///   - ingestFolder: the ingest folder of the profile. When it is inside the archive root, it is not a
+    ///     category, and a category with its name is removed. CLERK-007-R39.
     public static func scan(
         archiveRoot: URL,
         categories: [FilingCategory],
         profileID: UUID,
-        makeID: () -> UUID = UUID.init
+        makeID: () -> UUID = UUID.init,
+        excluding ingestFolder: URL? = nil
     ) -> CategoryScanResult {
         let entries = (try? FileManager.default.contentsOfDirectory(at: archiveRoot, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey], options: [.skipsHiddenFiles])) ?? []
 
         let directoryEntries = entries.filter { entry in
             let resourceValues = try? entry.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
             return resourceValues?.isDirectory == true && resourceValues?.isSymbolicLink != true
+                && !(ingestFolder.map { FolderMirror.isSameFolder(entry, $0) } ?? false)
         }
 
         let sortedNames = directoryEntries.map { $0.lastPathComponent }.sorted()
 
         var result = categories
+        if let ingestFolder, FolderMirror.isSameFolder(ingestFolder.deletingLastPathComponent(), archiveRoot) {
+            let name = ingestFolder.lastPathComponent.lowercased()
+            result.removeAll { $0.name.lowercased() == name }
+        }
         var skipped: [String] = []
 
         for name in sortedNames {

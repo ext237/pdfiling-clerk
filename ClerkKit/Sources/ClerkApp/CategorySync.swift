@@ -19,8 +19,9 @@ public enum CategorySync {
         let session = FolderAccessSession()
         defer { session.close() }
         for profile in await store.profiles where profile.linkedProfileID == nil {
+            let ingest = session.open(profile.ingestFolder)
             guard let archive = session.open(profile.archiveRoot), isFolder(archive),
-                  FolderMirror.readableFolderNames(in: archive) != nil else {
+                  FolderMirror.readableFolderNames(in: archive, excluding: ingest) != nil else {
                 continue
             }
             var settings = profile.ownSettings
@@ -30,7 +31,7 @@ public enum CategorySync {
             let made = settings.foldersMade == true ? [] : settings.categories
             _ = try? FolderMirror.makeStarterFolders(for: made, in: archive)
             settings.foldersMade = true
-            guard let names = FolderMirror.readableFolderNames(in: archive) else {
+            guard let names = FolderMirror.readableFolderNames(in: archive, excluding: ingest) else {
                 continue
             }
             settings.categories = FolderMirror.merge(folderNames: names, stored: settings.categories, profileID: profile.profileID)

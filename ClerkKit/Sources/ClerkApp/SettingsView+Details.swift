@@ -20,9 +20,11 @@ extension SettingsView {
     @ViewBuilder
     private func profileSection(_ profile: Profile) -> some View {
         Section("Profile") {
-            TextField("Name", text: $draftName).textFieldStyle(.roundedBorder).onSubmit {
-                Task { await model.rename(profile.profileID, to: draftName) }
-            }.accessibilityLabel("Profile name")
+            TextField("Name", text: $draftName).textFieldStyle(.roundedBorder)
+                .focused($editing, equals: .name)
+                .onSubmit { saveEdits(profile) }
+                .accessibilityLabel("Profile name")
+                .settingsRow("Name", fill: true)
             Toggle("Enabled", isOn: Binding(get: { profile.enabled }, set: { value in
                 Task { await model.setEnabled(profile.profileID, value) }
             }))
@@ -44,7 +46,13 @@ extension SettingsView {
                 Text("Adds the text read from scanned pages to the PDF, so Spotlight and Preview can find it.")
             }.disabled(profile.linkedProfileID != nil)
             WatchToggle(model: model, profile: profile)
-        }.onChange(of: profile.profileID, initial: true) {
+        }.onChange(of: editing) { left, _ in
+            if left != nil { saveEdits(profile) }
+        }.onChange(of: profile.profileID, initial: true) { oldID, _ in
+            // A name or address still being typed belongs to the profile that was selected.
+            if oldID != profile.profileID, let old = model.profiles.first(where: { $0.profileID == oldID }) {
+                saveEdits(old)
+            }
             draftName = profile.name
             Task {
                 await model.refreshModels(for: profile.profileID)
@@ -59,35 +67,46 @@ extension SettingsView {
         Section("Model") {
             SortModePicker(model: model, profile: profile)
             // CLERK-013-R01, R05: the Ollama address; a linked profile shows the address of its source.
-            TextField("Ollama address", text: $draftAddress, prompt: Text("http://localhost:11434")).textFieldStyle(.roundedBorder).onSubmit {
-                Task {
-                    await model.setOllamaAddress(profile.profileID, to: draftAddress)
-                    draftAddress = model.ollamaAddress
-                }
-            }.disabled(profile.linkedProfileID != nil).accessibilityLabel("Ollama address").help(Text(verbatim: "The address of Ollama on this Mac. Most installs use http://localhost:11434."))
-            HStack {
-                Text("Available Models")
+            TextField("Ollama address", text: $draftAddress, prompt: Text("http://localhost:11434")).textFieldStyle(.roundedBorder)
+                .focused($editing, equals: .address)
+                .onSubmit { saveEdits(profile) }
+                .disabled(profile.linkedProfileID != nil).accessibilityLabel("Ollama address").help(Text(verbatim: "The address of Ollama on this Mac. Most installs use http://localhost:11434."))
+                .settingsRow("Ollama address", fill: true)
+            LabeledContent("Available Models") {
                 Picker("Available Models", selection: Binding(get: { profile.ownSettings.ollamaModel }, set: { value in
                     Task { await model.setModel(profile.profileID, to: value) }
                 })) {
                     Text("None").tag(String?.none)
                     ForEach(model.installedModels, id: \.self) { model in Text(model).tag(String?.some(model)) }
-                }.labelsHidden().frame(maxWidth: .infinity)
+                }.labelsHidden().fixedSize()
                 Button("Refresh") { Task {
                     if draftAddress != model.ollamaAddress { await model.setOllamaAddress(profile.profileID, to: draftAddress) }
                     await model.refreshModels(for: profile.profileID)
                 } }
-            }.disabled(profile.linkedProfileID != nil)
+            }.labeledContentStyle(.settingsRow).disabled(profile.linkedProfileID != nil)
             // CLERK-013-R03, R06: one status line, announced to VoiceOver when it changes.
             if let status = model.ollamaStatus { Text(status).font(.callout).foregroundStyle(.secondary).accessibilityLabel("Ollama status: \(status)").onChange(of: status) { AccessibilityNotification.Announcement(status).post() } }
-            HStack {
-                Text("Use the same settings as")
-                Picker("Use the same settings as", selection: Binding(get: { profile.linkedProfileID }, set: { value in
+            Picker("Use the same settings as", selection: Binding(get: { profile.linkedProfileID }, set: { value in
                     Task { await model.setLink(profile.profileID, to: value) }
                 })) {
                     Text("None").tag(UUID?.none)
                     ForEach(model.linkChoices(for: profile.profileID), id: \.profileID) { other in Text(other.name).tag(UUID?.some(other.profileID)) }
-                }.labelsHidden().frame(maxWidth: .infinity)
+                }
+                .settingsRow("Use the same settings as")
+        }
+    }
+
+    /// Saves the typed name and Ollama address of `profile` when they differ from the saved ones.
+    func saveEdits(_ profile: Profile) {
+        let name = draftName, address = draftAddress
+        let saveName = name != profile.name
+        let saveAddress = profile.linkedProfileID == nil && !address.isEmpty && address != model.ollamaAddress
+        guard saveName || saveAddress else { return }
+        Task {
+            if saveName { await model.rename(profile.profileID, to: name) }
+            if saveAddress {
+                await model.setOllamaAddress(profile.profileID, to: address)
+                draftAddress = model.ollamaAddress
             }
         }
     }
@@ -96,6 +115,7 @@ extension SettingsView {
     private func folderRow(_ profile: Profile, _ folder: ClerkStorage.ProfileFolder, title: String, path: String, access: FolderAccess) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
+            Text(folder.hint).font(.callout).foregroundStyle(.secondary)
             HStack {
                 Text(Self.folderText(path: path, access: access)).lineLimit(1).truncationMode(.middle).foregroundStyle(access == .ready ? .secondary : Color.red)
                 Spacer()

@@ -175,6 +175,9 @@ None.
 
 **CLERK-007-R27** [retired] The category choices of Keep and File (CLERK-009) and of each rule must offer only checked categories.
 
+**CLERK-007-R39** [data loss] When the ingest folder is inside the archive root, the app must not list it as a folder, and must not file a PDF into it.
+**Why:** Owner, 2026-12-25: "never sort files into it's own injest, or they just process over and over again".
+
 ## Changes
 
 | Date | Change | Reason |
@@ -185,6 +188,7 @@ None.
 | 2026-12-20 | Necessity review. Retired CLERK-007-R24 and R27. Removed the Removed-to-Checked row from the States table. The feature keeps 25 active requirements. | Adopted framework rules. No owner sentence asks to restore a removed category when the user adds its name again, so the developer decides. The category choices of Keep and File and of the rules belong to CLERK-009 and CLERK-008. Owner approval: pending. |
 | 2026-12-23 | Added CLERK-007-R30 to R34: the list mirrors the folders of the archive root. The page is **Settings > Folders**. R18 and R24 no longer apply: a removed folder name leaves the list (R33). The rules of a removed category stay a CLERK-008 item. | Owner hand test, 2026-12-23. Owner approval: 2026-12-23. |
 | 2026-12-20 | Added CLERK-007-R28 and R29: the name compare also ignores spaces, hyphens, underscores, a final "s", and filler words. The feature keeps 27 active requirements. | Owner request, 2026-12-20. The model alone must not create `Banks` next to `Bank`. Owner approval: 2026-12-20. |
+| 2026-12-25 | Added CLERK-007-R39: the ingest folder is never a filing folder. | Owner hand test: the ingest folder was listed on the Folders page. |
 
 ## Related
 

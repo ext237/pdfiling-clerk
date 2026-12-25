@@ -24,20 +24,16 @@ public struct FoldersView: View {
     public var body: some View {
         Form {
             Section("Select a profile") {
-                HStack {
-                    Text("Profile")
-                    Picker("Profile", selection: $selection) {
-                        if model.profiles.isEmpty {
-                            Text("No profiles").tag(UUID?.none)
-                        }
-                        ForEach(model.profiles, id: \.profileID) { profile in
-                            Text(profile.name).tag(UUID?.some(profile.profileID))
-                        }
+                Picker("Profile", selection: $selection) {
+                    if model.profiles.isEmpty {
+                        Text("No profiles").tag(UUID?.none)
                     }
-                    .labelsHidden()
-                    .frame(maxWidth: .infinity)
-                    .disabled(model.profiles.isEmpty)
+                    ForEach(model.profiles, id: \.profileID) { profile in
+                        Text(profile.name).tag(UUID?.some(profile.profileID))
+                    }
                 }
+                .disabled(model.profiles.isEmpty)
+                .settingsRow("Profile")
             }
 
             if let selection, let owner = model.folderOwner(of: selection) {
