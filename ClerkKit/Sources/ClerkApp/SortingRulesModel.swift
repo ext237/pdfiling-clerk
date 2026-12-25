@@ -96,7 +96,7 @@ public final class SortingRulesModel {
 
     /// Gives a suspended rule a folder, and makes it active. CLERK-008-R22.
     public func assign(_ rule: SortingRule, to category: FilingCategory) {
-        change { try $0.assignCategory(category.id, id: rule.id, now: Date()) }
+        change { try $0.assignCategory(category.id, id: rule.id, now: .now) }
     }
 
     private func change(_ action: (RuleStore) throws -> Void) {

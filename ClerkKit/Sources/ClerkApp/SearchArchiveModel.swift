@@ -2,22 +2,6 @@ import ClerkIndex
 import Foundation
 import Observation
 
-/// The profiles and folders that the search filters offer, and the archive root of each available profile.
-public struct SearchSource: Sendable {
-    /// The profiles, by name.
-    public var profiles: [ProfileChoice]
-    /// The folder names, sorted.
-    public var folders: [String]
-    /// The archive root of each profile whose archive is available.
-    public var roots: [UUID: URL]
-
-    public init(profiles: [ProfileChoice], folders: [String], roots: [UUID: URL]) {
-        self.profiles = profiles
-        self.folders = folders
-        self.roots = roots
-    }
-}
-
 /// The model of the Search Archive window. CLERK-010-R01, R02, R03, R09, R10, R12, R13, R19, R20.
 @MainActor @Observable
 public final class SearchArchiveModel {
@@ -113,12 +97,4 @@ public final class SearchArchiveModel {
             return nil
         }
     }
-}
-
-/// Where the file of a search result is.
-public enum HitLocation: Equatable, Sendable {
-    /// The file, in an open archive.
-    case file(URL)
-    /// Why it cannot be shown.
-    case problem(String)
 }

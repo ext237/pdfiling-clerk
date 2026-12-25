@@ -1,14 +1,6 @@
 import Foundation
 import ServiceManagement
 
-/// The state of the shared background job. CLERK-011 states.
-public enum BackgroundJobState: Equatable, Sendable {
-    case notInstalled
-    case active
-    case waitingForApproval
-    case error
-}
-
 /// Installs and removes the background job: a LaunchAgent in the app bundle that starts
 /// `scheduled-check` about once a minute. CLERK-011-R04, R06, R08.
 public struct BackgroundJobControl: Sendable {

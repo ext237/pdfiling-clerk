@@ -82,28 +82,33 @@ public struct FoldersView: View {
         }
         .alert(
             "Rename \(renaming?.name ?? "")",
-            isPresented: Binding(get: { renaming != nil }, set: { if !$0 { DispatchQueue.main.async { renaming = nil } } })
-        ) {
+            item: $renaming
+        ) { folder in
             TextField("Folder name", text: $renameText)
-            Button("Rename") {
-                if let folder = renaming, let selection {
-                    Task { _ = await model.renameFolder(selection, folder.id, to: renameText) }
-                }
-            }
+            Button("Rename") { rename(folder) }
             Button("Cancel", role: .cancel) {}
-        } message: {
+        } message: { _ in
             Text("The folder is renamed in Finder too.")
         }
         .confirmationDialog(
             "Remove \(removing?.name ?? "")? An empty folder goes to the Trash.",
-            isPresented: Binding(get: { removing != nil }, set: { if !$0 { DispatchQueue.main.async { removing = nil } } })
-        ) {
-            Button("Remove", role: .destructive) {
-                if let folder = removing, let selection {
-                    Task { await model.removeFolder(selection, folder.id) }
-                }
-            }
+            item: $removing
+        ) { folder in
+            Button("Remove", role: .destructive) { remove(folder) }
         }
+    }
+
+    /// Renames `folder` of the selected profile to the text of the rename alert.
+    private func rename(_ folder: FilingCategory) {
+        guard let selection else { return }
+        let name = renameText
+        Task { _ = await model.renameFolder(selection, folder.id, to: name) }
+    }
+
+    /// Removes `folder` from the selected profile.
+    private func remove(_ folder: FilingCategory) {
+        guard let selection else { return }
+        Task { await model.removeFolder(selection, folder.id) }
     }
 
     /// Displays the list of folders for a given profile.
@@ -141,12 +146,12 @@ public struct FoldersView: View {
                             removing = folder
                         }
                     } label: {
-                        Image(systemName: "ellipsis.circle")
+                        Label("Actions for \(folder.name)", systemImage: "ellipsis.circle")
+                            .labelStyle(.iconOnly)
                     }
                     .menuStyle(.borderlessButton)
                     .menuIndicator(.hidden)
                     .fixedSize()
-                    .accessibilityLabel("Actions for \(folder.name)")
                     .help("Rename or remove \(folder.name)")
                 }
             }

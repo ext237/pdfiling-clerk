@@ -32,7 +32,9 @@ struct SettingsBackupMenu: View {
                 restoring = nil
             }
         } message: {
-            Text(restoring.map { model.restoreSummary($0) + " Then choose each folder again." } ?? "")
+            if let restoring {
+                Text("\(model.restoreSummary(restoring)) Then choose each folder again.")
+            }
         }
     }
 }

@@ -2,19 +2,6 @@ import ClerkEngine
 import ClerkModel
 import Foundation
 
-/// A file of the current run that needs attention. CLERK-006-R08.
-public struct AttentionFile: Equatable, Sendable {
-    /// The filename.
-    public let fileName: String
-    /// Why it needs attention.
-    public let reason: String
-
-    public init(fileName: String, reason: String) {
-        self.fileName = fileName
-        self.reason = reason
-    }
-}
-
 /// What the main window shows about the current run. CLERK-006-R06, R07, R08, R20, R21.
 public struct RunStatus: Equatable, Sendable {
     /// The file that the run processes, or nil.
