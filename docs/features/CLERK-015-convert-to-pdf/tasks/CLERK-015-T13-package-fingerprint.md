@@ -1,6 +1,6 @@
 # CLERK-015-T13: Package fingerprint
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-015](../CLERK-015-FEATURE.md)
 **Covers:** CLERK-015-R11
 **Files:** `ClerkKit/Sources/ClerkEngine/FileSteps.swift`
