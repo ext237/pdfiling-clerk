@@ -1,6 +1,6 @@
 # CLERK-015-T14: Package intake
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-015](../CLERK-015-FEATURE.md)
 **Covers:** CLERK-015-R11
 **Files:** `ClerkKit/Sources/ClerkEngine/IntakeScan.swift`

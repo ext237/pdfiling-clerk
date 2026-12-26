@@ -2,7 +2,7 @@
 
 When an image, a text document or a saved email lands in the ingest folder, the app can turn it into a PDF on the Mac and sort that PDF like any other.
 
-**Status:** Built; R10 and R11 being built
+**Status:** Built, waiting for the owner's hand test
 **Approved by:** ext237, 2026-12-25 (decisions in the conversation of that day)
 **Sources:** Owner, 2026-12-25: "should we consider settings that allow a user to drag other types of files (docs, docx) and they be converted into PDFs and sorted?" "I don't want this small app to start trying to control other apps with scripts, so I'm happy to keep it limited to the type of files that can be done natively within the app (through mac os)." Email: "I think one pdf. and if a pdf has an image that is rendered or encoded in the email, I think that's fine to render as well. I agree, no outside links or resources need to be included."
 **Goals:** CLERK-G01

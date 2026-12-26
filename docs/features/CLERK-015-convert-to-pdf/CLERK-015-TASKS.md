@@ -19,7 +19,7 @@
 | CLERK-015-T09 | Filing step | The converted PDF filed as a replacement of the original; name, reason, original file. | R08, R09 | T08 | Done |
 | CLERK-015-T10 | Settings page | Convert to PDF section, page name, original-file title. | R02 | T01 | Done |
 | CLERK-015-T11 | Supervisor wiring | Extensions, `FileSize.bytes`, `DocumentText` for rtfd and webarchive, stubs and tests. | R10, R11 | — | Done |
-| CLERK-015-T12-SUB1 | Web archive reader | `WebArchive.read`: the page, its address and its saved pictures. | R10 | T11 | Ready |
-| CLERK-015-T12-SUB2 | Web archive pictures | `WebArchive.inlined`: saved pictures as `data:` addresses. | R10 | SUB1 | Ready |
-| CLERK-015-T13 | Package fingerprint | `FileSteps.sha256` of a folder document. | R11 | T11 | Ready |
-| CLERK-015-T14 | Package intake | `IntakeScan` queues `.rtfd` folders. | R11 | T11 | Ready |
+| CLERK-015-T12-SUB1 | Web archive reader | `WebArchive.read`: the page, its address and its saved pictures. | R10 | T11 | Done |
+| CLERK-015-T12-SUB2 | Web archive pictures | `WebArchive.inlined`: saved pictures as `data:` addresses. | R10 | SUB1 | Done |
+| CLERK-015-T13 | Package fingerprint | `FileSteps.sha256` of a folder document. | R11 | T11 | Done |
+| CLERK-015-T14 | Package intake | `IntakeScan` queues `.rtfd` folders. | R11 | T11 | Done |

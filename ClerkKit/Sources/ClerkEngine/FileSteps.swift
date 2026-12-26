@@ -20,7 +20,7 @@ public enum FileSteps {
     /// For a folder, the fingerprint covers the path and bytes of each file inside it.
     public static func sha256(of url: URL) -> String? {
         var hasher = SHA256()
-        
+
         do {
             let resourceValues = try url.resourceValues(forKeys: [.isDirectoryKey])
             if resourceValues.isDirectory == true {
@@ -68,9 +68,9 @@ public enum FileSteps {
     /// Returns false if any file cannot be read or if the folder cannot be enumerated.
     private static func add(folderAt folder: URL, to hasher: inout SHA256) -> Bool {
         let enumerator = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey])
-        
+
         var files: [URL] = []
-        
+
         while let file = enumerator?.nextObject() as? URL {
             do {
                 let resourceValues = try file.resourceValues(forKeys: [.isRegularFileKey])
@@ -81,26 +81,26 @@ public enum FileSteps {
                 return false
             }
         }
-        
+
         // Sort files by their path inside the folder
         files.sort { file1, file2 in
             let path1 = String(file1.standardizedFileURL.path.dropFirst(folder.standardizedFileURL.path.count + 1))
             let path2 = String(file2.standardizedFileURL.path.dropFirst(folder.standardizedFileURL.path.count + 1))
             return path1 < path2
         }
-        
+
         for file in files {
             // Add the relative path to the hasher
             let relativePath = String(file.standardizedFileURL.path.dropFirst(folder.standardizedFileURL.path.count + 1))
             hasher.update(data: Data(relativePath.utf8))
             hasher.update(data: Data([0])) // Null terminator
-            
+
             // Add the file contents to the hasher
             if !add(fileAt: file, to: &hasher) {
                 return false
             }
         }
-        
+
         return true
     }
 
