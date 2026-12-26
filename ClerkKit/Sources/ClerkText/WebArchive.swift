@@ -71,6 +71,41 @@ public struct WebArchive: Equatable, Sendable {
     /// `pageURL`) replaced by the picture as a `data:` address. Other sources are left as they are, for
     /// `HTMLCleaner` to remove. Returns `html` unchanged when it cannot be parsed.
     public static func inlined(_ archive: WebArchive) -> String {
-        archive.html
+        guard let document = try? XMLDocument(data: Data(archive.html.utf8), options: [.documentTidyHTML]),
+              let root = document.rootElement() else {
+            return archive.html
+        }
+        
+        var saved: [String: InlinePicture] = [:]
+        for picture in archive.pictures {
+            saved[picture.contentID] = picture
+        }
+        
+        let imgElements = (try? root.nodes(forXPath: ".//img")) ?? []
+        let imgElementsWithCast = imgElements.compactMap { $0 as? XMLElement }
+        
+        for element in imgElementsWithCast {
+            guard let source = element.attribute(forName: "src")?.stringValue else {
+                continue
+            }
+            
+            // Get the full address by resolving relative to pageURL
+            guard let fullAddress = URL(string: source, relativeTo: archive.pageURL)?.absoluteString else {
+                continue
+            }
+            
+            // Look up the picture in our saved dictionary
+            var picture = saved[fullAddress]
+            if picture == nil {
+                picture = saved[source]
+            }
+            
+            // If we found a picture, replace the src attribute with data URL
+            if let picture = picture {
+                element.attribute(forName: "src")?.stringValue = "data:\(picture.mimeType);base64,\(picture.data.base64EncodedString())"
+            }
+        }
+        
+        return root.xmlString
     }
 }

@@ -1,6 +1,6 @@
 # CLERK-015-T12-SUB2: Web archive pictures
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-015](../CLERK-015-FEATURE.md)
 **Covers:** CLERK-015-R10
 **Files:** `ClerkKit/Sources/ClerkText/WebArchive.swift`
