@@ -22,7 +22,49 @@ public struct WebArchive: Equatable, Sendable {
     /// picture whose `contentID` is its `WebResourceURL`. Nil when the data is not a web archive, or the main
     /// resource is not `text/html`.
     public static func read(_ data: Data) -> WebArchive? {
-        nil
+        guard let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              let main = plist["WebMainResource"] as? [String: Any] else {
+            return nil
+        }
+        
+        // Check that the main resource is HTML
+        guard let mimeType = main["WebResourceMIMEType"] as? String,
+              mimeType.lowercased() == "text/html" else {
+            return nil
+        }
+        
+        // Get the HTML content
+        guard let body = main["WebResourceData"] as? Data else {
+            return nil
+        }
+        
+        let html = MIMEDecoding.string(body, charset: main["WebResourceTextEncodingName"] as? String)
+        let pageURL = (main["WebResourceURL"] as? String).flatMap { URL(string: $0) }
+        
+        // Extract pictures from subresources
+        let items = plist["WebSubresources"] as? [[String: Any]] ?? []
+        var pictures: [InlinePicture] = []
+        
+        for item in items {
+            guard let mime = item["WebResourceMIMEType"] as? String else {
+                continue
+            }
+            
+            let lowercasedMime = mime.lowercased()
+            guard lowercasedMime.starts(with: "image/") else {
+                continue
+            }
+            
+            guard let bytes = item["WebResourceData"] as? Data,
+                  let url = item["WebResourceURL"] as? String else {
+                continue
+            }
+            
+            let picture = InlinePicture(contentID: url, mimeType: lowercasedMime, data: bytes)
+            pictures.append(picture)
+        }
+        
+        return WebArchive(html: html, pageURL: pageURL, pictures: pictures)
     }
 
     /// The page, with the `src` of each `img` element that names a saved picture (after it is resolved against
