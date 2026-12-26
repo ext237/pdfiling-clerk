@@ -8,6 +8,7 @@ import ClerkEngine
 import ClerkIndex
 import ClerkModel
 import ClerkText
+import AppKit
 import Foundation
 import PDFKit
 import Testing
@@ -21,6 +22,12 @@ import Testing
         """
 
     private static func run(file name: String, contents: Data, in folder: EngineTestFolder) async throws -> PipelineResult {
+        try await run(file: name, in: folder) { try contents.write(to: $0) }
+    }
+
+    private static func run(
+        file name: String, in folder: EngineTestFolder, write: (URL) throws -> Void
+    ) async throws -> PipelineResult {
         let ingest = folder.url.appendingPathComponent("In")
         let archive = folder.url.appendingPathComponent("Archive")
         try FileManager.default.createDirectory(at: ingest, withIntermediateDirectories: true)
@@ -41,7 +48,7 @@ import Testing
             classifier: Classifier(client: FixedModel(text: answer, error: nil)), log: log,
             timeZone: TimeZone(identifier: "UTC") ?? .current)
         let source = ingest.appendingPathComponent(name)
-        try contents.write(to: source)
+        try write(source)
         return try await pipeline.process(source, profile: profile)
     }
 
@@ -62,6 +69,30 @@ import Testing
         let kept = folder.url.appendingPathComponent("In/Original Copies/statement.txt")
         #expect(FileManager.default.fileExists(atPath: kept.path))
         #expect(!FileManager.default.fileExists(atPath: folder.url.appendingPathComponent("In/statement.txt").path))
+    }
+
+    /// Writes an RTFD document, a folder with its text in TXT.rtf, at `url`. CLERK-015-R11.
+    static func writeRTFD(_ text: String, to url: URL) throws {
+        let styled = NSAttributedString(string: text)
+        let rtf = try styled.data(
+            from: NSRange(location: 0, length: styled.length), documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        try rtf.write(to: url.appendingPathComponent("TXT.rtf"))
+    }
+
+    @Test func anRtfdFolderIsFiledAsOnePdfAndKeptWhole() async throws {
+        let folder = try EngineTestFolder()
+        defer { folder.remove() }
+        let text = "Citizens Bank\nStatement date: March 31, 2021\nBalance: 1,000.00"
+
+        let result = try await Self.run(file: "statement.rtfd", in: folder) { try Self.writeRTFD(text, to: $0) }
+
+        #expect(result.destination.lastPathComponent.hasSuffix(".pdf"))
+        #expect(PDFDocument(url: result.destination)?.string?.contains("Citizens Bank") == true)
+        #expect(PDFFacts.read(result.destination).appData?.filingData.originalFilename == "statement.rtfd")
+        let kept = folder.url.appendingPathComponent("In/Original Copies/statement.rtfd/TXT.rtf")
+        #expect(FileManager.default.fileExists(atPath: kept.path))
+        #expect(!FileManager.default.fileExists(atPath: folder.url.appendingPathComponent("In/statement.rtfd").path))
     }
 
     @Test func aFileThatCannotBeConvertedStaysInPlace() async throws {

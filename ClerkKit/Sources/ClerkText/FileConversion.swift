@@ -29,7 +29,7 @@ public enum FileConversion {
     /// `EmailText` and `AttributedPDF`. Text pages have `paper` with 72-point margins.
     /// Throws `ConversionError.tooLarge` for a file over `sizeLimit` and `.unreadable` when it cannot be read.
     public static func convert(_ file: URL, kind: ConvertibleKind, paper: CGSize, into folder: URL) throws -> URL {
-        let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        let size = FileSize.bytes(of: file)
         if size > sizeLimit {
             throw ConversionError.tooLarge
         }

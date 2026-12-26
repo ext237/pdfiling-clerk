@@ -2,7 +2,7 @@
 
 When an image, a text document or a saved email lands in the ingest folder, the app can turn it into a PDF on the Mac and sort that PDF like any other.
 
-**Status:** Built, waiting for the owner's hand test
+**Status:** Built; R10 and R11 being built
 **Approved by:** ext237, 2026-12-25 (decisions in the conversation of that day)
 **Sources:** Owner, 2026-12-25: "should we consider settings that allow a user to drag other types of files (docs, docx) and they be converted into PDFs and sorted?" "I don't want this small app to start trying to control other apps with scripts, so I'm happy to keep it limited to the type of files that can be done natively within the app (through mac os)." Email: "I think one pdf. and if a pdf has an image that is rendered or encoded in the email, I think that's fine to render as well. I agree, no outside links or resources need to be included."
 **Goals:** CLERK-G01
@@ -15,7 +15,7 @@ A photo of a receipt, a Word letter or a saved email is filed in the right folde
 
 **Digest:**
 - Three kinds, each one checkbox of the profile, all off by default: images, text documents, emails.
-- Images: JPEG, PNG, HEIC, HEIF, TIFF, GIF, BMP, WebP. Text documents: Word (.doc, .docx), RTF, OpenDocument text (.odt), plain text, HTML. Emails: .eml.
+- Images: JPEG, PNG, HEIC, HEIF, TIFF, GIF, BMP, WebP. Text documents: Word (.doc, .docx), RTF, RTF with pictures (.rtfd), OpenDocument text (.odt), plain text, HTML, Safari web archives (.webarchive). Emails: .eml.
 - macOS does the reading and the drawing. No other app is opened or scripted.
 - An email becomes one PDF: a header block (From, To, Cc, Date, Subject), the message, the pictures inside the message, and the names of its attachments.
 - Nothing is loaded from the internet: remote pictures, style sheets and scripts are removed before a document or email is drawn.
@@ -71,6 +71,11 @@ A photo of a receipt, a Word letter or a saved email is filed in the right folde
 - The original file is handled as the Original file setting of CLERK-014-R11 says, after the PDF is filed or put in a reserved folder.
 - The Filing Log shows the original file name, and the reason ends with "Converted to PDF from a <kind> file.", where kind is image, text document or email.
 
+**CLERK-015-R10** [security] A web archive (.webarchive) must be drawn from its own saved page and pictures only. The page is read from the archive, each picture whose address (resolved against the page's address) is saved in the archive is put in as a `data:` address, and the page is then cleaned as R07 says. The archive is never opened by a web view.
+**Why:** a web view would load whatever the archive does not hold from the internet. Owner, 2026-12-25: "if they are safe to convert, we can add them."
+
+**CLERK-015-R11** A `.rtfd` document, which macOS keeps as a folder shown as one file, must be queued, converted, fingerprinted and handled as the original like a single file. The 50 MB limit of R09 counts all the files inside it. No other folder is queued.
+
 **CLERK-015-R09** [data loss] When a file cannot be converted, or is over 50 MB, the engine must leave it in place and the Filing Log must say why, such as "The file could not be turned into a PDF."
 
 ## Changes
@@ -79,6 +84,7 @@ A photo of a receipt, a Word letter or a saved email is filed in the right folde
 | --- | --- | --- |
 | 2026-12-25 | First version. | Owner request. |
 | 2026-12-25 | Built: T01 and T10 by the supervisor, T02–T09 by the local coder (T03 split in three). | Build. |
+| 2026-12-25 | R10, R11: web archives and RTFD documents are text documents. | Owner: "yes... if they are safe to convert, we can add them." |
 
 ## Related
 
