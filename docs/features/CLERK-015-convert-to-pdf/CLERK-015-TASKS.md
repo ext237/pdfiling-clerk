@@ -23,5 +23,5 @@
 | CLERK-015-T12-SUB2 | Web archive pictures | `WebArchive.inlined`: saved pictures as `data:` addresses. | R10 | SUB1 | Done |
 | CLERK-015-T13 | Package fingerprint | `FileSteps.sha256` of a folder document. | R11 | T11 | Done |
 | CLERK-015-T14 | Package intake | `IntakeScan` queues `.rtfd` folders. | R11 | T11 | Done |
-| CLERK-015-T15 | Kept files in the Filing Log | A file left in the ingest folder has a history line with the reason. | R09 | — | Ready |
+| CLERK-015-T15 | Kept files in the Filing Log | A file left in the ingest folder has a history line with the reason. | R09 | — | Done |
 | CLERK-015-T16 | Conversion off the main actor | Files read and PDFs written off the main actor; only AppKit text steps on it. | R04–R06 | — | Done |

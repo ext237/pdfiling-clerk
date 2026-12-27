@@ -62,7 +62,7 @@ import Testing
         #expect(entries.count == 1)
         #expect(entries.first?.oldName == "broken.png")
         #expect(entries.first?.newLocation == "broken.png")
-        #expect(entries.first?.path == source.path)
+        #expect(entries.first.map { URL(fileURLWithPath: $0.path).resolvingSymlinksInPath() } == source.resolvingSymlinksInPath())
         #expect(entries.first?.outcome == .error)
         #expect(entries.first?.reason == "The file could not be turned into a PDF.")
         #expect(entries.first?.profileName == "Home")

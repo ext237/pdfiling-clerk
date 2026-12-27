@@ -95,13 +95,23 @@ extension ProcessingController {
         } catch StagedMoveError.logUnwritable { return .logUnwritable(profileName: profile.name)
         } catch StagedMoveError.diskFull { return .diskFull
         } catch StagedMoveError.fileStep(let reason) {
-            onEvent(.keptInPlace(fileName: pdf.lastPathComponent, reason: reason)); skipped.insert(pdf.path); return nil
+            keep(pdf, reason: reason, profile: profile, skipped: &skipped, onEvent: onEvent)
+            return nil
         } catch StagedMoveError.sourceChanged {
-            onEvent(.keptInPlace(fileName: pdf.lastPathComponent, reason: "The PDF changed during the move.")); skipped.insert(pdf.path); return nil
+            keep(pdf, reason: "The PDF changed during the move.", profile: profile, skipped: &skipped, onEvent: onEvent)
+            return nil
         } catch is OllamaError { return .modelNotAvailable(modelName: profile.modelName)
         } catch {
-            onEvent(.keptInPlace(fileName: pdf.lastPathComponent, reason: "The PDF could not be processed.")); skipped.insert(pdf.path); return nil
+            keep(pdf, reason: "The PDF could not be processed.", profile: profile, skipped: &skipped, onEvent: onEvent)
+            return nil
         }
+    }
+
+    /// Reports `pdf` as left in place with `reason`, adds it to the history, and skips it for the rest of the run.
+    private func keep(_ pdf: URL, reason: String, profile: RunProfile, skipped: inout Set<String>, onEvent: @Sendable (RunEvent) -> Void) {
+        onEvent(.keptInPlace(fileName: pdf.lastPathComponent, reason: reason))
+        _ = try? history?.add(HistoryEntry.kept(pdf, reason: reason, profile: profile, now: Date()))
+        skipped.insert(pdf.path)
     }
 
     /// Returns `profile` with the supplied categories.
