@@ -4,7 +4,8 @@ import Foundation
 public enum HTMLCleaner {
     /// Returns `html` without scripts, frames, objects, embeds, media, style sheet links, `base` and `meta`
     /// elements, event attributes, `srcset`, `background` and `poster` attributes, pictures whose source is not
-    /// `data:`, and `url(...)` in styles that is not `data:`. Returns "" when the HTML cannot be read.
+    /// `data:`, and `url(...)` in styles that is not `data:`. Also removes `input`, `image` and `bgsound` elements,
+    /// and every attribute whose value is an outside address, except the `href` of a link.
     public static func clean(_ html: String) -> String {
         // Text with no tags at all is "empty" to the parser, so it is tried again inside a body.
         guard let root = parse(html) ?? parse("<html><body>\(html)</body></html>") else { return "" }
@@ -24,7 +25,7 @@ public enum HTMLCleaner {
     /// The names of the elements that `removeElements(in:)` removes.
     public static let removedElements = [
         "script", "noscript", "iframe", "frame", "frameset", "object", "embed", "applet", "video", "audio",
-        "source", "track", "link", "base", "meta", "form", "svg",
+        "source", "track", "link", "base", "meta", "form", "svg", "input", "image", "bgsound",
     ]
 
     /// Removes every element named in `removedElements` from `root`, with all it holds.
@@ -49,7 +50,8 @@ public enum HTMLCleaner {
     }
 
     /// Removes from every element of `root` the event attributes (`on...`) and the `srcset`, `background`,
-    /// `poster`, `lowsrc` and `dynsrc` attributes.
+    /// `poster`, `lowsrc` and `dynsrc` attributes, and every attribute whose value is an outside address,
+    /// except the `href` of a link.
     public static func removeAttributes(in root: XMLElement) {
         // Get all elements including root itself
         let descendants = ((try? root.nodes(forXPath: ".//*")) ?? []).compactMap { $0 as? XMLElement }
@@ -58,6 +60,21 @@ public enum HTMLCleaner {
 
             for name in names where shouldRemoveAttribute(named: name) {
                 element.removeAttribute(forName: name)
+            }
+
+            // Check each attribute for outside addresses
+            for attribute in element.attributes ?? [] {
+                let attributeName = attribute.name ?? ""
+                let attributeValue = attribute.stringValue ?? ""
+
+                // Skip href attributes on anchor elements
+                if element.name?.lowercased() == "a" && attributeName.lowercased() == "href" {
+                    continue
+                }
+
+                if isOutsideAddress(attributeValue) {
+                    element.removeAttribute(forName: attributeName)
+                }
             }
         }
     }
@@ -80,8 +97,18 @@ public enum HTMLCleaner {
         }
     }
 
+    /// True when `value`, trimmed and lowercased, starts with `http:`, `https:`, `ftp:`, `file:` or `//`.
+    private static func isOutsideAddress(_ value: String) -> Bool {
+        let trimmedValue = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return trimmedValue.hasPrefix("http:") ||
+               trimmedValue.hasPrefix("https:") ||
+               trimmedValue.hasPrefix("ftp:") ||
+               trimmedValue.hasPrefix("file:") ||
+               trimmedValue.hasPrefix("//")
+    }
+
     /// In every `style` attribute and `style` element of `root`, puts `none` in place of each `url(...)` that
-    /// is not `data:`, and removes each `@import` line.
+    /// is not `data:`, removes each `@import` line, writes out CSS escapes, and removes image sets.
     public static func cleanStyles(in root: XMLElement) {
         // Clean style attributes
         let styleNodes = (try? root.nodes(forXPath: ".//*[@style]")) ?? []
@@ -103,13 +130,17 @@ public enum HTMLCleaner {
         }
     }
 
-    /// Cleans CSS by removing @import rules and replacing non-data urls with "none"
+    /// Cleans CSS by removing @import rules, writing out CSS escapes, replacing non-data urls with "none",
+    /// and removing image sets.
     private static func cleanStyle(_ css: String) -> String {
+        // Decode CSS escapes first
+        let decodedCSS = decodeEscapes(css)
+
         // Remove every @import rule
         guard let regex1 = try? NSRegularExpression(pattern: "@import[^;]*;?", options: .caseInsensitive) else {
-            return css
+            return decodedCSS
         }
-        var result = regex1.stringByReplacingMatches(in: css, range: NSRange(css.startIndex..., in: css), withTemplate: "")
+        var result = regex1.stringByReplacingMatches(in: decodedCSS, range: NSRange(decodedCSS.startIndex..., in: decodedCSS), withTemplate: "")
 
         // Replace every url(...) that is not data: with none
         guard let regex2 = try? NSRegularExpression(pattern: #"url\(\s*['"]?(?!data:)[^)]*\)"#, options: .caseInsensitive) else {
@@ -117,6 +148,37 @@ public enum HTMLCleaner {
         }
         result = regex2.stringByReplacingMatches(in: result, range: NSRange(result.startIndex..., in: result), withTemplate: "none")
 
+        // Remove image sets
+        guard let regex3 = try? NSRegularExpression(pattern: "(?:-webkit-)?image-set\\([^()]*(?:\\([^()]*\\)[^()]*)*\\)", options: .caseInsensitive) else {
+            return result
+        }
+        result = regex3.stringByReplacingMatches(in: result, range: NSRange(result.startIndex..., in: result), withTemplate: "none")
+
         return result
+    }
+
+    /// `css` with each escape written out: a backslash and 1 to 6 hex digits, with one space, tab or line break
+    /// after them, is that character; a backslash and any other character is that character.
+    private static func decodeEscapes(_ css: String) -> String {
+        var result = ""
+        var rest = Substring(css)
+        while let slash = rest.firstIndex(of: "\\") {
+            result += rest[..<slash]
+            rest = rest[rest.index(after: slash)...]
+            let digits = rest.prefix(6).prefix { $0.isHexDigit }
+            if !digits.isEmpty {
+                if let code = UInt32(digits, radix: 16), let scalar = Unicode.Scalar(code) {
+                    result.unicodeScalars.append(scalar)
+                }
+                rest = rest.dropFirst(digits.count)
+                if let next = rest.first, next == " " || next == "\t" || next == "\n" {
+                    rest = rest.dropFirst()
+                }
+            } else if let next = rest.first {
+                result.append(next)
+                rest = rest.dropFirst()
+            }
+        }
+        return result + rest
     }
 }

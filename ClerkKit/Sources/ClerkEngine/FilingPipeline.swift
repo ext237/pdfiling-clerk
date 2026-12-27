@@ -23,6 +23,8 @@ public struct FilingPipeline: Sendable {
     public let rules: RuleStore?
     /// The bundled qpdf for the lossless step, or nil, as in tests. CLERK-014-R06.
     public var qpdf: BundledQPDF?
+    /// The longest time, in seconds, that the CLERK-014 steps of one PDF may take. CLERK-014-R14.
+    public var shrinkTimeLimit: TimeInterval = 120
 
     /// Makes a pipeline.
     public init(

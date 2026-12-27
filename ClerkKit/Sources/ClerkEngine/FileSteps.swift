@@ -17,15 +17,32 @@ public struct FileStepError: Error, Equatable, Sendable {
 public enum FileSteps {
 
     /// Returns the SHA-256 of the file at `url` as 64 lowercase hex digits, or nil when it cannot be read.
+    /// For a folder, the fingerprint covers the path and bytes of each file inside it.
     public static func sha256(of url: URL) -> String? {
+        var hasher = SHA256()
+
+        do {
+            let resourceValues = try url.resourceValues(forKeys: [.isDirectoryKey])
+            if resourceValues.isDirectory == true {
+                return add(folderAt: url, to: &hasher) ? hasher.finalize().map { String(format: "%02x", $0) }.joined() : nil
+            } else {
+                return add(fileAt: url, to: &hasher) ? hasher.finalize().map { String(format: "%02x", $0) }.joined() : nil
+            }
+        } catch {
+            return nil
+        }
+    }
+
+    /// Reads the file at `url` and adds its contents to the hasher.
+    /// Returns false if the file cannot be opened or read.
+    private static func add(fileAt url: URL, to hasher: inout SHA256) -> Bool {
         let handle: FileHandle
         do {
             handle = try FileHandle(forReadingFrom: url)
         } catch {
-            return nil
+            return false
         }
 
-        var hasher = SHA256()
         let chunkSize = 1048576 // 1 MB
 
         // nil or empty data is the end of the file; a thrown error means it cannot be read.
@@ -35,7 +52,7 @@ public enum FileSteps {
                 chunk = try handle.read(upToCount: chunkSize)
             } catch {
                 try? handle.close()
-                return nil
+                return false
             }
             guard let data = chunk, !data.isEmpty else {
                 break
@@ -44,14 +61,47 @@ public enum FileSteps {
         }
 
         handle.closeFile()
+        return true
+    }
 
-        let digest = hasher.finalize()
-        // Convert each byte to two hex characters
-        var result = ""
-        for byte in digest {
-            result += String(format: "%02x", byte)
+    /// Reads all files in the folder at `folder` and adds their paths and contents to the hasher.
+    /// Returns false if any file cannot be read or if the folder cannot be enumerated.
+    private static func add(folderAt folder: URL, to hasher: inout SHA256) -> Bool {
+        let enumerator = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey])
+
+        var files: [URL] = []
+
+        while let file = enumerator?.nextObject() as? URL {
+            do {
+                let resourceValues = try file.resourceValues(forKeys: [.isRegularFileKey])
+                if resourceValues.isRegularFile == true {
+                    files.append(file)
+                }
+            } catch {
+                return false
+            }
         }
-        return result
+
+        // Sort files by their path inside the folder
+        files.sort { file1, file2 in
+            let path1 = String(file1.standardizedFileURL.path.dropFirst(folder.standardizedFileURL.path.count + 1))
+            let path2 = String(file2.standardizedFileURL.path.dropFirst(folder.standardizedFileURL.path.count + 1))
+            return path1 < path2
+        }
+
+        for file in files {
+            // Add the relative path to the hasher
+            let relativePath = String(file.standardizedFileURL.path.dropFirst(folder.standardizedFileURL.path.count + 1))
+            hasher.update(data: Data(relativePath.utf8))
+            hasher.update(data: Data([0])) // Null terminator
+
+            // Add the file contents to the hasher
+            if !add(fileAt: file, to: &hasher) {
+                return false
+            }
+        }
+
+        return true
     }
 
     /// Returns the page count of the PDF at `url`, or nil when PDFKit cannot open it or it is locked.

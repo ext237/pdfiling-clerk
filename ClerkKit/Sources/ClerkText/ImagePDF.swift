@@ -5,6 +5,14 @@ import UniformTypeIdentifiers
 
 /// Turns an image file into a PDF. CLERK-015-R04.
 public enum ImagePDF {
+    /// The longest side, in pixels, that a picture is drawn at.
+    public static let maxSide = 10_000
+
+    /// The longest side of a picture of `width` by `height` pixels as it is drawn: at most `maxSide`.
+    public static func drawnSide(width: Int, height: Int) -> Int {
+        min(max(width, height), maxSide)
+    }
+
     /// Returns a PDF with one page for each image of the file at `url`: each image of a TIFF, the first image of
     /// other types. Each picture is turned upright, and each page has the picture's shape, as large as fits
     /// inside `paper` turned the way of the picture. Returns nil when the file is not an image.
@@ -58,17 +66,18 @@ public enum ImagePDF {
         from source: CGImageSource, at index: Int, type: String, properties: [CFString: Any], url: URL
     ) -> CGImage? {
         let orientation = properties[kCGImagePropertyOrientation] as? Int ?? 1
-        if type == UTType.jpeg.identifier && orientation == 1 {
-            // For JPEG with orientation 1, create JPEG-backed image from file bytes
+        let width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
+        let height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
+
+        if type == UTType.jpeg.identifier && orientation == 1 && max(width, height) <= maxSide {
+            // For JPEG with orientation 1 and within size limits, create JPEG-backed image from file bytes
             guard let provider = CGDataProvider(url: url as CFURL) else {
                 return nil
             }
             return CGImage(jpegDataProviderSource: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
         } else {
             // Get the upright picture using thumbnails with proper options
-            let width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
-            let height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
-            let maxPixelSize = max(width, height)
+            let maxPixelSize = drawnSide(width: width, height: height)
             let options: [CFString: Any] = [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
                 kCGImageSourceCreateThumbnailWithTransform: true,

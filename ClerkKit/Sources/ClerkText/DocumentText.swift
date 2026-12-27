@@ -18,6 +18,10 @@ public enum DocumentText {
             return readOfficeDocument(url, documentType: .officeOpenXML)
         case "doc":
             return readOfficeDocument(url, documentType: .docFormat)
+        case "rtfd":
+            return readOfficeDocument(url, documentType: .rtfd)
+        case "webarchive":
+            return readWebArchive(url)
         case "rtf":
             return readOfficeDocument(url, documentType: .rtf)
         case "odt":
@@ -45,6 +49,17 @@ public enum DocumentText {
     /// An HTML file, cleaned of everything that loads from outside before it is read. CLERK-015-R07.
     private static func readHtmlText(_ url: URL) -> NSAttributedString? {
         guard let html = textContents(url) else { return nil }
+        return htmlText(html)
+    }
+
+    /// A web archive, drawn from its own page and saved pictures only, never by a web view. CLERK-015-R10.
+    private static func readWebArchive(_ url: URL) -> NSAttributedString? {
+        guard let data = try? Data(contentsOf: url), let archive = WebArchive.read(data) else { return nil }
+        return htmlText(WebArchive.inlined(archive))
+    }
+
+    /// `html` cleaned of everything that loads from outside, then read as styled text. CLERK-015-R07.
+    private static func htmlText(_ html: String) -> NSAttributedString? {
         let clean = HTMLCleaner.clean(html)
         return try? NSAttributedString(
             data: Data(clean.utf8),

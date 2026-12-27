@@ -4,7 +4,7 @@ import Foundation
 public enum ConvertibleKind: String, Codable, CaseIterable, Sendable {
     /// Photos and other pictures.
     case image
-    /// Word, RTF, OpenDocument, plain text and HTML files.
+    /// Word, RTF, RTFD, OpenDocument, plain text, HTML and web archive files.
     case document
     /// Saved emails.
     case email
@@ -13,10 +13,13 @@ public enum ConvertibleKind: String, Codable, CaseIterable, Sendable {
     public var extensions: Set<String> {
         switch self {
         case .image: ["jpg", "jpeg", "png", "heic", "heif", "tif", "tiff", "gif", "bmp", "webp"]
-        case .document: ["doc", "docx", "rtf", "odt", "txt", "html", "htm"]
+        case .document: ["doc", "docx", "rtf", "rtfd", "odt", "txt", "html", "htm", "webarchive"]
         case .email: ["eml"]
         }
     }
+
+    /// The extensions of documents that macOS keeps as a folder shown as one file. CLERK-015-R11.
+    public static let packageExtensions: Set<String> = ["rtfd"]
 
     /// The words of the Filing Log reason, as in "Converted to PDF from a text document file." CLERK-015-R08.
     public var logName: String {

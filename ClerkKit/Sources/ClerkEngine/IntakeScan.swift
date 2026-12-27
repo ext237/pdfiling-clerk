@@ -52,15 +52,24 @@ public enum IntakeScan {
         url.resolvingSymlinksInPath().pathComponents.map { $0.lowercased() }
     }
 
+    /// True when `url` is a document that macOS keeps as a folder, such as `.rtfd`, and its kind is on. CLERK-015-R11.
+    private static func isPackageDocument(_ url: URL, profile: ScanProfile) -> Bool {
+        let extensionLowercased = url.pathExtension.lowercased()
+        return ConvertibleKind.packageExtensions.contains(extensionLowercased) && profile.extensions.contains(extensionLowercased)
+    }
+
     /// Returns the PDFs of one profile, in no order. A scan does not enter a folder in `skipFolders`.
     public static func files(of profile: ScanProfile, skipFolders: [URL]) -> [QueuedPDF] {
 
         // Helper function to process a file entry
         func entry(_ url: URL, profile: ScanProfile) -> QueuedPDF? {
             do {
-                let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .isAliasFileKey, .contentModificationDateKey])
+                let values = try url.resourceValues(
+                    forKeys: [.isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey, .isAliasFileKey, .contentModificationDateKey])
+                // A regular file, or a document that macOS keeps as a folder (CLERK-015-R11).
+                let isFile = values.isRegularFile == true || (values.isDirectory == true && isPackageDocument(url, profile: profile))
 
-                guard values.isRegularFile == true,
+                guard isFile,
                       values.isSymbolicLink != true,
                       values.isAliasFile != true,
                       profile.extensions.contains(url.pathExtension.lowercased()) else {
@@ -98,6 +107,14 @@ public enum IntakeScan {
 
                     // Handle directories
                     if values.isDirectory == true {
+                        if isPackageDocument(url, profile: profile) {
+                            enumerator?.skipDescendants()
+                            if let queuedPDF = entry(url, profile: profile) {
+                                result.append(queuedPDF)
+                            }
+                            continue
+                        }
+
                         let urlName = url.lastPathComponent.lowercased()
                         let reservedNames = reservedFolderNames.map { $0.lowercased() }
 

@@ -13,7 +13,7 @@ import Testing
 @Suite struct FileConversionTests {
     static let paper = CGSize(width: 612, height: 792)
 
-    @Test func eachKindBecomesAPdfNamedAsTheFile() throws {
+    @Test func eachKindBecomesAPdfNamedAsTheFile() async throws {
         let folder = try ConvertSample.folder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let out = folder.appendingPathComponent("out")
@@ -25,9 +25,9 @@ import Testing
         let email = folder.appendingPathComponent("bill.eml")
         try Data(EmailSample.plain.utf8).write(to: email)
 
-        let photoPDF = try FileConversion.convert(photo, kind: .image, paper: Self.paper, into: out)
-        let letterPDF = try FileConversion.convert(letter, kind: .document, paper: Self.paper, into: out)
-        let emailPDF = try FileConversion.convert(email, kind: .email, paper: Self.paper, into: out)
+        let photoPDF = try await FileConversion.convert(photo, kind: .image, paper: Self.paper, into: out)
+        let letterPDF = try await FileConversion.convert(letter, kind: .document, paper: Self.paper, into: out)
+        let emailPDF = try await FileConversion.convert(email, kind: .email, paper: Self.paper, into: out)
 
         #expect(photoPDF == out.appendingPathComponent("receipt photo.pdf"))
         #expect(PDFDocument(url: photoPDF)?.pageCount == 1)
@@ -39,7 +39,7 @@ import Testing
         #expect(emailText.contains("Your bill is ready."))
     }
 
-    @Test func aFileOverTheLimitOrUnreadableIsRefused() throws {
+    @Test func aFileOverTheLimitOrUnreadableIsRefused() async throws {
         let folder = try ConvertSample.folder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let big = folder.appendingPathComponent("huge.txt")
@@ -50,11 +50,11 @@ import Testing
         let broken = folder.appendingPathComponent("broken.png")
         try Data("not a picture".utf8).write(to: broken)
 
-        #expect(throws: ConversionError.tooLarge) {
-            try FileConversion.convert(big, kind: .document, paper: Self.paper, into: folder)
+        await #expect(throws: ConversionError.tooLarge) {
+            try await FileConversion.convert(big, kind: .document, paper: Self.paper, into: folder)
         }
-        #expect(throws: ConversionError.unreadable) {
-            try FileConversion.convert(broken, kind: .image, paper: Self.paper, into: folder)
+        await #expect(throws: ConversionError.unreadable) {
+            try await FileConversion.convert(broken, kind: .image, paper: Self.paper, into: folder)
         }
         #expect(ConversionError.unreadable.reason == "The file could not be turned into a PDF.")
     }

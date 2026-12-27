@@ -76,8 +76,9 @@ extension FilingPipeline {
             providerAndModel = result.providerAndModel
         }
         var appData: ClerkAppData?
-        if case .category(let category) = decision.place,
-           let size = (try? pdf.resourceValues(forKeys: [.fileSizeKey]))?.fileSize {
+        if case .category(let category) = decision.place {
+            // A document kept as a folder (CLERK-015-R11) has no size of its own, so its files are counted.
+            let size = FileSize.bytes(of: pdf)
             // CLERK-014-R10: a PDF that the app made smaller before keeps its mark, so it is not made smaller again.
             appData = ClerkAppData(
                 originalFingerprint: fingerprint, originalByteSize: Int64(size),

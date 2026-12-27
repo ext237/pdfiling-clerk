@@ -18,3 +18,13 @@
 | CLERK-015-T08 | Conversion | `FileConversion.convert`: the kind, the size limit, the PDF file. | R04–R06, R09 | T02, T04, T05, T07 | Done |
 | CLERK-015-T09 | Filing step | The converted PDF filed as a replacement of the original; name, reason, original file. | R08, R09 | T08 | Done |
 | CLERK-015-T10 | Settings page | Convert to PDF section, page name, original-file title. | R02 | T01 | Done |
+| CLERK-015-T11 | Supervisor wiring | Extensions, `FileSize.bytes`, `DocumentText` for rtfd and webarchive, stubs and tests. | R10, R11 | — | Done |
+| CLERK-015-T12-SUB1 | Web archive reader | `WebArchive.read`: the page, its address and its saved pictures. | R10 | T11 | Done |
+| CLERK-015-T12-SUB2 | Web archive pictures | `WebArchive.inlined`: saved pictures as `data:` addresses. | R10 | SUB1 | Done |
+| CLERK-015-T13 | Package fingerprint | `FileSteps.sha256` of a folder document. | R11 | T11 | Done |
+| CLERK-015-T14 | Package intake | `IntakeScan` queues `.rtfd` folders. | R11 | T11 | Done |
+| CLERK-015-T15 | Kept files in the Filing Log | A file left in the ingest folder has a history line with the reason. | R09 | — | Done |
+| CLERK-015-T16 | Conversion off the main actor | Files read and PDFs written off the main actor; only AppKit text steps on it. | R04–R06 | — | Done |
+| CLERK-015-T17-SUB1 | Outside addresses | Any attribute with an outside address is removed, except a link's; `input`, `image`, `bgsound` removed. | R07, R10 | — | Done |
+| CLERK-015-T17-SUB2 | Style escapes | Style escapes written out before cleaning; image sets removed. | R07, R10 | SUB1 | Done |
+| CLERK-015-T18 | Pixel limits | Pictures drawn at most 10,000 pixels long; pages at most 200 million pixels. | R04 | — | Done |
