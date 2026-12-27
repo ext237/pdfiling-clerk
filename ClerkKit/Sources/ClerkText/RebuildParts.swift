@@ -5,6 +5,9 @@ import ImageIO
 
 /// The parts of the page rebuild. CLERK-014-T05.
 public enum RebuildParts {
+    /// The most pixels a page is drawn with. Used by CLERK-015-T18.
+    public static let maxPixels = 200_000_000
+
     /// `pageRef` drawn into a bitmap at `dpi`: `box.width / 72 * dpi` by `box.height / 72 * dpi` pixels,
     /// in grayscale when `gray` is true. Nil when the bitmap cannot be made.
     public static func pageImage(_ pageRef: CGPDFPage, box: CGRect, dpi: Double, gray: Bool) -> CGImage? {

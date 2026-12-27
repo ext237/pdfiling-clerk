@@ -5,6 +5,15 @@ import UniformTypeIdentifiers
 
 /// Turns an image file into a PDF. CLERK-015-R04.
 public enum ImagePDF {
+    /// The longest side, in pixels, that a picture is drawn at.
+    public static let maxSide = 10_000
+
+    /// The longest side of a picture of `width` by `height` pixels as it is drawn: at most `maxSide`.
+    public static func drawnSide(width: Int, height: Int) -> Int {
+        // Stub: CLERK-015-T18.
+        max(width, height)
+    }
+
     /// Returns a PDF with one page for each image of the file at `url`: each image of a TIFF, the first image of
     /// other types. Each picture is turned upright, and each page has the picture's shape, as large as fits
     /// inside `paper` turned the way of the picture. Returns nil when the file is not an image.
