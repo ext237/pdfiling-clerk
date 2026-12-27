@@ -23,6 +23,26 @@ public struct ShrinkResult: Equatable, Sendable {
 
 /// Makes a PDF smaller and its scanned pages searchable, before the staged move. CLERK-014-R04 to R10, R14.
 public enum PDFShrink {
+    /// What the steps did with `source`: the new file, unchanged, or failed with the Filing Log reason.
+    /// The arguments are those of `shrink`. CLERK-014-R09, R14.
+    public static func attempt(
+        _ source: URL,
+        settings: CompressionSettings,
+        tags: [String],
+        appData: ClerkAppData,
+        qpdf: BundledQPDF?,
+        recognizer: any PageLineRecognizer = VisionLineRecognizer(),
+        timeLimit: TimeInterval = 120
+    ) async -> ShrinkOutcome {
+        // Stub: CLERK-014-T09.
+        if let result = await shrink(
+            source, settings: settings, tags: tags, appData: appData, qpdf: qpdf, recognizer: recognizer,
+            timeLimit: timeLimit) {
+            return .smaller(result)
+        }
+        return .unchanged
+    }
+
     /// The new file for `source`, with `tags` and `appData` written into it, or nil when the source is filed as it is:
     /// no step applies, the PDF is protected or has the mark, a check fails, the file is not smaller, or the steps
     /// take longer than `timeLimit` seconds.
@@ -124,14 +144,14 @@ public enum PDFShrink {
     }
 
     /// CLERK-014-R09: the new file opens, has the same page count, and keeps the embedded text of each page.
-    static func checks(_ file: URL, pageCount: Int, texts: [Int]) -> Bool {
+    public static func checks(_ file: URL, pageCount: Int, texts: [Int]) -> Bool {
         guard let document = PDFDocument(url: file), document.pageCount == pageCount else { return false }
         let newTexts = pageTexts(document)
         return zip(texts, newTexts).allSatisfy { old, new in new >= old * 9 / 10 }
     }
 
     /// The length of the trimmed text of each page.
-    private static func pageTexts(_ document: PDFDocument) -> [Int] {
+    public static func pageTexts(_ document: PDFDocument) -> [Int] {
         (0..<document.pageCount).map { index in
             document.page(at: index)?.string?.trimmingCharacters(in: .whitespacesAndNewlines).count ?? 0
         }

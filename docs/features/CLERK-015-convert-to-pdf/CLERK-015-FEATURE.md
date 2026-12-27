@@ -85,6 +85,7 @@ A photo of a receipt, a Word letter or a saved email is filed in the right folde
 | 2026-12-25 | First version. | Owner request. |
 | 2026-12-25 | Built: T01 and T10 by the supervisor, T02–T09 by the local coder (T03 split in three). | Build. |
 | 2026-12-25 | R10, R11: web archives and RTFD documents are text documents. | Owner: "yes... if they are safe to convert, we can add them." |
+| 2026-12-27 | Code review: a file left in place now has a Filing Log line (T15); conversion reads and writes off the main actor (T16). | Codex review. |
 
 ## Related
 

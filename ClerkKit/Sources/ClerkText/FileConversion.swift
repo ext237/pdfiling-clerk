@@ -19,7 +19,7 @@ public enum ConversionError: Error, Equatable, Sendable {
 }
 
 /// Turns an image, a text document or a saved email into a PDF file. CLERK-015-R04 to R06, R09.
-@MainActor
+/// The file is read and the PDF written off the main actor; only the AppKit text steps run on it.
 public enum FileConversion {
     /// The largest file that is converted, in bytes.
     public static let sizeLimit = 50_000_000
@@ -28,7 +28,7 @@ public enum FileConversion {
     /// its URL. Images use `ImagePDF`; documents `DocumentText` and `AttributedPDF`; emails `EmailMessage`,
     /// `EmailText` and `AttributedPDF`. Text pages have `paper` with 72-point margins.
     /// Throws `ConversionError.tooLarge` for a file over `sizeLimit` and `.unreadable` when it cannot be read.
-    public static func convert(_ file: URL, kind: ConvertibleKind, paper: CGSize, into folder: URL) throws -> URL {
+    public static func convert(_ file: URL, kind: ConvertibleKind, paper: CGSize, into folder: URL) async throws -> URL {
         let size = FileSize.bytes(of: file)
         if size > sizeLimit {
             throw ConversionError.tooLarge
@@ -44,10 +44,10 @@ public enum FileConversion {
             pdfData = data
 
         case .document:
-            guard let attributedText = DocumentText.read(file) else {
-                throw ConversionError.unreadable
+            let data = await MainActor.run {
+                DocumentText.read(file).flatMap { AttributedPDF.render($0, paper: paper) }
             }
-            guard let data = AttributedPDF.render(attributedText, paper: paper) else {
+            guard let data else {
                 throw ConversionError.unreadable
             }
             pdfData = data
@@ -59,8 +59,10 @@ public enum FileConversion {
             guard let emailMessage = EmailMessage.read(emailData) else {
                 throw ConversionError.unreadable
             }
-            let attributedText = EmailText.attributed(emailMessage)
-            guard let data = AttributedPDF.render(attributedText, paper: paper) else {
+            let data = await MainActor.run {
+                AttributedPDF.render(EmailText.attributed(emailMessage), paper: paper)
+            }
+            guard let data else {
                 throw ConversionError.unreadable
             }
             pdfData = data
