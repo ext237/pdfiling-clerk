@@ -1,6 +1,6 @@
 # CLERK-015-T17-SUB1: Outside addresses in any element
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-015](../CLERK-015-FEATURE.md)
 **Covers:** CLERK-015-R07, R10
 **Files:** `ClerkKit/Sources/ClerkText/HTMLCleaner.swift`

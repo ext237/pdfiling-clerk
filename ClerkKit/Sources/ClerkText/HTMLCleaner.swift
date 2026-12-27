@@ -4,7 +4,8 @@ import Foundation
 public enum HTMLCleaner {
     /// Returns `html` without scripts, frames, objects, embeds, media, style sheet links, `base` and `meta`
     /// elements, event attributes, `srcset`, `background` and `poster` attributes, pictures whose source is not
-    /// `data:`, and `url(...)` in styles that is not `data:`. Returns "" when the HTML cannot be read.
+    /// `data:`, and `url(...)` in styles that is not `data:`. Also removes `input`, `image` and `bgsound` elements,
+    /// and every attribute whose value is an outside address, except the `href` of a link.
     public static func clean(_ html: String) -> String {
         // Text with no tags at all is "empty" to the parser, so it is tried again inside a body.
         guard let root = parse(html) ?? parse("<html><body>\(html)</body></html>") else { return "" }
@@ -24,7 +25,7 @@ public enum HTMLCleaner {
     /// The names of the elements that `removeElements(in:)` removes.
     public static let removedElements = [
         "script", "noscript", "iframe", "frame", "frameset", "object", "embed", "applet", "video", "audio",
-        "source", "track", "link", "base", "meta", "form", "svg",
+        "source", "track", "link", "base", "meta", "form", "svg", "input", "image", "bgsound",
     ]
 
     /// Removes every element named in `removedElements` from `root`, with all it holds.
@@ -49,7 +50,8 @@ public enum HTMLCleaner {
     }
 
     /// Removes from every element of `root` the event attributes (`on...`) and the `srcset`, `background`,
-    /// `poster`, `lowsrc` and `dynsrc` attributes.
+    /// `poster`, `lowsrc` and `dynsrc` attributes, and every attribute whose value is an outside address,
+    /// except the `href` of a link.
     public static func removeAttributes(in root: XMLElement) {
         // Get all elements including root itself
         let descendants = ((try? root.nodes(forXPath: ".//*")) ?? []).compactMap { $0 as? XMLElement }
@@ -58,6 +60,21 @@ public enum HTMLCleaner {
 
             for name in names where shouldRemoveAttribute(named: name) {
                 element.removeAttribute(forName: name)
+            }
+            
+            // Check each attribute for outside addresses
+            for attribute in element.attributes ?? [] {
+                let attributeName = attribute.name ?? ""
+                let attributeValue = attribute.stringValue ?? ""
+                
+                // Skip href attributes on anchor elements
+                if element.name?.lowercased() == "a" && attributeName.lowercased() == "href" {
+                    continue
+                }
+                
+                if isOutsideAddress(attributeValue) {
+                    element.removeAttribute(forName: attributeName)
+                }
             }
         }
     }
@@ -78,6 +95,16 @@ public enum HTMLCleaner {
         default:
             return false
         }
+    }
+    
+    /// Returns true when `value`, trimmed of `.whitespacesAndNewlines` and lowercased, starts with `"http:"`, `"https:"`, `"ftp:"`, `"file:"` or `"//"`.
+    private static func isOutsideAddress(_ value: String) -> Bool {
+        let trimmedValue = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return trimmedValue.hasPrefix("http:") || 
+               trimmedValue.hasPrefix("https:") || 
+               trimmedValue.hasPrefix("ftp:") || 
+               trimmedValue.hasPrefix("file:") ||
+               trimmedValue.hasPrefix("//")
     }
 
     /// In every `style` attribute and `style` element of `root`, puts `none` in place of each `url(...)` that
