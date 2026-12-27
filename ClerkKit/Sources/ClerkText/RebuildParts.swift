@@ -9,10 +9,12 @@ public enum RebuildParts {
     public static let maxPixels = 200_000_000
 
     /// `pageRef` drawn into a bitmap at `dpi`: `box.width / 72 * dpi` by `box.height / 72 * dpi` pixels,
-    /// in grayscale when `gray` is true. Nil when the bitmap cannot be made.
+    /// in grayscale when `gray` is true. Nil when the bitmap cannot be made or would have more than `maxPixels` pixels.
     public static func pageImage(_ pageRef: CGPDFPage, box: CGRect, dpi: Double, gray: Bool) -> CGImage? {
         let width = Int((box.width / 72 * dpi).rounded())
         let height = Int((box.height / 72 * dpi).rounded())
+
+        guard width > 0, height > 0, width * height <= maxPixels else { return nil }
 
         let colorSpace = gray ? CGColorSpaceCreateDeviceGray() : CGColorSpaceCreateDeviceRGB()
         let alphaInfo = gray ? CGImageAlphaInfo.none.rawValue : CGImageAlphaInfo.noneSkipLast.rawValue

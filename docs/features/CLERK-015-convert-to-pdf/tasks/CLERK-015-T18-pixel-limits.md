@@ -1,6 +1,6 @@
 # CLERK-015-T18: Pixel limits
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-015](../CLERK-015-FEATURE.md)
 **Covers:** CLERK-015-R04, CLERK-014-R04
 **Files:** `ClerkKit/Sources/ClerkText/ImagePDF.swift`, `ClerkKit/Sources/ClerkText/RebuildParts.swift`
