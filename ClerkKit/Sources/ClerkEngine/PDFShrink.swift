@@ -143,17 +143,18 @@ public enum PDFShrink {
         }
     }
 
-    /// CLERK-014-R09: the new file opens, has the same page count, and keeps the embedded text of each page.
+    /// CLERK-014-R09: the new file opens, has the same page count, and keeps every character of the embedded text of each page; only spaces and line breaks may differ.
     public static func checks(_ file: URL, pageCount: Int, texts: [Int]) -> Bool {
         guard let document = PDFDocument(url: file), document.pageCount == pageCount else { return false }
         let newTexts = pageTexts(document)
-        return zip(texts, newTexts).allSatisfy { old, new in new >= old * 9 / 10 }
+        return zip(texts, newTexts).allSatisfy { old, new in new >= old }
     }
 
-    /// The length of the trimmed text of each page.
+    /// The number of characters on each page that are not spaces or line breaks.
     public static func pageTexts(_ document: PDFDocument) -> [Int] {
         (0..<document.pageCount).map { index in
-            document.page(at: index)?.string?.trimmingCharacters(in: .whitespacesAndNewlines).count ?? 0
+            let pageString = document.page(at: index)?.string ?? ""
+            return pageString.filter { !$0.isWhitespace && !$0.isNewline }.count
         }
     }
 

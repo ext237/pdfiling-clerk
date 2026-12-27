@@ -1,6 +1,6 @@
 # CLERK-014-T08: Strict text check
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-014](../CLERK-014-FEATURE.md)
 **Covers:** CLERK-014-R09
 **Files:** `ClerkKit/Sources/ClerkEngine/PDFShrink.swift`
