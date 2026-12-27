@@ -1,6 +1,6 @@
 # CLERK-014-T09: Why a PDF was filed unchanged
 
-**Status:** Ready
+**Status:** Done
 **Feature:** [CLERK-014](../CLERK-014-FEATURE.md)
 **Covers:** CLERK-014-R09, R14
 **Files:** `ClerkKit/Sources/ClerkEngine/PDFShrink.swift`, `ClerkKit/Sources/ClerkEngine/FilingPipeline+Shrink.swift`

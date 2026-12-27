@@ -34,43 +34,25 @@ public enum PDFShrink {
         recognizer: any PageLineRecognizer = VisionLineRecognizer(),
         timeLimit: TimeInterval = 120
     ) async -> ShrinkOutcome {
-        // Stub: CLERK-014-T09.
-        if let result = await shrink(
-            source, settings: settings, tags: tags, appData: appData, qpdf: qpdf, recognizer: recognizer,
-            timeLimit: timeLimit) {
-            return .smaller(result)
-        }
-        return .unchanged
-    }
-
-    /// The new file for `source`, with `tags` and `appData` written into it, or nil when the source is filed as it is:
-    /// no step applies, the PDF is protected or has the mark, a check fails, the file is not smaller, or the steps
-    /// take longer than `timeLimit` seconds.
-    public static func shrink(
-        _ source: URL,
-        settings: CompressionSettings,
-        tags: [String],
-        appData: ClerkAppData,
-        qpdf: BundledQPDF?,
-        recognizer: any PageLineRecognizer = VisionLineRecognizer(),
-        timeLimit: TimeInterval = 120
-    ) async -> ShrinkResult? {
         guard settings.changesFiles,
               let sizeBefore = byteSize(source),
               PDFFacts.read(source).appData?.compression == nil,
               let document = PDFDocument(url: source), !PDFTagWriter.isProtected(document) else {
-            return nil
+            return .unchanged
         }
         let started = Date()
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clerk-shrink-\(UUID().uuidString)")
         guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil else {
-            return nil
+            return .unchanged
+        }
+        // Every outcome but a smaller file removes the temporary folder.
+        func discard(_ outcome: ShrinkOutcome) -> ShrinkOutcome {
+            try? FileManager.default.removeItem(at: folder)
+            return outcome
         }
         let originalTexts = pageTexts(document)
-        let rebuilt = rebuildPages(document, settings: settings, recognizer: recognizer, deadline: started + timeLimit)
-        guard let rebuilt else {
-            try? FileManager.default.removeItem(at: folder)
-            return nil
+        guard let rebuilt = rebuildPages(document, settings: settings, recognizer: recognizer, deadline: started + timeLimit) else {
+            return discard(.failed(reason: ShrinkOutcome.timedOut))
         }
         var steps = rebuilt.steps
         let tagged = folder.appendingPathComponent("tagged.pdf")
@@ -80,21 +62,36 @@ public enum PDFShrink {
         if settings.lossless, qpdf != nil { steps.append("lossless") }
         mark.compression?.steps = steps
         mark.compression?.level = steps.contains("images") ? settings.level.rawValue : nil
-        guard !steps.isEmpty, document.write(to: tagged), PDFTagWriter.write(tags: tags, appData: mark, to: tagged) else {
-            try? FileManager.default.removeItem(at: folder)
-            return nil
+        guard !steps.isEmpty else { return discard(.unchanged) }
+        guard document.write(to: tagged), PDFTagWriter.write(tags: tags, appData: mark, to: tagged) else {
+            return discard(.failed(reason: ShrinkOutcome.unwritable))
         }
         let final = await lossless(tagged, in: folder, qpdf: settings.lossless ? qpdf : nil,
                                    timeLimit: timeLimit - Date().timeIntervalSince(started))
         // Without a page change, the file is only worth keeping when qpdf rewrote it.
-        guard final != tagged || !rebuilt.steps.isEmpty,
-              let sizeAfter = byteSize(final),
-              checks(final, pageCount: document.pageCount, texts: originalTexts),
-              sizeAfter < sizeBefore || steps.contains("searchable") else {
-            try? FileManager.default.removeItem(at: folder)
-            return nil
+        guard final != tagged || !rebuilt.steps.isEmpty else { return discard(.unchanged) }
+        guard let sizeAfter = byteSize(final), checks(final, pageCount: document.pageCount, texts: originalTexts) else {
+            return discard(.failed(reason: ShrinkOutcome.failedCheck))
         }
-        return ShrinkResult(file: final, sizeBefore: sizeBefore, sizeAfter: sizeAfter)
+        guard sizeAfter < sizeBefore || steps.contains("searchable") else { return discard(.unchanged) }
+        return .smaller(ShrinkResult(file: final, sizeBefore: sizeBefore, sizeAfter: sizeAfter))
+    }
+
+    /// The new file for `source`, with `tags` and `appData` written into it, or nil when the source is filed as it is:
+    /// no step applies, the PDF is protected or has the mark, a check fails, the file is not smaller, or the steps
+    /// take longer than `timeLimit` seconds. `attempt` also gives the reason.
+    public static func shrink(
+        _ source: URL,
+        settings: CompressionSettings,
+        tags: [String],
+        appData: ClerkAppData,
+        qpdf: BundledQPDF?,
+        recognizer: any PageLineRecognizer = VisionLineRecognizer(),
+        timeLimit: TimeInterval = 120
+    ) async -> ShrinkResult? {
+        await attempt(
+            source, settings: settings, tags: tags, appData: appData, qpdf: qpdf, recognizer: recognizer,
+            timeLimit: timeLimit).result
     }
 
     /// The pages after the image and text steps, and the steps that changed a page. Nil when the time ran out.
@@ -143,7 +140,8 @@ public enum PDFShrink {
         }
     }
 
-    /// CLERK-014-R09: the new file opens, has the same page count, and keeps every character of the embedded text of each page; only spaces and line breaks may differ.
+    /// CLERK-014-R09: the new file opens, has the same page count, and keeps every character of the embedded text
+    /// of each page; only spaces and line breaks may differ.
     public static func checks(_ file: URL, pageCount: Int, texts: [Int]) -> Bool {
         guard let document = PDFDocument(url: file), document.pageCount == pageCount else { return false }
         let newTexts = pageTexts(document)
