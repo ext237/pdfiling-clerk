@@ -61,17 +61,17 @@ public enum HTMLCleaner {
             for name in names where shouldRemoveAttribute(named: name) {
                 element.removeAttribute(forName: name)
             }
-            
+
             // Check each attribute for outside addresses
             for attribute in element.attributes ?? [] {
                 let attributeName = attribute.name ?? ""
                 let attributeValue = attribute.stringValue ?? ""
-                
+
                 // Skip href attributes on anchor elements
                 if element.name?.lowercased() == "a" && attributeName.lowercased() == "href" {
                     continue
                 }
-                
+
                 if isOutsideAddress(attributeValue) {
                     element.removeAttribute(forName: attributeName)
                 }
@@ -96,13 +96,13 @@ public enum HTMLCleaner {
             return false
         }
     }
-    
-    /// Returns true when `value`, trimmed of `.whitespacesAndNewlines` and lowercased, starts with `"http:"`, `"https:"`, `"ftp:"`, `"file:"` or `"//"`.
+
+    /// True when `value`, trimmed and lowercased, starts with `http:`, `https:`, `ftp:`, `file:` or `//`.
     private static func isOutsideAddress(_ value: String) -> Bool {
         let trimmedValue = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return trimmedValue.hasPrefix("http:") || 
-               trimmedValue.hasPrefix("https:") || 
-               trimmedValue.hasPrefix("ftp:") || 
+        return trimmedValue.hasPrefix("http:") ||
+               trimmedValue.hasPrefix("https:") ||
+               trimmedValue.hasPrefix("ftp:") ||
                trimmedValue.hasPrefix("file:") ||
                trimmedValue.hasPrefix("//")
     }
@@ -135,7 +135,7 @@ public enum HTMLCleaner {
     private static func cleanStyle(_ css: String) -> String {
         // Decode CSS escapes first
         let decodedCSS = decodeEscapes(css)
-        
+
         // Remove every @import rule
         guard let regex1 = try? NSRegularExpression(pattern: "@import[^;]*;?", options: .caseInsensitive) else {
             return decodedCSS
@@ -156,8 +156,9 @@ public enum HTMLCleaner {
 
         return result
     }
-    
-    /// `css` with each escape written out: a backslash and 1 to 6 hex digits, with one space, tab or line break after them, is that character; a backslash and any other character is that character.
+
+    /// `css` with each escape written out: a backslash and 1 to 6 hex digits, with one space, tab or line break
+    /// after them, is that character; a backslash and any other character is that character.
     private static func decodeEscapes(_ css: String) -> String {
         var result = ""
         var rest = Substring(css)

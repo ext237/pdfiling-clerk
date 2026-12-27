@@ -68,7 +68,7 @@ public enum ImagePDF {
         let orientation = properties[kCGImagePropertyOrientation] as? Int ?? 1
         let width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
         let height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
-        
+
         if type == UTType.jpeg.identifier && orientation == 1 && max(width, height) <= maxSide {
             // For JPEG with orientation 1 and within size limits, create JPEG-backed image from file bytes
             guard let provider = CGDataProvider(url: url as CFURL) else {

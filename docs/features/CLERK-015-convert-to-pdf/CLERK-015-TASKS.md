@@ -25,6 +25,6 @@
 | CLERK-015-T14 | Package intake | `IntakeScan` queues `.rtfd` folders. | R11 | T11 | Done |
 | CLERK-015-T15 | Kept files in the Filing Log | A file left in the ingest folder has a history line with the reason. | R09 | — | Done |
 | CLERK-015-T16 | Conversion off the main actor | Files read and PDFs written off the main actor; only AppKit text steps on it. | R04–R06 | — | Done |
-| CLERK-015-T17-SUB1 | Outside addresses | Any attribute with an outside address is removed, except a link's; `input`, `image`, `bgsound` removed. | R07, R10 | — | Ready |
-| CLERK-015-T17-SUB2 | Style escapes | Style escapes written out before cleaning; image sets removed. | R07, R10 | SUB1 | Ready |
-| CLERK-015-T18 | Pixel limits | Pictures drawn at most 10,000 pixels long; pages at most 200 million pixels. | R04 | — | Ready |
+| CLERK-015-T17-SUB1 | Outside addresses | Any attribute with an outside address is removed, except a link's; `input`, `image`, `bgsound` removed. | R07, R10 | — | Done |
+| CLERK-015-T17-SUB2 | Style escapes | Style escapes written out before cleaning; image sets removed. | R07, R10 | SUB1 | Done |
+| CLERK-015-T18 | Pixel limits | Pictures drawn at most 10,000 pixels long; pages at most 200 million pixels. | R04 | — | Done |
