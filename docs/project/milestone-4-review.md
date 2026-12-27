@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-27
 **Scope:** the whole codebase, with extra care for everything since the milestone 3 review (commit b87dd1d): CLERK-014 (making PDFs smaller with the bundled qpdf, page rebuilds, the original file) and CLERK-015 (converting images, text documents, web archives, RTFD documents and emails to PDF), and the Settings changes.
-**Who did what:** Codex did the code review (correctness, reliability, performance, tidiness). Claude checked each finding against the code, did the security review, and wrote the tests and task specs. The local coder (qwen3-coder:30b) made the fixes: 5 of 7 tasks passed on the first try. In T15 the code was right and Claude's test compared paths without resolving `/var` to `/private/var`. In T09 the coder removed the new file on success too, so Claude wrote that change.
+**Who did what:** Codex did the code review (correctness, reliability, performance, tidiness). Claude checked each finding against the code, did the security review, and wrote the tests and task specs. The local coder (qwen3-coder:30b) made the fixes in 6 tasks: 4 passed on the first try. In T15 its code was right, but Claude's test compared paths without resolving `/var` to `/private/var`. In T09 it removed the new file on success too, so Claude wrote that change, and also T16.
 
 ## Checks run
 
