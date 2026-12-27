@@ -108,7 +108,7 @@ public enum HTMLCleaner {
     }
 
     /// In every `style` attribute and `style` element of `root`, puts `none` in place of each `url(...)` that
-    /// is not `data:`, and removes each `@import` line.
+    /// is not `data:`, removes each `@import` line, writes out CSS escapes, and removes image sets.
     public static func cleanStyles(in root: XMLElement) {
         // Clean style attributes
         let styleNodes = (try? root.nodes(forXPath: ".//*[@style]")) ?? []
@@ -130,13 +130,17 @@ public enum HTMLCleaner {
         }
     }
 
-    /// Cleans CSS by removing @import rules and replacing non-data urls with "none"
+    /// Cleans CSS by removing @import rules, writing out CSS escapes, replacing non-data urls with "none",
+    /// and removing image sets.
     private static func cleanStyle(_ css: String) -> String {
+        // Decode CSS escapes first
+        let decodedCSS = decodeEscapes(css)
+        
         // Remove every @import rule
         guard let regex1 = try? NSRegularExpression(pattern: "@import[^;]*;?", options: .caseInsensitive) else {
-            return css
+            return decodedCSS
         }
-        var result = regex1.stringByReplacingMatches(in: css, range: NSRange(css.startIndex..., in: css), withTemplate: "")
+        var result = regex1.stringByReplacingMatches(in: decodedCSS, range: NSRange(decodedCSS.startIndex..., in: decodedCSS), withTemplate: "")
 
         // Replace every url(...) that is not data: with none
         guard let regex2 = try? NSRegularExpression(pattern: #"url\(\s*['"]?(?!data:)[^)]*\)"#, options: .caseInsensitive) else {
@@ -144,6 +148,36 @@ public enum HTMLCleaner {
         }
         result = regex2.stringByReplacingMatches(in: result, range: NSRange(result.startIndex..., in: result), withTemplate: "none")
 
+        // Remove image sets
+        guard let regex3 = try? NSRegularExpression(pattern: "(?:-webkit-)?image-set\\([^()]*(?:\\([^()]*\\)[^()]*)*\\)", options: .caseInsensitive) else {
+            return result
+        }
+        result = regex3.stringByReplacingMatches(in: result, range: NSRange(result.startIndex..., in: result), withTemplate: "none")
+
         return result
+    }
+    
+    /// `css` with each escape written out: a backslash and 1 to 6 hex digits, with one space, tab or line break after them, is that character; a backslash and any other character is that character.
+    private static func decodeEscapes(_ css: String) -> String {
+        var result = ""
+        var rest = Substring(css)
+        while let slash = rest.firstIndex(of: "\\") {
+            result += rest[..<slash]
+            rest = rest[rest.index(after: slash)...]
+            let digits = rest.prefix(6).prefix { $0.isHexDigit }
+            if !digits.isEmpty {
+                if let code = UInt32(digits, radix: 16), let scalar = Unicode.Scalar(code) {
+                    result.unicodeScalars.append(scalar)
+                }
+                rest = rest.dropFirst(digits.count)
+                if let next = rest.first, next == " " || next == "\t" || next == "\n" {
+                    rest = rest.dropFirst()
+                }
+            } else if let next = rest.first {
+                result.append(next)
+                rest = rest.dropFirst()
+            }
+        }
+        return result + rest
     }
 }
